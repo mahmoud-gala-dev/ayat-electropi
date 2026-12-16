@@ -66,9 +66,9 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
 
         <div className="flex items-end justify-center gap-2 sm:gap-4">
           {[
-            { ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'from-violet to-violet/60', img: './characters/aya-marketing.png' },
-            { ar: 'آيه محتوى', en: 'Aya Content', tone: 'from-pink to-pink/60', img: './characters/aya-content.png' },
-            { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'from-cyan to-cyan/60', img: './characters/aya-business.png' }
+            { ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'from-violet to-violet/60', img: './characters/aya-marketing.webp' },
+            { ar: 'آيه محتوى', en: 'Aya Content', tone: 'from-pink to-pink/60', img: './characters/aya-content.webp' },
+            { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'from-cyan to-cyan/60', img: './characters/aya-business.webp' }
           ].map((pill, index) => (
             <motion.img
               key={`${pill.en}-art`}

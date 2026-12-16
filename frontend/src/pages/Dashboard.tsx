@@ -83,9 +83,9 @@ export default function Dashboard() {
           <div className="flex shrink-0 flex-col items-center gap-2">
             <div className="flex items-end justify-center gap-1">
               {[
-                { img: './characters/aya-marketing.png', ar: 'آيه تسويق', en: 'Aya Marketing' },
-                { img: './characters/aya-content.png', ar: 'آيه محتوى', en: 'Aya Content' },
-                { img: './characters/aya-business.png', ar: 'آيه بيزنس', en: 'Aya Business' }
+                { img: './characters/aya-marketing.webp', ar: 'آيه تسويق', en: 'Aya Marketing' },
+                { img: './characters/aya-content.webp', ar: 'آيه محتوى', en: 'Aya Content' },
+                { img: './characters/aya-business.webp', ar: 'آيه بيزنس', en: 'Aya Business' }
               ].map((character) => (
                 <img
                   key={character.en}

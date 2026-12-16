@@ -3,6 +3,15 @@ import os
 from pathlib import Path
 
 
+def _normalise_db_url(url: str) -> str:
+    """Managed Postgres providers hand out ``postgresql://``; we ship the psycopg 3 driver."""
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+
 def _bool(name: str, default: str = "0") -> bool:
     return os.getenv(name, default).strip().lower() in {"1", "true", "yes", "on"}
 
@@ -14,7 +23,7 @@ class Settings:
     def __init__(self) -> None:
         self.env = os.getenv("APP_ENV", "development")
         self.secret_key = os.getenv("APP_SECRET_KEY", "dev-insecure-secret-change-me-0123456789abcdef")
-        self.database_url = os.getenv("DATABASE_URL", "sqlite:///./data/ayat.db")
+        self.database_url = _normalise_db_url(os.getenv("DATABASE_URL", "sqlite:///./data/ayat.db"))
         self.redis_url = os.getenv("REDIS_URL", "")
         self.data_dir = Path(os.getenv("DATA_DIR", "./data"))
         self.jwt_ttl_minutes = int(os.getenv("JWT_TTL_MINUTES", "720"))

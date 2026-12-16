@@ -11,3 +11,4 @@ data/
 coverage/
 playwright-report/
 test-results/
+.railway/

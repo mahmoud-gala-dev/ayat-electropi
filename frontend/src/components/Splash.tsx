@@ -64,6 +64,27 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
           <p className="mt-1 text-xs text-muted">AI-Powered Business &amp; Sales Intelligence · ذكاء اصطناعي للأعمال والمبيعات</p>
         </motion.div>
 
+        <div className="flex items-end justify-center gap-2 sm:gap-4">
+          {[
+            { ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'from-violet to-violet/60', img: './characters/aya-marketing.png' },
+            { ar: 'آيه محتوى', en: 'Aya Content', tone: 'from-pink to-pink/60', img: './characters/aya-content.png' },
+            { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'from-cyan to-cyan/60', img: './characters/aya-business.png' }
+          ].map((pill, index) => (
+            <motion.img
+              key={`${pill.en}-art`}
+              src={pill.img}
+              alt={locale === 'ar' ? pill.ar : pill.en}
+              className="h-24 w-auto select-none drop-shadow-[0_18px_30px_rgba(11,16,48,0.55)] sm:h-32"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: reduce ? 0 : [0, -6, 0] }}
+              transition={{
+                opacity: { delay: reduce ? 0 : 0.15 + index * 0.12, duration: 0.5 },
+                y: { delay: 0.8 + index * 0.2, duration: 5 + index, repeat: reduce ? 0 : Infinity, ease: 'easeInOut' }
+              }}
+              draggable={false}
+            />
+          ))}
+        </div>
         <div className="flex items-center gap-3">
           {[
             { ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'from-violet to-violet/60' },

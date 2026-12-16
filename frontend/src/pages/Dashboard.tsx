@@ -80,15 +80,32 @@ export default function Dashboard() {
               <Button onClick={start}><Search size={16} /> {t('dash.start')}</Button>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {[{ ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'from-violet to-violet/50' },
-              { ar: 'آيه محتوى', en: 'Aya Content', tone: 'from-pink to-pink/50' },
-              { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'from-cyan to-cyan/50' }].map((pill) => (
-              <div key={pill.en} className={`rounded-xl bg-gradient-to-br ${pill.tone} px-3 py-2 text-[10px] font-bold text-white`}>
-                {locale === 'ar' ? pill.ar : pill.en}
-                <span className="block text-[9px] font-medium opacity-80">{locale === 'ar' ? pill.en : pill.ar}</span>
-              </div>
-            ))}
+          <div className="flex shrink-0 flex-col items-center gap-2">
+            <div className="flex items-end justify-center gap-1">
+              {[
+                { img: './characters/aya-marketing.png', ar: 'آيه تسويق', en: 'Aya Marketing' },
+                { img: './characters/aya-content.png', ar: 'آيه محتوى', en: 'Aya Content' },
+                { img: './characters/aya-business.png', ar: 'آيه بيزنس', en: 'Aya Business' }
+              ].map((character) => (
+                <img
+                  key={character.en}
+                  src={character.img}
+                  alt={locale === 'ar' ? character.ar : character.en}
+                  className="h-24 w-auto select-none drop-shadow-[0_16px_26px_rgba(11,16,48,0.45)] sm:h-32"
+                  draggable={false}
+                />
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              {[{ ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'from-violet to-violet/50' },
+                { ar: 'آيه محتوى', en: 'Aya Content', tone: 'from-pink to-pink/50' },
+                { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'from-cyan to-cyan/50' }].map((pill) => (
+                <div key={pill.en} className={`rounded-xl bg-gradient-to-br ${pill.tone} px-3 py-2 text-[10px] font-bold text-white`}>
+                  {locale === 'ar' ? pill.ar : pill.en}
+                  <span className="block text-[9px] font-medium opacity-80">{locale === 'ar' ? pill.en : pill.ar}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </Card>

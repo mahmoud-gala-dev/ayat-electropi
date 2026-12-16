@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { Cell, Pie, PieChart, Tooltip } from 'recharts'
 import { ArrowRight, Building2, Search, Sparkles } from 'lucide-react'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Input, ProgressBar, SectionTitle, Skeleton, Stat, statusTone } from '../components/ui'
@@ -85,7 +85,7 @@ export default function Dashboard() {
                 <img
                   src={character.img}
                   alt={locale === 'ar' ? character.ar : character.en}
-                  className="h-32 w-auto select-none object-contain drop-shadow-[0_26px_38px_rgba(11,16,48,0.55)] sm:h-44 lg:h-56"
+                  className="h-40 w-auto select-none object-contain drop-shadow-[0_26px_38px_rgba(11,16,48,0.55)] sm:h-56 lg:h-72"
                   draggable={false}
                 />
                 <span className={`mt-2 rounded-lg px-2 py-1 text-[9px] font-extrabold text-white shadow-glow sm:px-3 sm:text-[10px] ${character.tone}`}>
@@ -148,15 +148,13 @@ export default function Dashboard() {
             <Card className="lift">
               <SectionTitle ar={t('dash.bySector')} en="Opportunities by Sector" />
               {donut.length ? (
-                <div className="h-52">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={donut} dataKey="value" nameKey="name" innerRadius="42%" outerRadius="68%" paddingAngle={3} stroke="none">
-                        {donut.map((entry: any) => <Cell key={entry.name} fill={entry.fill} />)}
-                      </Pie>
-                      <Tooltip contentStyle={{ background: '#101736', border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, fontSize: 12 }} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                <div className="flex h-52 items-center justify-center">
+                  <PieChart width={200} height={200}>
+                    <Pie data={donut} dataKey="value" nameKey="name" innerRadius={46} outerRadius={82} paddingAngle={3} stroke="none">
+                      {donut.map((entry: any) => <Cell key={entry.name} fill={entry.fill} />)}
+                    </Pie>
+                    <Tooltip contentStyle={{ background: '#101736', border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, fontSize: 12 }} />
+                  </PieChart>
                 </div>
               ) : <p className="py-8 text-center text-xs text-muted">{t('common.empty')}</p>}
               <ul className="mt-2 space-y-1 text-[11px]">

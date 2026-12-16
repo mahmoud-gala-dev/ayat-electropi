@@ -193,6 +193,21 @@ class ResearchPipeline:
         self.run.tokens_out = (self.run.tokens_out or 0) + tokens_out
         self.run.cost_usd = round((self.run.cost_usd or 0.0) + cost, 6)
 
+        # Keep the provider's own company block on the run: the profile stage and the dashboard both
+        # read industry and the canonical name from here, and nothing else persists it.
+        provider_company = result.get("company")
+        if isinstance(provider_company, dict) and provider_company:
+            profile = dict(self.run.profile or {})
+            merged = dict(profile.get("company") or {})
+            merged.update({key: value for key, value in provider_company.items() if value})
+            profile["company"] = merged
+            self.run.profile = profile
+            if merged.get("industry"):
+                self.company.industry = merged["industry"]
+            if merged.get("canonical_name"):
+                self.company.canonical_name = merged["canonical_name"]
+            self.db.commit()
+
         grounded = sources_service.dedupe_sources(
             [{**chunk, "grounded": True, "validation_status": "validated"} for chunk in result.get("grounding_chunks", [])]
         )

@@ -63,7 +63,7 @@ export default function NewResearch() {
               <option value="advanced">{locale === 'ar' ? 'متقدم' : 'Advanced'}</option>
             </Select>
           </label>
-          <Button type="submit" disabled={busy || name.trim().length < 2} className="w-full">
+          <Button type="submit" disabled={busy || name.trim().length < 2} className="sticky bottom-20 z-20 w-full shadow-glow lg:static lg:bottom-auto lg:shadow-none">
             <Search size={16} /> {busy ? t('common.loading') : t('new.submit')}
           </Button>
         </form>

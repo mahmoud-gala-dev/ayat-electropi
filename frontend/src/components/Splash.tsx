@@ -71,9 +71,9 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
   })
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-hidden bg-[#eef3ff]" role="status" aria-live="polite">
+    <div className="fixed inset-0 z-[100] overflow-hidden bg-[linear-gradient(180deg,#eaf0ff_0%,#e6ecfb_45%,#e2e9fb_100%)]" role="status" aria-live="polite">
       {/* the owner's artwork, one integrated scene: office, glow, the three Ayas in the room */}
-      <img src="./scene/splash-scene.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
+      <img src="./scene/splash-scene.jpg" alt="" className="absolute inset-0 h-full w-full object-contain object-center sm:object-cover" draggable={false} />
       {/* scrims keep our own text readable over the artwork without hiding it */}
       <div
         className="pointer-events-none absolute inset-0"

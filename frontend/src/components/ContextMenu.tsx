@@ -16,8 +16,10 @@ interface MenuState {
   items: MenuItem[]
 }
 
+type MenuTrigger = { clientX: number; clientY: number; preventDefault?: () => void; stopPropagation?: () => void }
+
 interface ContextMenuValue {
-  open: (event: React.MouseEvent, items: MenuItem[]) => void
+  open: (event: MenuTrigger, items: MenuItem[]) => void
   close: () => void
 }
 
@@ -29,10 +31,10 @@ export function ContextMenuProvider({ children, locale }: { children: React.Reac
 
   const close = useCallback(() => setState(null), [])
 
-  const open = useCallback((event: React.MouseEvent, items: MenuItem[]) => {
+  const open = useCallback((event: MenuTrigger, items: MenuItem[]) => {
     if (!items.length) return
-    event.preventDefault()
-    event.stopPropagation()
+    event.preventDefault?.()
+    event.stopPropagation?.()
     setState({ x: event.clientX, y: event.clientY, items })
   }, [])
 
@@ -129,11 +131,47 @@ export function useContextMenu(): ContextMenuValue {
   return useContext(ContextMenuContext)
 }
 
-/** Props helper: attach a context menu to any row/card/field. */
+/** Props helper: attach a context menu to any row/card/field, by right click or by long press on touch. */
 export function useContextTarget(items: MenuItem[]) {
   const { open } = useContextMenu()
+  const timer = useRef<number | null>(null)
+  const origin = useRef<{ x: number; y: number } | null>(null)
+
+  const cancel = useCallback(() => {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current)
+      timer.current = null
+    }
+    origin.current = null
+  }, [])
+
+  useEffect(() => cancel, [cancel])
+
+  const onPointerDown = (event: React.PointerEvent) => {
+    if (event.pointerType === 'mouse') return
+    cancel()
+    origin.current = { x: event.clientX, y: event.clientY }
+    timer.current = window.setTimeout(() => {
+      const point = origin.current
+      timer.current = null
+      if (!point) return
+      open({ clientX: point.x, clientY: point.y }, items)
+    }, 550)
+  }
+
+  const onPointerMove = (event: React.PointerEvent) => {
+    const point = origin.current
+    if (!point) return
+    if (Math.abs(event.clientX - point.x) > 12 || Math.abs(event.clientY - point.y) > 12) cancel()
+  }
+
   return {
     'data-ctx': 'true',
-    onContextMenu: (event: React.MouseEvent) => open(event, items)
+    onContextMenu: (event: React.MouseEvent) => open(event, items),
+    onPointerDown,
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    onPointerMove,
+    onPointerLeave: cancel
   }
 }

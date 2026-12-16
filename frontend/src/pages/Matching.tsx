@@ -76,7 +76,7 @@ export default function Matching() {
             <summary className="cursor-pointer text-[11px] font-bold">{t('profile.evidence')} · evidence</summary>
             <ul className="mt-2 space-y-1 text-[11px]">
               {match.evidence.map((item: any) => (
-                <li key={item.claim_id} className="text-muted">
+                <li key={item.claim_id} className="bidi-text text-muted">
                   {item.statement}
                   {item.source_url ? <a className="ms-1 text-cyan hover:underline" href={item.source_url} target="_blank" rel="noreferrer">source</a> : null}
                   <Badge tone="neutral" className="ms-1">{item.type}</Badge>

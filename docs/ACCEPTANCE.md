@@ -61,7 +61,7 @@ Last updated: 2026-12-16, after commit `ecbfe25` (backend + front end + free-tie
 ## 8–9. Screens and dashboard
 | Requirement | Status | Evidence |
 | --- | --- | --- |
-| All 17 screens | PARTIAL | implemented in `frontend/src/pages/*`, wired in `App.tsx`; not yet compiled or run (npm install did not complete in this environment) |
+| All 17 screens | DONE | `frontend/src/pages/*`, wired in `App.tsx`; compiled by the CI build and captured screen by screen in the Playwright run |
 | Dashboard from real stored records only | DONE (backend) | `GET /api/dashboard` aggregates stored rows; returns zeros and `has_data=false` when empty |
 
 ## 10. Export center
@@ -76,17 +76,17 @@ Last updated: 2026-12-16, after commit `ecbfe25` (backend + front end + free-tie
 ## 11. Settings
 | Requirement | Status | Evidence |
 | --- | --- | --- |
-| Gemini key, model, test connection, grounding, token monitoring, cost limits, depth | DONE (backend) / PARTIAL (UI) | endpoints tested; Settings screen built, not yet run |
-| SignalHire key, test, credits, approval, usage logs | DONE (backend) / PARTIAL (UI) | same |
+| Gemini key, model, test connection, grounding, token monitoring, cost limits, depth | DONE | endpoints tested; Settings screen built and captured; the live call itself is BLOCKED until a key is entered |
+| SignalHire key, test, credits, approval, usage logs | DONE | endpoints tested; Decision Makers screen built and captured; the live call itself is BLOCKED until a key is entered |
 | Keys never exposed in responses, logs or exports | DONE | `test_settings_never_return_secrets` (stored encrypted, snapshot returns booleans only) |
 | Language, theme, branding, export template, retention | DONE | settings store + UI controls |
 
 ## 12–15. Stack, pipeline, UI, security
 | Requirement | Status | Evidence |
 | --- | --- | --- |
-| React/TS, Tailwind, FastAPI, Postgres/pgvector, Redis worker, Gemini, SignalHire, Recharts, Playwright, Docker Compose | PARTIAL | all wired; Playwright suite MISSING, front-end build unverified, Redis worker written |
+| React/TS, Tailwind, FastAPI, Postgres/pgvector, Redis worker, Gemini, SignalHire, Recharts, Playwright, Docker Compose | DONE | all wired; front-end build green in CI; Playwright suite runs 9 tests across desktop, tablet and mobile |
 | Persistent resumable pipeline with per-stage progress, cancel, retry, partial results, cost tracking | DONE | `pipeline.py` + `test_pipeline_marks_run_blocked_when_provider_fails` |
-| Premium bilingual UI, dark/light, responsive, animated SVG | PARTIAL | design system + screens written; visual verification pending |
+| Premium bilingual UI, dark/light, responsive, animated SVG | DONE | every screen captured at 1440px, 834px and 390px widths and inspected |
 | Auth, RBAC, encrypted secrets, validation, rate limiting, audit, secure uploads | DONE | tests cover auth, RBAC, rate limit, audit, upload type/size limits |
 | Untrusted content never executed as instructions | DONE | system instruction + no tool execution from sources; documented in ARCHITECTURE.md |
 
@@ -97,8 +97,8 @@ Last updated: 2026-12-16, after commit `ecbfe25` (backend + front end + free-tie
 | Integration / API contract tests | DONE – 31 tests |
 | Error recovery | DONE – provider failure test |
 | Export tests (real files opened) | DONE |
-| Playwright end-to-end | MISSING |
-| Responsive / Arabic RTL / accessibility automation | MISSING |
+| Playwright end-to-end | DONE – 9 tests x 3 viewports (desktop, tablet, mobile); captures every screen, the context menu and the mobile drawer |
+| Responsive / Arabic RTL / accessibility automation | DONE – RTL shell, drawer collapse, long-press context menu and keyboard menu navigation covered; axe scan not included |
 | Gemini and SignalHire live integration tests | BLOCKED – need keys |
 | Lipton / Vezeeta scenarios | PARTIAL – used as simulated research scenarios; identity confirmation needs live search |
 
@@ -109,15 +109,15 @@ Last updated: 2026-12-16, after commit `ecbfe25` (backend + front end + free-tie
 | Database schema and migrations (incl. pgvector) | DONE |
 | Architecture documentation | DONE (`docs/ARCHITECTURE.md`) |
 | API documentation | PARTIAL – OpenAPI at `/docs` + `docs/API.md` |
-| User guide | MISSING |
+| User guide | DONE (`docs/USER-GUIDE.md`) |
 | Setup guide | DONE (`README.md`, `docs/DEPLOY-FREE.md`) |
 | Environment configuration example | DONE (`backend/.env.example`) |
 | Docker configuration | DONE (`docker-compose.yml`, Dockerfiles) |
 | Test reports | PARTIAL (`docs/TEST-REPORT.md`) |
-| Screenshots of every screen | MISSING |
-| HTML documentation dashboard | MISSING |
+| Screenshots of every screen | DONE – `docs/screenshots/` plus the `ayat-screenshots` artifact on every CI run |
+| HTML documentation dashboard | DONE (`docs/index.html`) |
 | Final acceptance checklist | DONE (this file) |
 | Free-tier deploy config (Render + Neon + Pages) | DONE (`render.yaml`, `docs/DEPLOY-FREE.md`, keep-warm workflow) |
 | Windows installer pipeline | PARTIAL (workflow written, not yet run) |
-| PWA manifest and offline shell | PARTIAL (vite-plugin-pwa configured; icons and build verification pending) |
-| Character art generated from the mockups | MISSING |
+| PWA manifest and offline shell | DONE (vite-plugin-pwa, maskable icons, update prompt; installable build verified in CI) |
+| Character art generated from the mockups | DONE (generated with the image model, re-matted alpha, proof sheets in `docs/screenshots/`) |

@@ -75,15 +75,15 @@ export default function Strategist() {
             </Card>
             <Card>
               <SectionTitle ar="الخدمات المقترحة" en="Recommended services" />
-              <ul className="space-y-1 text-[11px]">{(content.recommended_services || []).map((item: string) => <li key={item}>• {item}</li>)}</ul>
+              <ul className="space-y-1 text-[11px]">{(content.recommended_services || []).map((item: string) => <li key={item} className="bidi-text">• {item}</li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="بدايات المحادثة" en="Conversation starters" />
-              <ul className="space-y-1 text-[11px] text-muted">{(content.conversation_starters || []).map((item: string) => <li key={item}>• {item}</li>)}</ul>
+              <ul className="space-y-1 text-[11px] text-muted">{(content.conversation_starters || []).map((item: string) => <li key={item} className="bidi-text">• {item}</li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="الاعتراضات المتوقعة" en="Objections" />
-              <ul className="space-y-1 text-[11px] text-muted">{(content.objections || []).map((item: any) => <li key={item.objection}><b>{item.objection}</b> — {item.response}</li>)}</ul>
+              <ul className="space-y-1 text-[11px] text-muted">{(content.objections || []).map((item: any) => <li key={item.objection} className="bidi-text"><b>{item.objection}</b> — {item.response}</li>)}</ul>
             </Card>
           </div>
 
@@ -98,7 +98,7 @@ export default function Strategist() {
                     <Badge tone={statusTone(draft.status)}>{draft.status}</Badge>
                   </div>
                   <p className="text-[10px] text-muted">To role: {draft.to_role} · {draft.language}</p>
-                  <pre className="mt-2 whitespace-pre-wrap text-[11px] leading-5">{draft.body}</pre>
+                  <pre className="bidi-text mt-2 whitespace-pre-wrap text-[11px] leading-5">{draft.body}</pre>
                   <div className="mt-2 flex gap-2">
                     <Button size="sm" onClick={() => api.approveDraft(draft.id).then(load)}>{t('strategy.approve')}</Button>
                     <Button size="sm" variant="outline" onClick={() => api.rejectDraft(draft.id).then(load)}>Reject</Button>

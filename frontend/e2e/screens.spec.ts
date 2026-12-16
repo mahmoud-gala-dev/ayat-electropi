@@ -23,9 +23,8 @@ async function shot(page: Page, name: string) {
 
 test('signs in, runs a research and captures every screen', async ({ page }) => {
   await login(page)
-  await shot(page, '01-dashboard')
 
-  // Start a real research run through the API so later screens have data.
+  // Start a real research run through the API so every screen, dashboard included, has data.
   const token = await page.evaluate(() => localStorage.getItem('ayat.token'))
   const created = await page.request.post(`${API}/api/research`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -40,6 +39,12 @@ test('signs in, runs a research and captures every screen', async ({ page }) => 
     if (['completed', 'completed_with_warnings', 'failed', 'blocked', 'canceled'].includes(status)) break
     await page.waitForTimeout(1000)
   }
+
+  // Dashboard is captured after the run so its cards show stored records, not zeros.
+  await page.goto('/#/')
+  await page.reload()
+  await page.waitForLoadState('networkidle').catch(() => undefined)
+  await shot(page, '01-dashboard')
 
   const routes: [string, string][] = [
     [`/#/research/${run.id}`, '02-research-progress'],
@@ -73,11 +78,16 @@ test('context menu opens on a table row', async ({ page }) => {
   await login(page)
   await page.goto('/#/history')
   const row = page.locator('tbody tr').first()
-  if (await row.count()) {
+  await expect(row).toHaveCount(1)
+  if ((page.viewportSize()?.width ?? 1200) < 700) {
+    // A touch viewport has no right click: the menu opens on a long press.
+    await row.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, clientX: 140, clientY: 260, bubbles: true })
+    await page.waitForTimeout(900)
+  } else {
     await row.click({ button: 'right' })
-    await expect(page.getByRole('menu')).toBeVisible()
-    await shot(page, '16-context-menu')
   }
+  await expect(page.getByRole('menu')).toBeVisible()
+  await shot(page, '16-context-menu')
 })
 
 test('responsive: sidebar collapses to a drawer on mobile', async ({ page }) => {

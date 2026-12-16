@@ -69,7 +69,7 @@ function ClaimRow({ claim }: { claim: any }) {
   return (
     <li {...target} className="rounded-xl border border-line px-3 py-2">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[11px] leading-5">{claim.statement}</p>
+        <p className="bidi-text text-[11px] leading-5">{claim.statement}</p>
         <Badge tone={tones[claim.claim_type] || 'neutral'}>{claim.claim_type}</Badge>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted">

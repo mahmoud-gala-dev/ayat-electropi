@@ -67,7 +67,10 @@ export default function Dashboard() {
     <div className="space-y-4">
       <section className="hero-band rise relative overflow-hidden rounded-3xl">
         {/* the owner's artwork as the banner: same scene, same background, cut wide */}
-        <img src="./scene/hero-wide.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-center" draggable={false} />
+        <picture>
+          <source media="(max-width: 767px)" srcSet="./scene/splash-scene.jpg" />
+          <img src="./scene/hero-wide.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-center" draggable={false} />
+        </picture>
         <div
           className="pointer-events-none absolute inset-0"
           style={{ background: 'radial-gradient(70% 120% at 50% 0%, rgba(8,12,36,0.78) 0%, rgba(8,12,36,0.35) 42%, rgba(8,12,36,0.10) 62%), linear-gradient(180deg, rgba(8,12,36,0.55) 0%, rgba(8,12,36,0.10) 40%, rgba(8,12,36,0.66) 100%)' }}

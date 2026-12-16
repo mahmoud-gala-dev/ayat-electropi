@@ -128,13 +128,13 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
           {showFeatures ? (
             <motion.div
               {...rise(0.05)}
-              className="mx-auto flex max-w-4xl flex-wrap items-stretch justify-center gap-1 rounded-2xl border border-white/70 bg-white/65 p-2 shadow-[0_18px_40px_-26px_rgba(24,34,80,0.55)] backdrop-blur sm:flex-nowrap sm:gap-0"
+              className="mx-auto flex max-w-4xl flex-wrap items-stretch justify-center gap-1 rounded-2xl border border-white bg-white/95 p-2 shadow-[0_18px_40px_-18px_rgba(24,34,80,0.45)] backdrop-blur sm:flex-nowrap sm:gap-0"
             >
               {FEATURES.map(({ ar, en, Icon }, index) => (
                 <div key={en} className={`flex flex-1 flex-col items-center gap-0.5 px-2 py-1 text-center ${index < FEATURES.length - 1 ? 'sm:border-e sm:border-[#dbe3f6]' : ''}`}>
-                  <Icon size={16} className="text-[#6d4dff]" />
-                  <span className="text-[10px] font-bold text-[#141a35]">{locale === 'ar' ? ar : en}</span>
-                  <span className="text-[8px] font-semibold uppercase tracking-wide text-[#7b85a6]">{locale === 'ar' ? en : ar}</span>
+                  <Icon size={16} className="text-[#5b3ce0]" />
+                  <span className="text-[10px] font-bold text-[#101632]">{locale === 'ar' ? ar : en}</span>
+                  <span className="text-[8px] font-semibold uppercase tracking-wide text-[#4d5878]">{locale === 'ar' ? en : ar}</span>
                 </div>
               ))}
             </motion.div>
@@ -144,8 +144,9 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
         </div>
 
         {/* progress */}
-        <div className="mx-auto w-full max-w-2xl px-5 pb-4">
-          <p className="mb-1.5 text-center text-[11px] font-semibold text-[#4a5578]">
+        <div className="mx-auto w-full max-w-2xl px-4 pb-4">
+          <div className="rounded-2xl border border-white bg-white/92 px-4 py-3 shadow-[0_18px_40px_-20px_rgba(24,34,80,0.45)] backdrop-blur">
+          <p className="mb-1.5 text-center text-[11px] font-semibold text-[#1b2340]">
             جاري تشغيل آيات إلكتروني … Launching Ayat ElectroPi …
           </p>
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#d9e2f6]" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
@@ -156,19 +157,20 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
               transition={{ duration: reduce ? 0 : 0.45 }}
             />
           </div>
-          <div className="mt-1 flex items-center justify-between text-[10px] font-bold text-[#4a5578]">
+          <div className="mt-1 flex items-center justify-between text-[10px] font-bold text-[#1b2340]">
             <span>{Math.round(progress)}%</span>
-            <button onClick={onSkip} className="min-h-9 rounded-lg px-3 text-[11px] font-semibold text-[#5c6685] underline decoration-dotted hover:text-[#141a35]">
+            <button onClick={onSkip} className="min-h-9 rounded-lg px-3 text-[11px] font-bold text-[#232c4d] underline decoration-dotted hover:text-[#101632]">
               <span aria-hidden className={blink ? 'opacity-40' : 'opacity-100'}>●</span> تخطي · Skip
             </button>
           </div>
-          <ul className="mt-1 grid gap-0.5 text-start text-[10px] text-[#5c6685] sm:grid-cols-3">
+          <ul className="mt-1 grid gap-0.5 text-start text-[10px] font-semibold text-[#2a3352] sm:grid-cols-3">
             {steps.map((step) => (
               <li key={step.key} className={step.done ? 'text-[#17916a]' : ''}>
                 {step.done ? '✓' : '•'} {locale === 'ar' ? step.ar : step.en}
               </li>
             ))}
           </ul>
+          </div>
         </div>
       </div>
     </div>

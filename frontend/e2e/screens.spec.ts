@@ -9,10 +9,15 @@ mkdirSync(OUT, { recursive: true })
 
 async function login(page: Page) {
   await page.goto('/#/login')
-  await page.getByLabel(/Service URL|عنوان الخدمة/).fill(API)
-  await page.getByLabel(/Email|البريد/).fill(ADMIN.email)
-  await page.getByLabel(/Password|كلمة المرور/).fill(ADMIN.password)
-  await page.getByRole('button', { name: /Sign in|دخول/ }).click()
+  const demo = page.getByRole('button', { name: /Enter the demo|دخول العرض/ })
+  if (await demo.count()) {
+    await demo.click()
+  } else {
+    await page.getByLabel(/Service URL|عنوان الخدمة/).fill(API)
+    await page.getByLabel(/Email|البريد/).fill(ADMIN.email)
+    await page.getByLabel(/Password|كلمة المرور/).fill(ADMIN.password)
+    await page.getByRole('button', { name: /Sign in|دخول/ }).click()
+  }
   await expect(page.locator('aside')).toBeVisible({ timeout: 30_000 })
 }
 

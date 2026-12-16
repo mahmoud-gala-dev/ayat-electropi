@@ -72,7 +72,8 @@ if _frontend:
 
     _dist = _pathlib.Path(_frontend)
     if _dist.exists():
-        app.mount("/app", StaticFiles(directory=str(_dist), html=True), name="frontend")
+        # Mounted last so every /api route keeps priority; "/" serves the web app itself.
+        app.mount("/", StaticFiles(directory=str(_dist), html=True), name="frontend")
 
 
 @app.get("/")
@@ -83,5 +84,5 @@ def root():
         "tagline": "From Company Intelligence to Sales Opportunities",
         "docs": "/docs",
         "health": "/api/health",
-        "web_app": "/app/index.html" if _frontend else "served separately",
+        "web_app": "served from this service" if _frontend else "served separately",
     }

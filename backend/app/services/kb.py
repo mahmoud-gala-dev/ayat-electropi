@@ -285,16 +285,21 @@ def _index_version(db: Session, document: KbDocument, version: Optional[KbVersio
 
 
 def _persist_pg_vectors(db: Session, chunks: list[str], vectors: list[list[float]]) -> None:
-    """Mirror embeddings into the pgvector column when the database supports it."""
+    """Mirror embeddings into the pgvector column when the database supports it.
+
+    A failed statement aborts the whole Postgres transaction, so the mirror runs inside its own
+    savepoint: the chunk rows and their JSON embeddings still commit when pgvector is missing.
+    """
     if db.bind is None or db.bind.dialect.name != "postgresql":
         return
     try:
-        rows = db.execute(select(KbChunk.id).order_by(KbChunk.id.desc()).limit(len(chunks))).scalars().all()
-        for chunk_id, vector in zip(reversed(rows), vectors):
-            db.execute(
-                text("UPDATE kb_chunks SET embedding_vec = CAST(:vec AS vector) WHERE id = :id"),
-                {"vec": "[" + ",".join(f"{v:.6f}" for v in vector) + "]", "id": chunk_id},
-            )
+        with db.begin_nested():
+            rows = db.execute(select(KbChunk.id).order_by(KbChunk.id.desc()).limit(len(chunks))).scalars().all()
+            for chunk_id, vector in zip(reversed(rows), vectors):
+                db.execute(
+                    text("UPDATE kb_chunks SET embedding_vec = CAST(:vec AS vector) WHERE id = :id"),
+                    {"vec": "[" + ",".join(f"{v:.6f}" for v in vector) + "]", "id": chunk_id},
+                )
     except Exception:  # noqa: BLE001 - pgvector is optional; JSON embeddings remain authoritative
         logger.warning("pgvector mirror failed; falling back to JSON embeddings", exc_info=False)
 

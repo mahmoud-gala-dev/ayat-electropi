@@ -23,8 +23,8 @@ export function AnimatedMark({ size = 64 }: { size?: number }) {
       <motion.path
         d="M20 46 L32 18 L44 46 M25 38 H39"
         fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
+        initial={{ pathLength: 0 } as any}
+        animate={{ pathLength: 1 } as any}
         transition={{ duration: reduce ? 0 : 1.1, ease: 'easeInOut' }}
       />
     </svg>

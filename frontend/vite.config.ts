@@ -20,7 +20,6 @@ export default defineConfig({
         orientation: 'any',
         start_url: './index.html',
         scope: './',
-        dir: 'auto',
         lang: 'ar',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

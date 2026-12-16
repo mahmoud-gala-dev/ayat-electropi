@@ -138,7 +138,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="absolute bottom-3 start-3 end-3 rounded-xl border border-line bg-white/[0.03] p-3 text-[10px] text-muted">
           <p className="font-bold text-ink">Ayat ElectroPi · v1.0</p>
-          <p>{user?.email || '—'}</p>
+          <p className="truncate">{user?.email || '—'}</p>
+          <p className="mt-1 text-[9px] text-muted/80">build {typeof __BUILD_STAMP__ === 'string' ? __BUILD_STAMP__ : 'dev'} UTC</p>
           <button className="mt-2 flex items-center gap-1 text-bad" onClick={logout}><LogOut size={12} /> {t('common.close') === 'إغلاق' ? 'خروج' : 'Sign out'}</button>
         </div>
       </aside>

@@ -4,16 +4,24 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   base: './',
+  define: {
+    __BUILD_STAMP__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' '))
+  },
   plugins: [
     react(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: ['icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'fonts/*.woff2'],
       workbox: {
         // Self-hosted fonts are part of the offline shell, not just the JS bundle.
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp}'],
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // A new build takes over on the next load instead of waiting behind a cached shell.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
+        navigateFallback: 'index.html'
       },
       manifest: {
         name: 'Ayat ElectroPi - آيات إلكتروبي',

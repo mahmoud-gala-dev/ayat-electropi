@@ -9,6 +9,9 @@ mkdirSync(OUT, { recursive: true })
 
 async function login(page: Page) {
   await page.goto('/#/login')
+  // Wait for React to mount before probing for the demo button, otherwise count() is 0 and the
+  // fallback path hits an ambiguous locator.
+  await page.waitForSelector('form', { timeout: 30_000 })
   const demo = page.getByRole('button', { name: /Enter the demo|دخول العرض/ })
   if (await demo.count()) {
     await demo.click()

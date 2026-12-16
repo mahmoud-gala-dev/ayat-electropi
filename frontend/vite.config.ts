@@ -15,7 +15,7 @@ export default defineConfig({
       includeAssets: ['icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'fonts/*.woff2'],
       workbox: {
         // Self-hosted fonts are part of the offline shell, not just the JS bundle.
-        globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp}'],
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp,jpg}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // A new build takes over on the next load instead of waiting behind a cached shell.
         skipWaiting: true,
@@ -41,7 +41,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,jpg}'],
         navigateFallback: 'index.html',
         runtimeCaching: [
           {

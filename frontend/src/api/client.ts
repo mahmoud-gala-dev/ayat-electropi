@@ -23,7 +23,13 @@ export function apiBase(): string {
   if (stored) return stored.replace(/\/$/, '')
   if (window.ayatElectron?.apiBase) return window.ayatElectron.apiBase.replace(/\/$/, '')
   const env = (import.meta as any).env?.VITE_API_BASE
-  return (env || DEFAULT_API_BASE).replace(/\/$/, '')
+  if (env) return env.replace(/\/$/, '')
+  // Served from a real origin (web or Railway): the API lives on that same origin. Only the packaged
+  // desktop app and a plain file:// open need the local default.
+  if (typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol)) {
+    return window.location.origin
+  }
+  return DEFAULT_API_BASE
 }
 
 export function setApiBase(value: string): void {

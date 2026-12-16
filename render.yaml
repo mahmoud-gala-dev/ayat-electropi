@@ -1,0 +1,39 @@
+# Free-tier deployment: Render web service (API + in-process research pipeline) + Neon Postgres.
+# The front end is deployed separately to Cloudflare Pages or Vercel (see docs/DEPLOY-FREE.md).
+services:
+  - type: web
+    name: ayat-electropi-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_SECRET_KEY
+        generateValue: true
+      # Paste the Neon pooled connection string, e.g.
+      # postgresql+psycopg://user:pass@ep-xxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # Render free has no background workers: run the pipeline in-process. Stage state lives in
+      # Postgres, so a restart resumes from the last completed stage.
+      - key: WORKER_INLINE
+        value: "1"
+      - key: REDIS_URL
+        value: ""
+      - key: ALLOW_SIMULATED_PROVIDERS
+        value: "1"
+      - key: CORS_ORIGINS
+        value: "https://ayat-electropi.pages.dev,https://ayat-electropi.vercel.app,app://ayat,file://"
+      - key: SEED_ADMIN_EMAIL
+        value: admin@ayat.local
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: DATA_DIR
+        value: /tmp/ayat-data
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "120"

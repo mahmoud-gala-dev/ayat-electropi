@@ -18,4 +18,5 @@ COPY . .
 RUN mkdir -p data/exports data/uploads
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Runs migrations then the API. PORT is provided by Render; 8000 is used by Docker Compose.
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

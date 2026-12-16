@@ -83,7 +83,7 @@ export default function Contacts() {
                 {request.status === 'pending_approval' ? (
                   <span className="flex gap-2">
                     <Button size="sm" onClick={() => approve(request.id)}>{t('common.approve')}</Button>
-                    <Button size="sm" variant="outline" onClick={() => api.rejectEnrichment(request.id).then(load)}>Reject</Button>
+                    <Button size="sm" variant="outline" onClick={() => api.rejectEnrichment(request.id).then(load)}>{t('common.reject')}</Button>
                   </span>
                 ) : null}
               </li>

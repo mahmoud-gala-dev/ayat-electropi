@@ -73,7 +73,7 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
   return (
     <div className="fixed inset-0 z-[100] overflow-hidden bg-[linear-gradient(180deg,#eaf0ff_0%,#e6ecfb_45%,#e2e9fb_100%)]" role="status" aria-live="polite">
       {/* the owner's artwork, one integrated scene: office, glow, the three Ayas in the room */}
-      <img src="./scene/splash-scene.jpg" alt="" className="absolute inset-0 h-full w-full object-contain object-center sm:object-cover" draggable={false} />
+      <img src="./scene/splash-scene.jpg" alt="" className="absolute inset-0 hidden h-full w-full object-cover sm:block" draggable={false} />
       {/* scrims keep our own text readable over the artwork without hiding it */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -109,8 +109,13 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
           </p>
         </motion.div>
 
+        {/* narrow screens: the scene as a band right under the wordmark, top of frame kept */}
+        <div className="relative mt-2 h-[38vh] w-full overflow-hidden sm:hidden">
+          <img src="./scene/splash-scene.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_18%]" draggable={false} />
+        </div>
+
         {/* name pills float over the artwork, under the characters */}
-        <div dir="ltr" className="mt-3 flex flex-1 items-end justify-center gap-2 px-3 pb-1 sm:gap-6">
+        <div dir="ltr" className="relative z-10 -mt-9 flex w-full items-end justify-center gap-2 px-3 pb-1 sm:mt-3 sm:flex-1 sm:gap-6">
           {showCharacters ? CHARACTERS.map((character, index) => (
             <motion.span
               key={character.en}
@@ -128,10 +133,10 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
           {showFeatures ? (
             <motion.div
               {...rise(0.05)}
-              className="mx-auto flex max-w-4xl flex-wrap items-stretch justify-center gap-1 rounded-2xl border border-white bg-white/95 p-2 shadow-[0_18px_40px_-18px_rgba(24,34,80,0.45)] backdrop-blur sm:flex-nowrap sm:gap-0"
+              className="mx-auto grid max-w-4xl grid-cols-2 items-stretch justify-center gap-1 rounded-2xl border border-white bg-white/95 p-2 shadow-[0_18px_40px_-18px_rgba(24,34,80,0.45)] backdrop-blur sm:flex sm:flex-nowrap sm:gap-0"
             >
               {FEATURES.map(({ ar, en, Icon }, index) => (
-                <div key={en} className={`flex flex-1 flex-col items-center gap-0.5 px-2 py-1 text-center ${index < FEATURES.length - 1 ? 'sm:border-e sm:border-[#dbe3f6]' : ''}`}>
+                <div key={en} className={`flex flex-1 flex-col items-center gap-0.5 px-2 py-1 text-center ${index === FEATURES.length - 1 ? 'col-span-2 sm:col-span-1' : ''} ${index < FEATURES.length - 1 ? 'sm:border-e sm:border-[#dbe3f6]' : ''}`}>
                   <Icon size={16} className="text-[#5b3ce0]" />
                   <span className="text-[10px] font-bold text-[#101632]">{locale === 'ar' ? ar : en}</span>
                   <span className="text-[8px] font-semibold uppercase tracking-wide text-[#4d5878]">{locale === 'ar' ? en : ar}</span>

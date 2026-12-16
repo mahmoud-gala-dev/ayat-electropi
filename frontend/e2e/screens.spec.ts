@@ -12,6 +12,10 @@ async function login(page: Page) {
   // Wait for React to mount before probing for the demo button, otherwise count() is 0 and the
   // fallback path hits an ambiguous locator.
   await page.waitForSelector('form', { timeout: 30_000 })
+  // CI serves the front end and the API on different ports, so point the app at the API first; the
+  // deployed app defaults to its own origin and needs no typing.
+  const serviceField = page.getByLabel(/Service URL|عنوان الخدمة/)
+  if (await serviceField.count()) await serviceField.fill(API)
   const demo = page.getByRole('button', { name: /Enter the demo|دخول العرض/ })
   if (await demo.count()) {
     await demo.click()

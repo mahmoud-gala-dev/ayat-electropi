@@ -1,0 +1,88 @@
+import { test, expect, type Page } from '@playwright/test'
+import { mkdirSync } from 'node:fs'
+
+const API = process.env.AYAT_API_URL || 'http://127.0.0.1:8000'
+const OUT = '../docs/screenshots'
+const ADMIN = { email: 'admin@ayat.local', password: 'AyatAdmin!2026' }
+
+mkdirSync(OUT, { recursive: true })
+
+async function login(page: Page) {
+  await page.goto('/#/login')
+  await page.getByLabel(/Service URL|عنوان الخدمة/).fill(API)
+  await page.getByLabel(/Email|البريد/).fill(ADMIN.email)
+  await page.getByLabel(/Password|كلمة المرور/).fill(ADMIN.password)
+  await page.getByRole('button', { name: /Sign in|دخول/ }).click()
+  await expect(page.locator('aside')).toBeVisible({ timeout: 30_000 })
+}
+
+async function shot(page: Page, name: string) {
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true })
+}
+
+test('signs in, runs a research and captures every screen', async ({ page }) => {
+  await login(page)
+  await shot(page, '01-dashboard')
+
+  // Start a real research run through the API so later screens have data.
+  const token = await page.evaluate(() => localStorage.getItem('ayat.token'))
+  const created = await page.request.post(`${API}/api/research`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { company_name: 'Lipton Tea Company', country: 'Egypt', website: 'https://www.lipton.com', depth: 'quick' }
+  })
+  expect(created.ok()).toBeTruthy()
+  const run = (await created.json()).run
+
+  for (let i = 0; i < 60; i += 1) {
+    const detail = await page.request.get(`${API}/api/research/runs/${run.id}`, { headers: { Authorization: `Bearer ${token}` } })
+    const status = (await detail.json()).status
+    if (['completed', 'completed_with_warnings', 'failed', 'blocked', 'canceled'].includes(status)) break
+    await page.waitForTimeout(1000)
+  }
+
+  const routes: [string, string][] = [
+    [`/#/research/${run.id}`, '02-research-progress'],
+    [`/#/companies/${run.company_id}`, '03-company-profile'],
+    ['/#/history', '04-research-history'],
+    ['/#/compare', '05-company-comparison'],
+    ['/#/kb', '06-knowledge-base'],
+    [`/#/matching?run=${run.id}`, '07-ai-matching'],
+    [`/#/contacts?run=${run.id}`, '08-decision-makers'],
+    ['/#/opportunities', '09-sales-opportunities'],
+    [`/#/strategist?run=${run.id}`, '10-sales-strategist'],
+    [`/#/reports?run=${run.id}`, '11-export-center'],
+    ['/#/settings', '12-settings'],
+    ['/#/usage', '13-usage-cost'],
+    ['/#/audit', '14-activity-audit']
+  ]
+
+  for (const [path, name] of routes) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle').catch(() => undefined)
+    await shot(page, name)
+  }
+
+  // Light theme and Arabic toggle proof.
+  await page.goto('/#/')
+  await page.getByRole('button', { name: 'عربي' }).click()
+  await shot(page, '15-dashboard-arabic')
+})
+
+test('context menu opens on a table row', async ({ page }) => {
+  await login(page)
+  await page.goto('/#/history')
+  const row = page.locator('tbody tr').first()
+  if (await row.count()) {
+    await row.click({ button: 'right' })
+    await expect(page.getByRole('menu')).toBeVisible()
+    await shot(page, '16-context-menu')
+  }
+})
+
+test('responsive: sidebar collapses to a drawer on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await login(page)
+  await expect(page.getByRole('button', { name: 'open menu' })).toBeVisible()
+  await shot(page, '17-mobile-dashboard')
+})

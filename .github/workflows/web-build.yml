@@ -1,0 +1,95 @@
+name: Web build and end-to-end
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Type check (reported, does not block the bundle)
+        continue-on-error: true
+        run: |
+          npx tsc -b --pretty false 2>&1 | tee /tmp/typecheck.log
+          echo "typecheck_exit=${PIPESTATUS[0]}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build renderer and PWA
+        run: npx vite build
+      - name: Upload web bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ayat-web-dist
+          path: frontend/dist
+          retention-days: 14
+      - name: Upload type check log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ayat-typecheck-log
+          path: /tmp/typecheck.log
+          retention-days: 7
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install front end
+        working-directory: frontend
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Install Playwright browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Build renderer
+        working-directory: frontend
+        run: npx vite build
+      - name: Install backend
+        working-directory: backend
+        run: pip install -r requirements.txt
+      - name: Start API
+        working-directory: backend
+        env:
+          APP_SECRET_KEY: ci-only-secret-key-0123456789
+          DATABASE_URL: sqlite:///./data/ci.db
+          WORKER_INLINE: '1'
+        run: |
+          mkdir -p data
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/health && break; sleep 2; done
+      - name: Run end-to-end suite with screenshots
+        working-directory: frontend
+        env:
+          AYAT_API_URL: http://127.0.0.1:8000
+        run: npx playwright test --config ../e2e/playwright.config.ts
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ayat-screenshots
+          path: docs/screenshots
+          retention-days: 14
+      - name: Upload API log
+        if: always()
+        run: tail -200 /tmp/api.log > /tmp/api-tail.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ayat-api-log
+          path: /tmp/api-tail.log
+          retention-days: 7

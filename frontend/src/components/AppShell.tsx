@@ -26,10 +26,10 @@ const NAV = [
 ]
 
 const BOTTOM_NAV = [
-  { to: '/', key: 'nav.dashboard', icon: LayoutDashboard },
-  { to: '/research/new', key: 'nav.research', icon: Building2 },
-  { to: '/matching', key: 'nav.matching', icon: GitCompareArrows },
-  { to: '/contacts', key: 'nav.contacts', icon: Users }
+  { to: '/', ar: 'الرئيسية', en: 'Home', icon: LayoutDashboard },
+  { to: '/research/new', ar: 'بحث', en: 'Research', icon: Building2 },
+  { to: '/matching', ar: 'مطابقة', en: 'Matching', icon: GitCompareArrows },
+  { to: '/contacts', ar: 'اتصال', en: 'Contacts', icon: Users }
 ]
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -173,7 +173,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 }
               >
                 <Icon size={20} />
-                <span className="truncate">{t(item.key)}</span>
+                <span className="w-full truncate text-center text-[9px] leading-3">{locale === 'ar' ? item.ar : item.en}</span>
               </NavLink>
             )
           })}
@@ -183,7 +183,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             aria-label={locale === 'ar' ? 'كل الشاشات' : 'All screens'}
           >
             <Menu size={20} />
-            <span className="truncate">{locale === 'ar' ? 'المزيد' : 'More'}</span>
+            <span className="w-full truncate text-center text-[9px] leading-3">{locale === 'ar' ? 'المزيد' : 'More'}</span>
           </button>
         </div>
       </nav>

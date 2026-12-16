@@ -39,6 +39,23 @@ jobs:
           path: /tmp/typecheck.log
           retention-days: 7
 
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install front end
+        working-directory: frontend
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Build renderer
+        working-directory: frontend
+        run: npx vite build
+      - name: Smoke test the Electron shell
+        working-directory: frontend
+        run: xvfb-run -a npx electron electron/smoke.cjs --no-sandbox
+
   e2e:
     runs-on: ubuntu-latest
     needs: build

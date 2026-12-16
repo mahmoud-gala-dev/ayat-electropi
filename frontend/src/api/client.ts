@@ -1,0 +1,212 @@
+const TOKEN_KEY = 'ayat.token'
+const API_KEY = 'ayat.apiBase'
+const LOCALE_KEY = 'ayat.locale'
+const THEME_KEY = 'ayat.theme'
+
+declare global {
+  interface Window {
+    ayatElectron?: {
+      platform: string
+      apiBase: string
+      minimize: () => void
+      maximize: () => void
+      close: () => void
+      isElectron: boolean
+    }
+  }
+}
+
+export const DEFAULT_API_BASE = 'http://127.0.0.1:8000'
+
+export function apiBase(): string {
+  const stored = localStorage.getItem(API_KEY)
+  if (stored) return stored.replace(/\/$/, '')
+  if (window.ayatElectron?.apiBase) return window.ayatElectron.apiBase.replace(/\/$/, '')
+  const env = (import.meta as any).env?.VITE_API_BASE
+  return (env || DEFAULT_API_BASE).replace(/\/$/, '')
+}
+
+export function setApiBase(value: string): void {
+  if (value) localStorage.setItem(API_KEY, value.replace(/\/$/, ''))
+  else localStorage.removeItem(API_KEY)
+}
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY)
+}
+
+export function setToken(token: string | null): void {
+  if (token) localStorage.setItem(TOKEN_KEY, token)
+  else localStorage.removeItem(TOKEN_KEY)
+}
+
+export function getLocale(): 'ar' | 'en' {
+  return (localStorage.getItem(LOCALE_KEY) as 'ar' | 'en') || 'ar'
+}
+
+export function setLocale(locale: 'ar' | 'en'): void {
+  localStorage.setItem(LOCALE_KEY, locale)
+}
+
+export function getTheme(): 'light' | 'dark' | 'system' {
+  return (localStorage.getItem(THEME_KEY) as 'light' | 'dark' | 'system') || 'dark'
+}
+
+export function setTheme(theme: 'light' | 'dark' | 'system'): void {
+  localStorage.setItem(THEME_KEY, theme)
+}
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, detail: string) {
+    super(detail)
+    this.status = status
+  }
+}
+
+type Options = { method?: string; body?: any; form?: FormData; signal?: AbortSignal }
+
+async function request<T>(path: string, options: Options = {}): Promise<T> {
+  const headers: Record<string, string> = {}
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  let body: BodyInit | undefined
+  if (options.form) body = options.form
+  else if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    body = JSON.stringify(options.body)
+  }
+  const response = await fetch(`${apiBase()}${path}`, {
+    method: options.method || (body ? 'POST' : 'GET'),
+    headers,
+    body,
+    signal: options.signal
+  })
+  if (response.status === 401 && path !== '/api/auth/login') {
+    setToken(null)
+    window.dispatchEvent(new Event('ayat:unauthorized'))
+  }
+  if (!response.ok) {
+    let detail = response.statusText
+    try {
+      const payload = await response.json()
+      detail = payload.detail || payload.message || detail
+    } catch {
+      /* non JSON error body */
+    }
+    throw new ApiError(response.status, String(detail))
+  }
+  if (response.status === 204) return undefined as T
+  return (await response.json()) as T
+}
+
+async function download(reportId: string, filename: string): Promise<void> {
+  const token = getToken()
+  const response = await fetch(`${apiBase()}/api/reports/${reportId}/download`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+  if (!response.ok) throw new ApiError(response.status, 'Download failed')
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 4000)
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    request<{ token: string; user: any }>('/api/auth/login', { body: { email, password } }),
+  me: () => request<any>('/api/auth/me'),
+  updateMe: (body: any) => request<any>('/api/auth/me', { method: 'PATCH', body }),
+  changePassword: (body: any) => request<any>('/api/auth/change-password', { body }),
+  users: () => request<{ users: any[] }>('/api/auth/users'),
+  createUser: (body: any) => request<any>('/api/auth/users', { body }),
+  health: () => request<any>('/api/health'),
+  meta: () => request<any>('/api/meta'),
+  dashboard: (days = 30) => request<any>(`/api/dashboard?days=${days}`),
+  createResearch: (body: { company_name: string; country: string; website: string; depth: string }) =>
+    request<any>('/api/research', { body }),
+  runs: (params: { q?: string; status?: string; limit?: number } = {}) => {
+    const query = new URLSearchParams()
+    if (params.q) query.set('q', params.q)
+    if (params.status) query.set('status', params.status)
+    query.set('limit', String(params.limit || 50))
+    return request<{ runs: any[] }>(`/api/research/runs?${query.toString()}`)
+  },
+  run: (id: string) => request<any>(`/api/research/runs/${id}`),
+  cancelRun: (id: string) => request<any>(`/api/research/runs/${id}/cancel`, { method: 'POST' }),
+  retryRun: (id: string, stage?: string) => request<any>(`/api/research/runs/${id}/retry`, { body: { stage } }),
+  claims: (id: string, category?: string) =>
+    request<{ claims: any[] }>(`/api/research/runs/${id}/claims${category ? `?category=${category}` : ''}`),
+  sources: (id: string) => request<{ sources: any[] }>(`/api/research/runs/${id}/sources`),
+  matches: (runId: string) => request<{ matches: any[]; weights: Record<string, number> }>(`/api/runs/${runId}/matches`),
+  rerunMatching: (runId: string) => request<any>(`/api/runs/${runId}/matching/rerun`, { method: 'POST' }),
+  criteria: () => request<any>('/api/matching/criteria'),
+  decisionMakers: (runId: string) => request<any>(`/api/runs/${runId}/decision-makers`),
+  contacts: (runId: string) => request<{ contacts: any[] }>(`/api/runs/${runId}/contacts`),
+  requestEnrichment: (runId: string, ids: string[] = []) =>
+    request<any>(`/api/runs/${runId}/enrichment`, { body: { decision_maker_ids: ids } }),
+  enrichments: (runId?: string) => request<{ requests: any[] }>(`/api/enrichment${runId ? `?run_id=${runId}` : ''}`),
+  approveEnrichment: (id: string) => request<any>(`/api/enrichment/${id}/approve`, { method: 'POST' }),
+  rejectEnrichment: (id: string) => request<any>(`/api/enrichment/${id}/reject`, { method: 'POST' }),
+  deleteContact: (id: string) => request<any>(`/api/contacts/${id}`, { method: 'DELETE' }),
+  optOutContact: (id: string) => request<any>(`/api/contacts/${id}/opt-out`, { method: 'POST' }),
+  strategy: (runId: string) => request<{ strategy: any }>(`/api/runs/${runId}/strategy`),
+  generateStrategy: (runId: string) => request<any>(`/api/runs/${runId}/strategy/generate`, { method: 'POST' }),
+  approveDraft: (id: string) => request<any>(`/api/email-drafts/${id}/approve`, { method: 'POST' }),
+  rejectDraft: (id: string) => request<any>(`/api/email-drafts/${id}/reject`, { method: 'POST' }),
+  createExport: (runId: string, body: { format: string; locale: string; include_contacts: boolean }) =>
+    request<any>(`/api/runs/${runId}/exports`, { body }),
+  reports: (runId?: string) => request<{ reports: any[] }>(`/api/reports${runId ? `?run_id=${runId}` : ''}`),
+  deleteReport: (id: string) => request<any>(`/api/reports/${id}`, { method: 'DELETE' }),
+  download,
+  companies: (params: { q?: string; industry?: string } = {}) => {
+    const query = new URLSearchParams()
+    if (params.q) query.set('q', params.q)
+    if (params.industry) query.set('industry', params.industry)
+    return request<{ companies: any[] }>(`/api/companies?${query.toString()}`)
+  },
+  company: (id: string) => request<any>(`/api/companies/${id}`),
+  companyProfile: (id: string, runId?: string) =>
+    request<any>(`/api/companies/${id}/profile${runId ? `?run_id=${runId}` : ''}`),
+  deleteCompany: (id: string) => request<any>(`/api/companies/${id}`, { method: 'DELETE' }),
+  compare: (ids: string[]) => request<any>('/api/companies/compare', { body: { company_ids: ids } }),
+  kbDocuments: (params: { q?: string; category?: string } = {}) => {
+    const query = new URLSearchParams()
+    if (params.q) query.set('q', params.q)
+    if (params.category) query.set('category', params.category)
+    return request<{ documents: any[] }>(`/api/kb/documents?${query.toString()}`)
+  },
+  kbTaxonomy: () => request<any>('/api/kb/taxonomy'),
+  kbCreate: (body: any) => request<any>('/api/kb/documents', { body }),
+  kbUpload: (form: FormData) => request<any>('/api/kb/upload', { form }),
+  kbImportUrl: (body: any) => request<any>('/api/kb/import-url', { body }),
+  kbDocument: (id: string) => request<any>(`/api/kb/documents/${id}`),
+  kbUpdate: (id: string, body: any) => request<any>(`/api/kb/documents/${id}`, { method: 'PATCH', body }),
+  kbDelete: (id: string) => request<any>(`/api/kb/documents/${id}`, { method: 'DELETE' }),
+  kbReindex: (id: string) => request<any>(`/api/kb/documents/${id}/reindex`, { method: 'POST' }),
+  kbVersion: (id: string, form: FormData) => request<any>(`/api/kb/documents/${id}/versions`, { form }),
+  kbChunks: (id: string) => request<{ chunks: any[] }>(`/api/kb/documents/${id}/chunks`),
+  kbSearch: (q: string, category?: string) =>
+    request<{ results: any[] }>(`/api/kb/search?q=${encodeURIComponent(q)}${category ? `&category=${category}` : ''}`),
+  settings: () => request<Record<string, any>>('/api/settings'),
+  updateSettings: (values: Record<string, string>) => request<any>('/api/settings', { method: 'PUT', body: { values } }),
+  setKey: (provider: string, apiKey: string) =>
+    request<any>(`/api/settings/keys/${provider}`, { body: { api_key: apiKey } }),
+  clearKey: (provider: string) => request<any>(`/api/settings/keys/${provider}`, { method: 'DELETE' }),
+  integrationStatus: () => request<any>('/api/integrations/status'),
+  testIntegration: (provider: string) => request<any>(`/api/integrations/${provider}/test`, { method: 'POST' }),
+  credits: () => request<any>('/api/integrations/signalhire/credits'),
+  usageSummary: (days = 30) => request<any>(`/api/usage/summary?days=${days}`),
+  usageEvents: (limit = 100) => request<{ events: any[] }>(`/api/usage/events?limit=${limit}`),
+  audit: (params: { action?: string; limit?: number } = {}) => {
+    const query = new URLSearchParams()
+    if (params.action) query.set('action', params.action)
+    query.set('limit', String(params.limit || 100))
+    return request<{ logs: any[] }>(`/api/audit?${query.toString()}`)
+  }
+}

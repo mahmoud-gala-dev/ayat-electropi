@@ -1,0 +1,152 @@
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import {
+  Activity, BarChart3, Building2, FileText, History, LayoutDashboard, LogOut, Menu, Moon,
+  Settings, Sparkles, Sun, Users, X, GitCompareArrows, Wallet, Target
+} from 'lucide-react'
+import { clsx } from 'clsx'
+import { useI18n } from '../i18n'
+import { useTheme } from '../theme'
+import { api, setToken } from '../api/client'
+import { useContextMenu, useContextTarget } from './ContextMenu'
+
+const NAV = [
+  { to: '/', key: 'nav.dashboard', icon: LayoutDashboard },
+  { to: '/research/new', key: 'nav.research', icon: Building2 },
+  { to: '/history', key: 'nav.history', icon: History },
+  { to: '/kb', key: 'nav.knowledge', icon: FileText },
+  { to: '/matching', key: 'nav.matching', icon: GitCompareArrows },
+  { to: '/contacts', key: 'nav.contacts', icon: Users },
+  { to: '/opportunities', key: 'nav.opportunities', icon: Target },
+  { to: '/strategist', key: 'nav.strategist', icon: Sparkles },
+  { to: '/reports', key: 'nav.reports', icon: BarChart3 },
+  { to: '/usage', key: 'nav.usage', icon: Wallet },
+  { to: '/audit', key: 'nav.audit', icon: Activity },
+  { to: '/settings', key: 'nav.settings', icon: Settings }
+]
+
+export default function AppShell({ children }: { children: React.ReactNode }) {
+  const { t, locale, setLocale } = useI18n()
+  const { resolved, toggle } = useTheme()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [drawer, setDrawer] = useState(false)
+  const [user, setUser] = useState<any>(null)
+  const { open } = useContextMenu()
+
+  useEffect(() => {
+    api.me().then(setUser).catch(() => setUser(null))
+  }, [])
+
+  useEffect(() => setDrawer(false), [location.pathname])
+
+  const sidebarItems = [
+    { id: 'refresh', ar: 'تحديث', en: 'Refresh', action: () => window.location.reload() },
+    { id: 'new', ar: 'بحث جديد', en: 'New research', action: () => navigate('/research/new') },
+    { id: 'settings', ar: 'الإعدادات', en: 'Settings', action: () => navigate('/settings') },
+    {
+      id: 'logout', ar: 'تسجيل الخروج', en: 'Sign out', danger: true,
+      action: () => {
+        setToken(null)
+        navigate('/login')
+      }
+    }
+  ]
+  const sidebarTarget = useContextTarget(sidebarItems)
+
+  const logout = () => {
+    setToken(null)
+    navigate('/login')
+  }
+
+  return (
+    <div className="flex min-h-screen">
+      <aside
+        className={clsx(
+          'fixed inset-y-0 z-40 w-[248px] shrink-0 border-e border-line bg-bg2/95 p-3 backdrop-blur transition-transform lg:static lg:translate-x-0',
+          'start-0',
+          drawer ? 'translate-x-0' : locale === 'ar' ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0'
+        )}
+        {...sidebarTarget}
+        aria-label={t('nav.dashboard')}
+      >
+        <div className="mb-4 flex items-center justify-between px-1">
+          <Link to="/" className="flex items-center gap-2">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-violet to-cyan text-lg font-black text-white">A</span>
+            <span>
+              <span className="block text-sm font-extrabold leading-4">AYAT</span>
+              <span className="block text-[10px] tracking-[0.18em] text-muted">ELECTROPI</span>
+            </span>
+          </Link>
+          <button className="lg:hidden" onClick={() => setDrawer(false)} aria-label="close menu"><X size={18} /></button>
+        </div>
+
+        <nav className="scroll-thin max-h-[calc(100vh-190px)] space-y-1 overflow-y-auto">
+          {NAV.map((item) => {
+            const Icon = item.icon
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  clsx(
+                    'flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition',
+                    isActive ? 'btn-primary text-white' : 'text-muted hover:bg-white/5 hover:text-ink'
+                  )
+                }
+              >
+                <Icon size={16} />
+                <span className="flex flex-col">
+                  <span>{t(item.key)}</span>
+                  <span className="text-[9px] font-medium uppercase tracking-[0.1em] opacity-70">{item.key === 'nav.dashboard' ? 'Dashboard' : t(item.key)}</span>
+                </span>
+              </NavLink>
+            )
+          })}
+        </nav>
+
+        <div className="absolute bottom-3 start-3 end-3 rounded-xl border border-line bg-white/[0.03] p-3 text-[10px] text-muted">
+          <p className="font-bold text-ink">Ayat ElectroPi · v1.0</p>
+          <p>{user?.email || '—'}</p>
+          <button className="mt-2 flex items-center gap-1 text-bad" onClick={logout}><LogOut size={12} /> {t('common.close') === 'إغلاق' ? 'خروج' : 'Sign out'}</button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-bg/80 px-3 py-2.5 backdrop-blur sm:px-5">
+          <button className="lg:hidden" onClick={() => setDrawer(true)} aria-label="open menu"><Menu size={20} /></button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[11px] uppercase tracking-[0.14em] text-muted">AI-Powered Company Intelligence &amp; Sales Opportunities</p>
+          </div>
+          <div className="flex items-center gap-1 rounded-xl border border-line p-0.5 text-[11px]">
+            <button onClick={() => setLocale('en')} className={clsx('rounded-lg px-2 py-1', locale === 'en' ? 'btn-primary' : 'text-muted')}>EN</button>
+            <button onClick={() => setLocale('ar')} className={clsx('rounded-lg px-2 py-1', locale === 'ar' ? 'btn-primary' : 'text-muted')}>عربي</button>
+          </div>
+          <button onClick={toggle} className="rounded-xl border border-line p-1.5" aria-label="toggle theme">
+            {resolved === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          {window.ayatElectron?.isElectron ? (
+            <div className="hidden items-center gap-1 sm:flex">
+              <button onClick={() => window.ayatElectron?.minimize()} className="rounded-lg px-2 py-1 text-muted hover:text-ink" aria-label="minimize">—</button>
+              <button onClick={() => window.ayatElectron?.maximize()} className="rounded-lg px-2 py-1 text-muted hover:text-ink" aria-label="maximize">▢</button>
+              <button onClick={() => window.ayatElectron?.close()} className="rounded-lg px-2 py-1 text-bad" aria-label="close">✕</button>
+            </div>
+          ) : null}
+        </header>
+
+        <main
+          className="min-w-0 flex-1 px-3 py-4 sm:px-5 sm:py-5"
+          onContextMenu={(event) => open(event, [
+            { id: 'top', ar: 'إلى الأعلى', en: 'Back to top', action: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+            ...sidebarItems
+          ])}
+        >
+          {children}
+        </main>
+      </div>
+
+      {drawer ? <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setDrawer(false)} /> : null}
+    </div>
+  )
+}

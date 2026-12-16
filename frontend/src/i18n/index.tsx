@@ -1,0 +1,170 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { getLocale, setLocale } from '../api/client'
+
+type Locale = 'ar' | 'en'
+type Dict = Record<string, [string, string]>
+
+const DICT: Dict = {
+  'app.name': ['آيات إلكتروبي', 'Ayat ElectroPi'],
+  'app.tagline': ['من ذكاء الشركات إلى الفرص البيعية', 'From Company Intelligence to Sales Opportunities'],
+  'nav.dashboard': ['الرئيسية', 'Dashboard'],
+  'nav.research': ['بحث عن شركة', 'Company Research'],
+  'nav.knowledge': ['القاعدة المعرفية', 'Knowledge Base'],
+  'nav.matching': ['المقارنة والتحليل', 'AI Matching'],
+  'nav.contacts': ['جهات الاتصال', 'Contacts'],
+  'nav.reports': ['التقارير والتصدير', 'Reports & Export'],
+  'nav.settings': ['الإعدادات', 'Settings'],
+  'nav.history': ['سجل الأبحاث', 'Research History'],
+  'nav.compare': ['مقارنة الشركات', 'Company Comparison'],
+  'nav.opportunities': ['الفرص البيعية', 'Sales Opportunities'],
+  'nav.strategist': ['الاستراتيجية البيعية', 'Sales Strategist'],
+  'nav.usage': ['الاستخدام والتكلفة', 'Usage & Cost'],
+  'nav.audit': ['سجل النشاط', 'Activity & Audit'],
+  'nav.documents': ['إدارة المستندات', 'Document Management'],
+  'common.search': ['بحث', 'Search'],
+  'common.save': ['حفظ', 'Save'],
+  'common.cancel': ['إلغاء', 'Cancel'],
+  'common.delete': ['حذف', 'Delete'],
+  'common.close': ['إغلاق', 'Close'],
+  'common.retry': ['إعادة المحاولة', 'Retry'],
+  'common.loading': ['جارٍ التحميل…', 'Loading…'],
+  'common.empty': ['لا توجد بيانات بعد', 'Nothing here yet'],
+  'common.error': ['حدث خطأ', 'Something went wrong'],
+  'common.open': ['فتح', 'Open'],
+  'common.copy': ['نسخ', 'Copy'],
+  'common.export': ['تصدير', 'Export'],
+  'common.rerun': ['إعادة التحليل', 'Re-run research'],
+  'common.all': ['الكل', 'All'],
+  'common.score': ['الدرجة', 'Score'],
+  'common.status': ['الحالة', 'Status'],
+  'common.company': ['الشركة', 'Company'],
+  'common.country': ['الدولة', 'Country'],
+  'common.website': ['الموقع', 'Website'],
+  'common.industry': ['القطاع', 'Industry'],
+  'common.date': ['التاريخ', 'Date'],
+  'common.actions': ['إجراءات', 'Actions'],
+  'common.simulated': ['بيانات محاكاة', 'Simulated data'],
+  'common.blocked': ['متوقف (BLOCKED)', 'Blocked'],
+  'common.done': ['تم', 'Done'],
+  'common.warning': ['تحذير', 'Warning'],
+  'common.failed': ['فشل', 'Failed'],
+  'splash.launching': ['جاري تشغيل آيات إلكتروني …', 'Launching Ayat ElectroPi …'],
+  'splash.skip': ['تخطي', 'Skip'],
+  'splash.connecting': ['الاتصال بالخدمة', 'Connecting to the service'],
+  'splash.session': ['التحقق من الجلسة', 'Checking your session'],
+  'splash.catalogue': ['تحميل قائمة القدرات', 'Loading capabilities'],
+  'splash.ready': ['جاهز', 'Ready'],
+  'login.title': ['تسجيل الدخول', 'Sign in'],
+  'login.email': ['البريد الإلكتروني', 'Email'],
+  'login.password': ['كلمة المرور', 'Password'],
+  'login.submit': ['دخول', 'Sign in'],
+  'login.api': ['عنوان الخدمة', 'Service URL'],
+  'login.hint': ['الحساب الافتراضي: admin@ayat.local', 'Default account: admin@ayat.local'],
+  'dash.overview': ['نظرة عامة', 'Overview'],
+  'dash.companies': ['الشركات التي تم تحليلها', 'Researched Companies'],
+  'dash.contacts': ['جهات الاتصال', 'Discovered Contacts'],
+  'dash.opportunities': ['الفرص البيعية', 'Sales Opportunities'],
+  'dash.avgScore': ['متوسط التطابق', 'Avg Match Score'],
+  'dash.bySector': ['الفرص حسب القطاع', 'Opportunities by Sector'],
+  'dash.byService': ['الفرص حسب الخدمة', 'Opportunities by Service'],
+  'dash.recent': ['أحدث التقارير', 'Recent Reports'],
+  'dash.activity': ['النشاط الأخير', 'Recent activity'],
+  'dash.costs': ['التكلفة', 'Research costs'],
+  'dash.workflow': ['مراحل العمل الذكية', 'Research Workflow'],
+  'dash.researchCta': ['ابحث عن شركة', 'Research a Company'],
+  'dash.start': ['بدء البحث', 'Start Research'],
+  'dash.placeholder': ['أدخل اسم الشركة (مثال: شركة ليبتون للشاي)', 'Enter company name (e.g., Lipton Tea Company)'],
+  'dash.emptyTitle': ['ابدأ أول بحث', 'Start your first research'],
+  'dash.emptyBody': ['أدخل اسم شركة لبناء أول ملف مبيعات مبني على أدلة.', 'Enter a company name to build your first evidence-based sales profile.'],
+  'new.title': ['بحث جديد', 'New company research'],
+  'new.depth': ['عمق البحث', 'Research depth'],
+  'new.submit': ['ابدأ البحث', 'Start research'],
+  'progress.title': ['تقدم البحث', 'Research progress'],
+  'progress.stages': ['المراحل', 'Stages'],
+  'progress.cancel': ['إلغاء البحث', 'Cancel research'],
+  'profile.title': ['ملف الشركة', 'Company profile'],
+  'profile.evidence': ['الأدلة حسب الفئة', 'Evidence by category'],
+  'profile.sources': ['المصادر', 'Sources'],
+  'profile.identity': ['حالة الهوية', 'Identity status'],
+  'matching.title': ['المطابقة الذكية', 'AI business matching'],
+  'matching.breakdown': ['تفصيل الدرجة', 'Score breakdown'],
+  'matching.criteria': ['معايير التقييم', 'Scoring criteria'],
+  'contacts.title': ['جهات اتخاذ القرار', 'Decision makers'],
+  'contacts.approval': ['الموافقة على الإثراء المدفوع', 'Approve paid enrichment'],
+  'contacts.policy': ['لا يتم جمع بيانات اتصال إلا بعد موافقتك.', 'Contact details are only requested after your approval.'],
+  'strategy.title': ['الاستراتيجية البيعية', 'Sales strategy'],
+  'strategy.generate': ['توليد الاستراتيجية', 'Generate strategy'],
+  'strategy.approve': ['اعتماد المسودة', 'Approve draft'],
+  'reports.title': ['مركز التصدير', 'Export center'],
+  'reports.generate': ['تصدير', 'Export'],
+  'settings.title': ['الإعدادات', 'Settings'],
+  'settings.gemini': ['Gemini', 'Gemini'],
+  'settings.signalhire': ['SignalHire', 'SignalHire'],
+  'settings.test': ['اختبار الاتصال', 'Test connection'],
+  'settings.saveKey': ['حفظ المفتاح', 'Save key'],
+  'settings.clearKey': ['مسح المفتاح', 'Clear key'],
+  'settings.general': ['إعدادات عامة', 'General settings'],
+  'usage.title': ['الاستخدام والتكلفة', 'Usage and cost'],
+  'audit.title': ['سجل النشاط', 'Activity and audit log'],
+  'kb.title': ['القاعدة المعرفية', 'Knowledge base'],
+  'kb.upload': ['رفع مستند', 'Upload document'],
+  'kb.importUrl': ['استيراد من رابط', 'Import from URL'],
+  'kb.reindex': ['إعادة الفهرسة', 'Re-index'],
+  'kb.chunks': ['المقاطع', 'Chunks'],
+  'kb.versions': ['الإصدارات', 'Versions'],
+  'kb.addText': ['إضافة نص', 'Add text']
+}
+
+interface I18nValue {
+  locale: Locale
+  setLocale: (locale: Locale) => void
+  t: (key: string) => string
+  dir: 'rtl' | 'ltr'
+  bi: (ar: string, en: string) => string
+}
+
+const I18nContext = createContext<I18nValue>({
+  locale: 'ar',
+  setLocale: () => undefined,
+  t: (key: string) => key,
+  dir: 'rtl',
+  bi: (ar: string) => ar
+})
+
+export function I18nProvider({ children }: { children: React.ReactNode }) {
+  const [locale, setLocaleState] = useState<Locale>(getLocale())
+
+  useEffect(() => {
+    const dir = locale === 'ar' ? 'rtl' : 'ltr'
+    document.documentElement.lang = locale
+    document.documentElement.dir = dir
+    setLocale(locale)
+  }, [locale])
+
+  const t = useCallback((key: string) => {
+    const entry = DICT[key]
+    if (!entry) return key
+    return locale === 'ar' ? entry[0] : entry[1]
+  }, [locale])
+
+  const bi = useCallback((ar: string, en: string) => (locale === 'ar' ? ar : en), [locale])
+
+  const value = useMemo<I18nValue>(() => ({
+    locale,
+    setLocale: setLocaleState,
+    t,
+    dir: locale === 'ar' ? 'rtl' : 'ltr',
+    bi
+  }), [locale, t, bi])
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+}
+
+export function useI18n(): I18nValue {
+  return useContext(I18nContext)
+}
+
+export function label(value: { ar: string; en: string } | undefined, locale: Locale): string {
+  if (!value) return ''
+  return locale === 'ar' ? value.ar : value.en
+}

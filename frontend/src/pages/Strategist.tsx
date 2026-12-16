@@ -1,0 +1,114 @@
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { api } from '../api/client'
+import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone } from '../components/ui'
+import { useI18n } from '../i18n'
+
+export default function Strategist() {
+  const { t, locale } = useI18n()
+  const [params] = useSearchParams()
+  const [runId, setRunId] = useState(params.get('run') || '')
+  const [runs, setRuns] = useState<any[]>([])
+  const [strategy, setStrategy] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api.runs({ limit: 30 }).then((payload) => {
+      setRuns(payload.runs)
+      if (!runId && payload.runs[0]) setRunId(payload.runs[0].id)
+    }).catch((err) => setError(err.message))
+  }, [])
+
+  const load = () => {
+    if (!runId) return
+    setLoading(true)
+    api.strategy(runId).then((payload) => setStrategy(payload.strategy)).catch((err) => setError(err.message)).finally(() => setLoading(false))
+  }
+  useEffect(load, [runId])
+
+  const generate = async () => {
+    setLoading(true)
+    try {
+      const payload = await api.generateStrategy(runId)
+      setStrategy(payload.strategy)
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const content = strategy?.content || {}
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-extrabold">{t('strategy.title')}</h1>
+          <p className="text-xs text-muted">All outbound communication requires human approval · كل تواصل خارجي يحتاج موافقة</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <select value={runId} onChange={(event) => setRunId(event.target.value)} className="rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs">
+            {runs.map((run) => <option key={run.id} value={run.id}>{run.company?.canonical_name || run.company?.name}</option>)}
+          </select>
+          <Button onClick={generate} disabled={!runId || loading}>{t('strategy.generate')}</Button>
+        </div>
+      </div>
+
+      {error ? <ErrorState message={error} /> : null}
+      {loading ? <Skeleton className="h-40" /> : null}
+      {!loading && !strategy ? <EmptyState title={t('common.empty')} body="Generate a strategy after a research run completes." action={<Button onClick={generate} disabled={!runId}>{t('strategy.generate')}</Button>} /> : null}
+
+      {strategy ? (
+        <>
+          <Card>
+            <SectionTitle ar="ملخص تنفيذي" en="Executive overview" action={<Badge tone="violet">{strategy.generated_by}</Badge>} />
+            <p className="text-[12px] leading-6">{content.executive_overview}</p>
+            {content.confidence ? <p className="mt-2 text-[11px] text-muted">Confidence: {content.confidence.level} · {content.confidence.notes}</p> : null}
+          </Card>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Card>
+              <SectionTitle ar="لماذا عميل محتمل" en="Why this company" />
+              <ul className="space-y-1 text-[11px] text-muted">{(content.why_prospect || []).map((item: string) => <li key={item}>• {item}</li>)}</ul>
+            </Card>
+            <Card>
+              <SectionTitle ar="الخدمات المقترحة" en="Recommended services" />
+              <ul className="space-y-1 text-[11px]">{(content.recommended_services || []).map((item: string) => <li key={item}>• {item}</li>)}</ul>
+            </Card>
+            <Card>
+              <SectionTitle ar="بدايات المحادثة" en="Conversation starters" />
+              <ul className="space-y-1 text-[11px] text-muted">{(content.conversation_starters || []).map((item: string) => <li key={item}>• {item}</li>)}</ul>
+            </Card>
+            <Card>
+              <SectionTitle ar="الاعتراضات المتوقعة" en="Objections" />
+              <ul className="space-y-1 text-[11px] text-muted">{(content.objections || []).map((item: any) => <li key={item.objection}><b>{item.objection}</b> — {item.response}</li>)}</ul>
+            </Card>
+          </div>
+
+          <Card>
+            <SectionTitle ar="مسودات البريد" en="Email drafts (approval required)" />
+            {(strategy.email_drafts || []).length === 0 ? <p className="text-[11px] text-muted">{t('common.empty')}</p> : null}
+            <ul className="space-y-2">
+              {(strategy.email_drafts || []).map((draft: any) => (
+                <li key={draft.id} className="rounded-xl border border-line p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold">{draft.subject}</p>
+                    <Badge tone={statusTone(draft.status)}>{draft.status}</Badge>
+                  </div>
+                  <p className="text-[10px] text-muted">To role: {draft.to_role} · {draft.language}</p>
+                  <pre className="mt-2 whitespace-pre-wrap text-[11px] leading-5">{draft.body}</pre>
+                  <div className="mt-2 flex gap-2">
+                    <Button size="sm" onClick={() => api.approveDraft(draft.id).then(load)}>{t('strategy.approve')}</Button>
+                    <Button size="sm" variant="outline" onClick={() => api.rejectDraft(draft.id).then(load)}>Reject</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </>
+      ) : null}
+    </div>
+  )
+}

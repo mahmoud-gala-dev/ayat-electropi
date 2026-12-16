@@ -9,6 +9,18 @@ import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import NewResearch from './pages/NewResearch'
 import ResearchProgress from './pages/ResearchProgress'
+import CompanyProfile from './pages/CompanyProfile'
+import History from './pages/History'
+import Compare from './pages/Compare'
+import KnowledgeBase from './pages/KnowledgeBase'
+import Matching from './pages/Matching'
+import Contacts from './pages/Contacts'
+import Opportunities from './pages/Opportunities'
+import Strategist from './pages/Strategist'
+import Reports from './pages/Reports'
+import Settings from './pages/Settings'
+import Usage from './pages/Usage'
+import Audit from './pages/Audit'
 
 function useStartup() {
   const [steps, setSteps] = useState<SplashStep[]>([
@@ -93,6 +105,18 @@ export default function App() {
                   <Route path="/" element={<Dashboard />} />
                   <Route path="/research/new" element={<NewResearch />} />
                   <Route path="/research/:runId" element={<ResearchProgress />} />
+                  <Route path="/companies/:companyId" element={<CompanyProfile />} />
+                  <Route path="/history" element={<History />} />
+                  <Route path="/compare" element={<Compare />} />
+                  <Route path="/kb" element={<KnowledgeBase />} />
+                  <Route path="/matching" element={<Matching />} />
+                  <Route path="/contacts" element={<Contacts />} />
+                  <Route path="/opportunities" element={<Opportunities />} />
+                  <Route path="/strategist" element={<Strategist />} />
+                  <Route path="/reports" element={<Reports />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="/usage" element={<Usage />} />
+                  <Route path="/audit" element={<Audit />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </AppShell>

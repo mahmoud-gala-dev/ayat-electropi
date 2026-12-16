@@ -1,0 +1,186 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api/client'
+import { Badge, Button, Card, ErrorState, Input, SectionTitle, Select, Skeleton, Toast } from '../components/ui'
+import { useI18n } from '../i18n'
+import { useTheme } from '../theme'
+
+type TestResult = { ok?: boolean; message?: string; status?: string; models?: string[]; credits?: number; simulated?: boolean } | null
+
+function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provider: 'gemini' | 'signalhire'; title: string; subtitle: string; status: any; onChanged: () => void }) {
+  const { t } = useI18n()
+  const [key, setKey] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<TestResult>(null)
+  const [error, setError] = useState('')
+
+  const save = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await api.setKey(provider, key.trim())
+      setKey('')
+      onChanged()
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const test = async () => {
+    setBusy(true)
+    setError('')
+    setResult(null)
+    try {
+      setResult(await api.testIntegration(provider))
+      onChanged()
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const clear = async () => {
+    setBusy(true)
+    try {
+      await api.clearKey(provider)
+      setResult(null)
+      onChanged()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <SectionTitle ar={title} en={subtitle} action={<Badge tone={status?.configured ? 'ok' : 'bad'}>{status?.configured ? 'configured' : 'BLOCKED'}</Badge>} />
+      <p className="mb-2 text-[11px] text-muted">
+        {status?.configured ? `Model: ${status.model || status.provider} · grounding: ${String(status.grounding ?? true)}` : status?.blocked_reason || ''}
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input type="password" value={key} onChange={(event) => setKey(event.target.value)} placeholder={status?.configured ? '•••••••• (saved, encrypted)' : 'API key'} aria-label={`${title} API key`} />
+        <Button onClick={save} disabled={busy || key.trim().length < 8}>{t('settings.saveKey')}</Button>
+        <Button variant="outline" onClick={test} disabled={busy}>{t('settings.test')}</Button>
+        {status?.configured ? <Button variant="danger" onClick={clear} disabled={busy}>{t('settings.clearKey')}</Button> : null}
+      </div>
+      {error ? <p className="mt-2 text-[11px] text-bad">{error}</p> : null}
+      {result ? (
+        <div className={`mt-3 rounded-xl border px-3 py-2 text-[11px] ${result.ok ? 'border-ok/40 bg-ok/10 text-ok' : 'border-warn/40 bg-warn/10 text-warn'}`}>
+          <p className="font-bold">{result.ok ? 'Connected' : 'Not verified'}</p>
+          <p>{result.message}</p>
+          {result.models?.length ? <p className="mt-1 text-muted">{result.models.slice(0, 8).join(', ')}</p> : null}
+          {typeof result.credits === 'number' ? <p className="mt-1">Credits: {result.credits}</p> : null}
+          {result.simulated ? <p className="mt-1">Simulated provider active (no key configured).</p> : null}
+        </div>
+      ) : null}
+    </Card>
+  )
+}
+
+export default function Settings() {
+  const { t, locale, setLocale } = useI18n()
+  const { theme, setTheme } = useTheme()
+  const [settings, setSettings] = useState<Record<string, any> | null>(null)
+  const [integrations, setIntegrations] = useState<any>(null)
+  const [error, setError] = useState('')
+  const [toast, setToast] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const load = () => {
+    setError('')
+    Promise.all([api.settings(), api.integrationStatus()])
+      .then(([settingsPayload, statusPayload]) => {
+        setSettings(settingsPayload)
+        setIntegrations(statusPayload)
+      })
+      .catch((err) => setError(err.message))
+  }
+
+  useEffect(load, [])
+
+  const saveGeneral = async (values: Record<string, string>) => {
+    setSaving(true)
+    try {
+      const next = await api.updateSettings(values)
+      setSettings(next)
+      setToast('Settings saved')
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (error) return <ErrorState message={error} onRetry={load} />
+  if (!settings) return <div className="space-y-3"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-xl font-extrabold">{t('settings.title')}</h1>
+        <p className="text-xs text-muted">Integration and application settings · الإعدادات</p>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <ProviderPanel provider="gemini" title="Gemini" subtitle="Research model with Google Search grounding" status={integrations?.gemini} onChanged={load} />
+        <ProviderPanel provider="signalhire" title="SignalHire" subtitle="Contact enrichment (requires approval per run)" status={integrations?.signalhire} onChanged={load} />
+      </div>
+
+      <Card>
+        <SectionTitle ar={t('settings.general')} en="General settings" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs font-semibold">
+            Gemini model
+            <Select className="mt-1" defaultValue={settings.gemini_model} onChange={(event) => saveGeneral({ gemini_model: event.target.value })}>
+              {['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'].map((model) => <option key={model} value={model}>{model}</option>)}
+            </Select>
+          </label>
+          <label className="text-xs font-semibold">
+            Default depth
+            <Select className="mt-1" defaultValue={settings.default_depth} onChange={(event) => saveGeneral({ default_depth: event.target.value })}>
+              {['quick', 'deep', 'advanced'].map((depth) => <option key={depth} value={depth}>{depth}</option>)}
+            </Select>
+          </label>
+          <label className="text-xs font-semibold">
+            Cost limit per run (USD)
+            <Input className="mt-1" defaultValue={settings.cost_limit_usd_per_run} onBlur={(event) => saveGeneral({ cost_limit_usd_per_run: event.target.value })} />
+          </label>
+          <label className="text-xs font-semibold">
+            Contact retention (days)
+            <Input className="mt-1" defaultValue={settings.contact_retention_days} onBlur={(event) => saveGeneral({ contact_retention_days: event.target.value })} />
+          </label>
+          <label className="text-xs font-semibold">
+            Company branding
+            <Input className="mt-1" defaultValue={settings.company_brand_name} onBlur={(event) => saveGeneral({ company_brand_name: event.target.value })} />
+          </label>
+          <label className="text-xs font-semibold">
+            Language / اللغة
+            <Select className="mt-1" value={locale} onChange={(event) => setLocale(event.target.value as 'ar' | 'en')}>
+              <option value="ar">العربية</option>
+              <option value="en">English</option>
+            </Select>
+          </label>
+          <label className="text-xs font-semibold">
+            Theme
+            <Select className="mt-1" value={theme} onChange={(event) => setTheme(event.target.value as any)}>
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+              <option value="system">System</option>
+            </Select>
+          </label>
+          <label className="text-xs font-semibold">
+            Enrichment approval
+            <Select className="mt-1" defaultValue={settings.signalhire_enrichment_requires_approval} onChange={(event) => saveGeneral({ signalhire_enrichment_requires_approval: event.target.value })}>
+              <option value="true">Always require approval</option>
+              <option value="false">Allow without approval</option>
+            </Select>
+          </label>
+        </div>
+        {saving ? <p className="mt-2 text-[11px] text-muted">{t('common.loading')}</p> : null}
+      </Card>
+
+      {toast ? <Toast message={toast} onClose={() => setToast('')} /> : null}
+    </div>
+  )
+}

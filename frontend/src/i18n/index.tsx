@@ -95,6 +95,8 @@ const DICT: Dict = {
   'strategy.title': ['الاستراتيجية البيعية', 'Sales strategy'],
   'strategy.generate': ['توليد الاستراتيجية', 'Generate strategy'],
   'strategy.approve': ['اعتماد المسودة', 'Approve draft'],
+  'login.demo': ['دخول العرض بضغطة واحدة', 'Enter the demo in one click'],
+  'login.demoHint': ['حساب العرض جاهز، لا حاجة لكتابة أي شيء', 'Demo account ready, nothing to type'],
   'reports.title': ['مركز التصدير', 'Export center'],
   'col.file': ['الملف', 'File'],
   'col.format': ['الصيغة', 'Format'],

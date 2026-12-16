@@ -69,9 +69,9 @@ function useStartup() {
       }
       await pace(1700)
       mark('catalogue', 100)
-      if (!cancelled) {
-        setTimeout(() => setReady(true), 380)
-      }
+      // Hold the finished splash briefly so it is always seen, cold start or warm.
+      await pace(2100)
+      if (!cancelled) setReady(true)
     })()
     return () => {
       cancelled = true

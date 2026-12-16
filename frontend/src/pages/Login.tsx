@@ -5,14 +5,33 @@ import { Button, Card, Input } from '../components/ui'
 import { AnimatedMark } from '../components/Splash'
 import { useI18n } from '../i18n'
 
+// The demo deployment ships a seeded admin account so the app can be shown without typing anything.
+const DEMO_EMAIL = 'admin@ayat.local'
+const DEMO_PASSWORD = 'AyatAdmin!2026'
+
 export default function Login() {
   const { t } = useI18n()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('admin@ayat.local')
+  const [email, setEmail] = useState(DEMO_EMAIL)
   const [password, setPassword] = useState('')
   const [service, setService] = useState(apiBase())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const signIn = async (emailValue: string, passwordValue: string) => {
+    setBusy(true)
+    setError('')
+    setApiBase(service)
+    try {
+      const result = await api.login(emailValue.trim(), passwordValue)
+      setToken(result.token)
+      navigate('/', { replace: true })
+    } catch (err: any) {
+      setError(err?.message || 'Login failed')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -38,6 +57,15 @@ export default function Login() {
           <h1 className="text-xl font-extrabold gradient-text">Ayat ElectroPi</h1>
           <p className="text-xs text-muted">{t('app.tagline')}</p>
         </div>
+        <button
+          type="button"
+          onClick={() => signIn(DEMO_EMAIL, DEMO_PASSWORD)}
+          disabled={busy}
+          className="mb-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet to-cyan px-4 text-sm font-extrabold text-white shadow-glow disabled:opacity-60"
+        >
+          {t('login.demo')}
+        </button>
+        <p className="mb-4 text-center text-[10px] text-muted">{DEMO_EMAIL} · {t('login.demoHint')}</p>
         <form className="space-y-3" onSubmit={submit}>
           <label className="block text-xs font-semibold">
             {t('login.email')}

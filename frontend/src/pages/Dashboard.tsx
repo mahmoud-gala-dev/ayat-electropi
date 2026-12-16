@@ -65,9 +65,8 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-4">
-      <Card className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 opacity-60" style={{ background: 'radial-gradient(520px 220px at 20% 0%, rgba(124,92,255,.45), transparent 65%)' }} />
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center">
+      <section className="hero-band rise rounded-3xl p-5 sm:p-7">
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center">
           <div className="min-w-0 flex-1">
             <h1 className="text-lg font-extrabold sm:text-2xl"><span className="gradient-text">آيات إلكتروبي</span> · Ayat ElectroPi</h1>
             <p className="mt-1 text-xs text-muted">من ذكاء الشركات إلى الفرص البيعية · From Company Intelligence to Sales Opportunities</p>
@@ -97,10 +96,10 @@ export default function Dashboard() {
               ))}
             </div>
             <div className="flex items-center gap-2">
-              {[{ ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'from-violet to-violet/50' },
-                { ar: 'آيه محتوى', en: 'Aya Content', tone: 'from-pink to-pink/50' },
-                { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'from-cyan to-cyan/50' }].map((pill) => (
-                <div key={pill.en} className={`rounded-xl bg-gradient-to-br ${pill.tone} px-3 py-2 text-[10px] font-bold text-white`}>
+              {[{ ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'pill-marketing' },
+                { ar: 'آيه محتوى', en: 'Aya Content', tone: 'pill-content' },
+                { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'pill-business' }].map((pill) => (
+                <div key={pill.en} className={`${pill.tone} rounded-xl px-3 py-2 text-[10px] font-bold text-white shadow-glow`}>
                   {locale === 'ar' ? pill.ar : pill.en}
                   <span className="block text-[9px] font-medium opacity-80">{locale === 'ar' ? pill.en : pill.ar}</span>
                 </div>
@@ -108,16 +107,19 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
-      </Card>
+      </section>
 
-      <Card {...rowTarget}>
+      <Card {...rowTarget} className="lift">
         <SectionTitle ar={t('dash.workflow')} en="Research Workflow" />
-        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <ol className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
           {WORKFLOW.map((step, index) => (
-            <li key={step.en} className="rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-[11px]">
-              <span className="me-1 font-black text-violet">{index + 1}</span>
-              <span className="font-semibold">{locale === 'ar' ? step.ar : step.en}</span>
-              <span className="block text-[9px] text-muted">{locale === 'ar' ? step.en : step.ar}</span>
+            <li key={step.en} className="flex flex-1 items-center gap-2">
+              <div className="chain-step flex-1">
+                <span className="me-1 font-black text-violet">{index + 1}</span>
+                <span className="text-[11px] font-semibold">{locale === 'ar' ? step.ar : step.en}</span>
+                <span className="block text-[9px] text-muted">{locale === 'ar' ? step.en : step.ar}</span>
+              </div>
+              {index < WORKFLOW.length - 1 ? <ArrowRight size={14} className="chain-arrow hidden sm:block" /> : null}
             </li>
           ))}
         </ol>
@@ -128,12 +130,15 @@ export default function Dashboard() {
 
       {data ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat labelAr={t('dash.companies')} labelEn="Researched Companies" value={totals.companies_researched ?? 0} tone="violet" />
-            <Stat labelAr={t('dash.contacts')} labelEn="Discovered Contacts" value={totals.contacts_discovered ?? 0} tone="cyan" />
-            <Stat labelAr={t('dash.opportunities')} labelEn="Sales Opportunities" value={totals.qualified_opportunities ?? 0} tone="pink" />
-            <Stat labelAr={t('dash.avgScore')} labelEn="Avg Match Score" value={`${Math.round(totals.avg_match_score ?? 0)}%`} tone="ok" />
-          </div>
+          <Card className="lift">
+            <SectionTitle ar={t('dash.overview')} en="Overview" />
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Stat labelAr={t('dash.companies')} labelEn="Researched Companies" value={totals.companies_researched ?? 0} tone="violet" />
+              <Stat labelAr={t('dash.contacts')} labelEn="Discovered Contacts" value={totals.contacts_discovered ?? 0} tone="cyan" />
+              <Stat labelAr={t('dash.opportunities')} labelEn="Sales Opportunities" value={totals.qualified_opportunities ?? 0} tone="pink" />
+              <Stat labelAr={t('dash.avgScore')} labelEn="Avg Match Score" value={`${Math.round(totals.avg_match_score ?? 0)}%`} tone="ok" />
+            </div>
+          </Card>
 
           {!data.has_data ? (
             <EmptyState title={t('dash.emptyTitle')} body={t('dash.emptyBody')}
@@ -142,7 +147,7 @@ export default function Dashboard() {
           ) : null}
 
           <div className="grid gap-3 lg:grid-cols-3">
-            <Card>
+            <Card className="lift">
               <SectionTitle ar={t('dash.bySector')} en="Opportunities by Sector" />
               {donut.length ? (
                 <div className="h-52">
@@ -166,7 +171,7 @@ export default function Dashboard() {
               </ul>
             </Card>
 
-            <Card>
+            <Card className="lift">
               <SectionTitle ar={t('dash.byService')} en="Opportunities by Service" />
               {(data.opportunities_by_service || []).length ? (
                 <ul className="space-y-2">
@@ -184,7 +189,7 @@ export default function Dashboard() {
               </div>
             </Card>
 
-            <Card>
+            <Card className="lift">
               <SectionTitle ar={t('dash.recent')} en="Recent Reports"
                 action={<Link to="/history" className="flex items-center gap-1 text-[11px] text-muted hover:text-ink">{t('common.all')} <ArrowRight size={12} /></Link>} />
               {(data.recent_activity || []).length ? (

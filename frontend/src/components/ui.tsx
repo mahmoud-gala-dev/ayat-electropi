@@ -21,6 +21,19 @@ export function SectionTitle({ ar, en, action }: { ar: string; en: string; actio
   )
 }
 
+export function PageHead({ ar, en, hint, action }: { ar: string; en: string; hint?: string; action?: ReactNode }) {
+  return (
+    <div className="page-head rise flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="display-face truncate text-lg font-extrabold leading-tight sm:text-xl">{ar}</h1>
+        <p className="truncate text-[10px] uppercase tracking-[0.16em] text-muted">{en}</p>
+        {hint ? <p className="mt-1 text-[11px] text-muted">{hint}</p> : null}
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </div>
+  )
+}
+
 export function Button({
   children,
   variant = 'primary',

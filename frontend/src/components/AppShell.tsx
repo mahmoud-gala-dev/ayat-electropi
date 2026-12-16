@@ -70,7 +70,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen">
       <aside
         className={clsx(
-          'fixed inset-y-0 z-40 w-[248px] shrink-0 border-e border-line bg-bg2/95 p-3 backdrop-blur transition-transform lg:static lg:translate-x-0',
+          'fixed inset-y-0 z-40 w-[272px] shrink-0 border-e border-line bg-bg2/95 p-3 backdrop-blur transition-transform lg:static lg:translate-x-0',
           'start-0',
           drawer ? 'translate-x-0' : locale === 'ar' ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
@@ -78,11 +78,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         aria-label={t('nav.dashboard')}
       >
         <div className="mb-4 flex items-center justify-between px-1">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-violet to-cyan text-lg font-black text-white">A</span>
-            <span>
-              <span className="block text-sm font-extrabold leading-4">AYAT</span>
-              <span className="block text-[10px] tracking-[0.18em] text-muted">ELECTROPI</span>
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-violet to-cyan text-lg font-black text-white shadow-glow">A</span>
+            <span className="min-w-0">
+              <span className="block text-[13px] font-extrabold leading-4 tracking-wide">AYAT</span>
+              <span className="block text-[10px] tracking-[0.2em] text-muted">ELECTROPI</span>
+              <span className="mt-1 inline-block rounded-full border border-line px-1.5 py-px text-[8px] font-bold text-muted">v1.0</span>
             </span>
           </Link>
           <button className="lg:hidden" onClick={() => setDrawer(false)} aria-label="close menu"><X size={18} /></button>
@@ -99,7 +100,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 className={({ isActive }) =>
                   clsx(
                     'flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition',
-                    isActive ? 'btn-primary text-white' : 'text-muted hover:bg-white/5 hover:text-ink'
+                    isActive ? 'btn-primary text-white shadow-glow' : 'text-muted hover:bg-white/5 hover:text-ink'
                   )
                 }
               >

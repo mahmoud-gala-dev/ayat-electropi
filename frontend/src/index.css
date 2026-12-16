@@ -304,3 +304,123 @@ h1, h2, h3, .display-face { font-family: 'Alexandria', 'IBM Plex Sans Arabic', s
 
 /* Generated text in the opposite direction to the shell must not mirror its punctuation. */
 .bidi-text { unicode-bidi: plaintext; text-align: start; }
+
+/* ------------------------------------------------------------------ *
+ * Design layer: dark glass, aurora light, restrained lift on hover.
+ * ------------------------------------------------------------------ */
+:root { color-scheme: dark; }
+
+body {
+  background:
+    radial-gradient(1200px 620px at 78% -8%, rgba(124, 92, 255, 0.30) 0%, transparent 62%),
+    radial-gradient(900px 520px at 6% 4%, rgba(34, 211, 238, 0.16) 0%, transparent 60%),
+    radial-gradient(1000px 700px at 50% 108%, rgba(244, 114, 182, 0.14) 0%, transparent 66%),
+    linear-gradient(180deg, #05081a 0%, #070b21 48%, #050818 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+[data-theme='light'] body {
+  background:
+    radial-gradient(1100px 560px at 80% -10%, rgba(98, 66, 232, 0.16) 0%, transparent 60%),
+    radial-gradient(900px 520px at 4% 6%, rgba(14, 148, 184, 0.12) 0%, transparent 62%),
+    linear-gradient(180deg, #f6f7fe 0%, #eef1fb 100%);
+}
+
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.028) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(18px) saturate(130%);
+  box-shadow: 0 24px 60px -34px rgba(3, 6, 24, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+[data-theme='light'] .glass {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(16, 23, 54, 0.10);
+  box-shadow: 0 20px 50px -34px rgba(16, 23, 54, 0.35), inset 0 1px 0 #fff;
+}
+
+/* Cards lift a hair on hover, never bounce. */
+.lift { transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease; }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 30px 70px -38px rgba(124, 92, 255, 0.75); border-color: rgba(124, 92, 255, 0.35); }
+@media (prefers-reduced-motion: reduce) { .lift, .lift:hover { transform: none; } }
+
+/* Hero band behind the characters and the search field. */
+.hero-band {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(720px 320px at 82% 12%, rgba(124, 92, 255, 0.42) 0%, transparent 68%),
+    radial-gradient(560px 280px at 10% 88%, rgba(34, 211, 238, 0.22) 0%, transparent 70%),
+    linear-gradient(120deg, rgba(12, 18, 48, 0.92) 0%, rgba(20, 16, 58, 0.88) 55%, rgba(10, 22, 52, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 40px 90px -50px rgba(124, 92, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] .hero-band {
+  background:
+    radial-gradient(700px 320px at 84% 10%, rgba(98, 66, 232, 0.18) 0%, transparent 66%),
+    radial-gradient(520px 260px at 8% 90%, rgba(14, 148, 184, 0.14) 0%, transparent 70%),
+    linear-gradient(120deg, #ffffff 0%, #f3f2ff 60%, #eef7fb 100%);
+}
+
+.hero-band::after {
+  content: '';
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 46%;
+  height: 180%;
+  background: conic-gradient(from 210deg, rgba(124, 92, 255, 0.35), rgba(34, 211, 238, 0.22), transparent 62%);
+  filter: blur(46px);
+  pointer-events: none;
+}
+
+/* KPI tile inside the overview card. */
+.kpi-tile {
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+[data-theme='light'] .kpi-tile { background: #fff; border-color: rgba(16, 23, 54, 0.10); }
+
+/* Workflow chain: steps joined by a soft arrow. */
+.chain-step {
+  position: relative;
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025));
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  transition: transform 200ms ease, border-color 200ms ease;
+}
+.chain-step:hover { transform: translateY(-1px); border-color: rgba(34, 211, 238, 0.45); }
+[data-theme='light'] .chain-step { background: #fff; border-color: rgba(16, 23, 54, 0.10); }
+
+.chain-arrow { color: rgba(152, 161, 200, 0.85); flex: 0 0 auto; }
+[dir='rtl'] .chain-arrow { transform: scaleX(-1); }
+
+/* Product pills under the characters. */
+.pill-marketing { background: linear-gradient(135deg, #7c5cff, #a78bfa); }
+.pill-content { background: linear-gradient(135deg, #ec4899, #fb7185); }
+.pill-business { background: linear-gradient(135deg, #06b6d4, #22d3ee); }
+
+.btn-primary {
+  background: linear-gradient(120deg, #6d4dff 0%, #8b5cf6 45%, #22d3ee 100%);
+  color: #fff;
+  box-shadow: 0 16px 34px -16px rgba(124, 92, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.btn-primary:hover { filter: brightness(1.07); }
+
+/* Page header used at the top of every screen. */
+.page-head {
+  border-radius: 18px;
+  padding: 14px 18px;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+[data-theme='light'] .page-head { background: #fff; border-color: rgba(16, 23, 54, 0.10); }
+
+/* Fade and slide on mount, once, short. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.rise { animation: rise-in 320ms ease both; }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }

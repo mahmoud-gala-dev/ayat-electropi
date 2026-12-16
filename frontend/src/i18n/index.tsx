@@ -103,6 +103,7 @@ const DICT: Dict = {
   'usage.limitMonth': ['الحد لكل شهر', 'Limit per month'],
   'settings.approvalAlways': ['الموافقة مطلوبة دائمًا', 'Always require approval'],
   'settings.approvalAllow': ['السماح بدون موافقة', 'Allow without approval'],
+  'new.hint': ['أدخل اسم الشركة والدولة، والباقي يعمل تلقائيًا', 'Name the company and country; the rest runs automatically'],
   'reports.title': ['مركز التصدير', 'Export center'],
   'col.file': ['الملف', 'File'],
   'col.format': ['الصيغة', 'Format'],

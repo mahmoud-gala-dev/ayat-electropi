@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Building2, Search } from 'lucide-react'
 import { api } from '../api/client'
-import { Button, Card, ErrorState, Input, Select } from '../components/ui'
+import { Button, Card, ErrorState, Input, PageHead, Select } from '../components/ui'
 import { useI18n } from '../i18n'
 
 export default function NewResearch() {
@@ -31,10 +31,7 @@ export default function NewResearch() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-xl font-extrabold">{t('new.title')}</h1>
-        <p className="text-xs text-muted">New company research · بحث جديد</p>
-      </div>
+      <PageHead ar={t('new.title')} en="New company research" hint={t('new.hint')} />
       {error ? <ErrorState message={error} /> : null}
       <Card>
         <form className="space-y-4" onSubmit={submit}>

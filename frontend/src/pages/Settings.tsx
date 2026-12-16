@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { Badge, Button, Card, ErrorState, Input, SectionTitle, Select, Skeleton, Toast } from '../components/ui'
+import { Badge, Button, Card, ErrorState, Input, PageHead, SectionTitle, Select, Skeleton, Toast } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useTheme } from '../theme'
 
@@ -117,10 +117,7 @@ export default function Settings() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-extrabold">{t('settings.title')}</h1>
-        <p className="text-xs text-muted">Integration and application settings · الإعدادات</p>
-      </div>
+      <PageHead ar={t('settings.title')} en="Settings and connections" />
 
       <div className="grid gap-3 lg:grid-cols-2">
         <ProviderPanel provider="gemini" title="Gemini" subtitle="Research model with Google Search grounding" status={integrations?.gemini} onChanged={load} />

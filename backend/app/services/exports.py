@@ -1,0 +1,672 @@
+"""Export center: standalone HTML, PDF, multi-sheet XLSX and structured JSON."""
+from __future__ import annotations
+
+import datetime as dt
+import html
+import json
+import os
+from pathlib import Path
+from typing import Optional
+
+from sqlalchemy.orm import Session
+
+from ..config import settings
+from ..models import (
+    Claim,
+    Company,
+    Contact,
+    DecisionMaker,
+    EmailDraft,
+    Match,
+    Report,
+    ResearchRun,
+    Source,
+    Strategy,
+)
+from ..serializers import iso
+from .taxonomy import CATEGORY_LABELS
+
+FORMATS = ("html", "pdf", "xlsx", "json")
+LOCALES = ("en", "ar")
+
+FONT_PATH = Path(__file__).resolve().parent.parent / "assets" / "fonts" / "Amiri-Regular.ttf"
+
+
+def _slug(text: str) -> str:
+    cleaned = "".join(ch if ch.isalnum() else "-" for ch in (text or "company").strip().lower())
+    return "-".join(part for part in cleaned.split("-") if part)[:40] or "company"
+
+
+def payload(db: Session, run: ResearchRun, *, include_contacts: bool = False, locale: str = "en") -> dict:
+    company = db.get(Company, run.company_id)
+    claims = db.query(Claim).filter(Claim.run_id == run.id).order_by(Claim.category, Claim.id).all()
+    sources = db.query(Source).filter(Source.run_id == run.id).all()
+    matches = db.query(Match).filter(Match.run_id == run.id).order_by(Match.score.desc()).all()
+    makers = db.query(DecisionMaker).filter(DecisionMaker.run_id == run.id).order_by(
+        DecisionMaker.relevance_score.desc()
+    ).all()
+    strategy = db.query(Strategy).filter(Strategy.run_id == run.id).order_by(Strategy.created_at.desc()).first()
+    drafts = db.query(EmailDraft).filter(EmailDraft.run_id == run.id).all() if strategy else []
+    contacts_by_maker: dict[str, list[Contact]] = {}
+    if include_contacts:
+        for contact in db.query(Contact).filter(Contact.run_id == run.id, Contact.deleted_at.is_(None)).all():
+            contacts_by_maker.setdefault(contact.decision_maker_id, []).append(contact)
+
+    grouped = []
+    for category in CATEGORY_LABELS:
+        items = [c for c in claims if c.category == category]
+        if not items:
+            continue
+        grouped.append({
+            "category": category,
+            "label": CATEGORY_LABELS[category],
+            "items": [
+                {
+                    "statement": c.statement,
+                    "type": c.claim_type,
+                    "confidence": c.confidence,
+                    "source_url": c.source_url,
+                    "validation_status": c.validation_status,
+                    "retrieved_at": iso(c.retrieved_at),
+                }
+                for c in items
+            ],
+        })
+
+    profile = run.profile or {}
+    return {
+        "meta": {
+            "app": settings.app_name,
+            "version": settings.app_version,
+            "tagline": "From Company Intelligence to Sales Opportunities",
+            "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+            "locale": locale,
+            "run_id": run.id,
+            "depth": run.depth,
+            "status": run.status,
+            "model": run.model,
+            "simulated": run.simulated,
+            "grounding_used": run.grounding_used,
+            "tokens_in": run.tokens_in or 0,
+            "tokens_out": run.tokens_out or 0,
+            "cost_usd": round(run.cost_usd or 0.0, 6),
+            "score": run.score,
+            "include_contacts": include_contacts,
+        },
+        "company": {
+            "name": company.name if company else "",
+            "canonical_name": (company.canonical_name if company else "") or (company.name if company else ""),
+            "country": company.country if company else "",
+            "website": company.website if company else "",
+            "industry": company.industry if company else "",
+            "identity_status": company.identity_status if company else "",
+            "identity_notes": company.identity_notes if company else "",
+            "summary": run.summary or (profile.get("company", {}) or {}).get("summary", ""),
+        },
+        "validation": profile.get("validation", {}),
+        "claims": grouped,
+        "sources": [
+            {
+                "url": s.url,
+                "title": s.title,
+                "domain": s.domain,
+                "validation_status": s.validation_status,
+                "grounded": s.grounded,
+                "retrieved_at": iso(s.retrieved_at),
+            }
+            for s in sources
+        ],
+        "matches": [
+            {
+                "service": m.service,
+                "score": m.score,
+                "priority": m.priority,
+                "department": m.department,
+                "breakdown": m.breakdown or {},
+                "evidence": m.evidence or [],
+                "kb_refs": m.kb_refs or [],
+                "risks": m.risks or [],
+                "missing_info": m.missing_info or [],
+                "rationale": m.rationale,
+            }
+            for m in matches
+        ],
+        "decision_makers": [
+            {
+                "role_title": m.role_title,
+                "full_name": m.full_name,
+                "department": m.department,
+                "seniority": m.seniority,
+                "verification_status": m.verification_status,
+                "relevance_score": m.relevance_score,
+                "profile_url": m.profile_url,
+                "company_page_url": m.company_page_url,
+                "contacts": [
+                    {
+                        "kind": c.kind,
+                        "value": c.value,
+                        "verification_status": c.verification_status,
+                        "retention_until": iso(c.retention_until),
+                    }
+                    for c in contacts_by_maker.get(m.id, [])
+                ],
+            }
+            for m in makers
+        ],
+        "strategy": (
+            {
+                "generated_by": strategy.generated_by,
+                "model": strategy.model,
+                "content": strategy.content or {},
+                "email_drafts": [
+                    {
+                        "to_role": d.to_role,
+                        "subject": d.subject,
+                        "body": d.body,
+                        "language": d.language,
+                        "status": d.status,
+                    }
+                    for d in drafts
+                ],
+            }
+            if strategy
+            else None
+        ),
+    }
+
+
+def generate(
+    db: Session,
+    *,
+    run: ResearchRun,
+    fmt: str,
+    locale: str = "en",
+    user_id: str = "",
+    include_contacts: bool = False,
+) -> Report:
+    if fmt not in FORMATS:
+        raise ValueError(f"Unsupported export format: {fmt}")
+    locale = locale if locale in LOCALES else "en"
+    settings.ensure_dirs()
+    data = payload(db, run, include_contacts=include_contacts, locale=locale)
+    company = db.get(Company, run.company_id)
+    filename = f"ayat-{_slug(company.name if company else 'company')}-{run.id[:8]}-{locale}.{fmt}"
+    path = settings.data_dir / "exports" / filename
+    if fmt == "json":
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    elif fmt == "html":
+        path.write_text(_html_document(data, locale), encoding="utf-8")
+    elif fmt == "xlsx":
+        _write_xlsx(data, path)
+    else:
+        _write_pdf(data, path, locale)
+    report = Report(
+        run_id=run.id,
+        company_id=run.company_id,
+        format=fmt,
+        locale=locale,
+        filename=filename,
+        path=str(path),
+        size_bytes=path.stat().st_size,
+        created_by=user_id or run.created_by,
+    )
+    db.add(report)
+    db.commit()
+    db.refresh(report)
+    return report
+
+
+# --------------------------------------------------------------------------- HTML
+CSS = """
+:root{--bg:#080b1f;--panel:#101635;--panel2:#151c42;--line:rgba(255,255,255,.09);--text:#e8ebff;
+--muted:#9aa3c7;--violet:#7c5cff;--cyan:#22d3ee;--pink:#f472b6;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#1b2560 0%,var(--bg) 55%);
+color:var(--text);font-family:"Segoe UI",Inter,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 24px 64px}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--violet),var(--cyan));
+display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff}
+h1{font-size:26px;margin:0}
+.sub{color:var(--muted);font-size:13px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;
+border:1px solid var(--line);background:rgba(255,255,255,.05)}
+.badge.violet{background:rgba(124,92,255,.18);border-color:rgba(124,92,255,.5);color:#cfc4ff}
+.badge.ok{background:rgba(52,211,153,.15);border-color:rgba(52,211,153,.4);color:#8ff0c8}
+.badge.warn{background:rgba(251,191,36,.15);border-color:rgba(251,191,36,.4);color:#ffe08a}
+.badge.bad{background:rgba(248,113,113,.15);border-color:rgba(248,113,113,.4);color:#ffb3b3}
+.grid{display:grid;gap:16px}
+.cols-4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.cols-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.card h2{font-size:15px;margin:0 0 4px;letter-spacing:.01em}
+.card h2 .en{display:block;font-size:11px;color:var(--muted);font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.kpi{font-size:28px;font-weight:800;margin-top:8px}
+.kpi small{font-size:12px;color:var(--muted);font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+a{color:#9db8ff;text-decoration:none;word-break:break-all}
+a:hover{text-decoration:underline}
+.bar{height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar > span{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--cyan))}
+details{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0;background:rgba(255,255,255,.02)}
+summary{cursor:pointer;font-weight:600}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.tag{font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.verified{color:#8ff0c8;border-color:rgba(52,211,153,.4)}
+.tag.estimate{color:#ffe08a;border-color:rgba(251,191,36,.4)}
+.tag.inference{color:#cfc4ff;border-color:rgba(124,92,255,.45)}
+.tag.unavailable{color:#ffb3b3;border-color:rgba(248,113,113,.4)}
+.banner{border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.1);color:#ffe08a;border-radius:14px;padding:12px 16px;margin-bottom:20px;font-size:13px}
+footer{margin-top:40px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:16px}
+.lang-en .ar{display:none}.lang-ar .en-block{display:none}
+.toggle{display:flex;gap:6px}
+.toggle button{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);border-radius:10px;
+padding:6px 12px;font-size:12px;cursor:pointer}
+.toggle button.active{background:linear-gradient(135deg,var(--violet),var(--cyan));border-color:transparent;color:#fff;font-weight:700}
+@media print{body{background:#fff;color:#111}.card{background:#fff;border-color:#ddd}a{color:#1d4ed8}}
+"""
+
+JS = """
+(function(){
+  var root=document.documentElement;
+  function set(lang){
+    root.className = 'lang-'+lang;
+    root.lang = lang;
+    root.dir = lang==='ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('.toggle button').forEach(function(b){
+      b.classList.toggle('active', b.dataset.lang===lang);
+    });
+    try{localStorage.setItem('ayat-export-lang',lang)}catch(e){}
+  }
+  document.querySelectorAll('.toggle button').forEach(function(b){
+    b.addEventListener('click',function(){set(b.dataset.lang)});
+  });
+  var saved='en';
+  try{saved=localStorage.getItem('ayat-export-lang')||'en'}catch(e){}
+  set(saved);
+  document.querySelectorAll('[data-filter]').forEach(function(input){
+    input.addEventListener('input',function(){
+      var q=input.value.toLowerCase();
+      document.querySelectorAll('[data-row]').forEach(function(row){
+        row.style.display = row.dataset.row.toLowerCase().indexOf(q)>-1 ? '' : 'none';
+      });
+    });
+  });
+})();
+"""
+
+
+def _esc(value) -> str:
+    return html.escape(str(value if value is not None else ""))
+
+
+def _label(label: dict, key: str = "ar") -> str:
+    return _esc(label.get(key, label.get("en", "")))
+
+
+def _html_document(data: dict, locale: str) -> str:
+    meta = data["meta"]
+    company = data["company"]
+    validation = data.get("validation") or {}
+    parts: list[str] = []
+    parts.append("<!DOCTYPE html>")
+    parts.append(f'<html lang="{locale}" dir="{"rtl" if locale == "ar" else "ltr"}">')
+    parts.append("<head><meta charset='utf-8'>")
+    parts.append("<meta name='viewport' content='width=device-width,initial-scale=1'>")
+    parts.append(f"<title>{_esc(company['canonical_name'])} - Ayat ElectroPi</title>")
+    parts.append(f"<style>{CSS}</style>")
+    parts.append("</head><body>")
+    parts.append("<div class='wrap'>")
+    parts.append("<header class='top'>")
+    parts.append("<div class='brand'><div class='mark'>A</div><div>")
+    parts.append("<h1>آيات إلكتروبي <span class='muted'>| Ayat ElectroPi</span></h1>")
+    parts.append("<div class='sub'>From Company Intelligence to Sales Opportunities</div></div></div>")
+    parts.append("<div class='toggle'><button data-lang='en'>EN</button><button data-lang='ar'>عربي</button></div>")
+    parts.append("</header>")
+
+    if meta["simulated"]:
+        parts.append(
+            "<div class='banner'>⚠ This report was produced with the offline simulator "
+            "(no Gemini API key configured). Every claim is labelled simulated and must not be used "
+            "as verified market intelligence. | هذا التقرير ناتج عن المحاكي بدون مفتاح Gemini.</div>"
+        )
+    parts.append("<section class='grid cols-4' style='margin-bottom:18px'>")
+    parts.append(f"<div class='card'><h2>الشركة<span class='en'>Company</span></h2><div class='kpi'>{_esc(company['canonical_name'])}</div>"
+                 f"<div class='small muted'>{_esc(company['country'])} · {_esc(company['industry'])}</div></div>")
+    parts.append(f"<div class='card'><h2>متوسط التطابق<span class='en'>Average match score</span></h2>"
+                 f"<div class='kpi'>{_esc(meta.get('score') or 0)}<small> /100</small></div>"
+                 f"<div class='bar'><span style='width:{min(100, float(meta.get('score') or 0))}%'></span></div></div>")
+    parts.append(f"<div class='card'><h2>الأدلة<span class='en'>Evidence</span></h2>"
+                 f"<div class='kpi'>{len(data['sources'])}<small> sources</small></div>"
+                 f"<div class='small muted'>{validation.get('validated', 0)} validated · "
+                 f"{validation.get('unverified', 0)} unverified · {validation.get('simulated', 0)} simulated</div></div>")
+    parts.append(f"<div class='card'><h2>التكلفة<span class='en'>Research cost</span></h2>"
+                 f"<div class='kpi'>${meta['cost_usd']}<small> · {meta['tokens_in'] + meta['tokens_out']} tokens</small></div>"
+                 f"<div class='small muted'>{_esc(meta['depth'])} · {_esc(meta['status'])}</div></div>")
+    parts.append("</section>")
+
+    parts.append("<div class='card' style='margin-bottom:18px'><h2>ملخص تنفيذي<span class='en'>Executive overview</span></h2>")
+    parts.append(f"<p>{_esc(company['summary']) or '—'}</p>")
+    parts.append(f"<p class='small muted'>Identity: {_esc(company['identity_status'])} · {_esc(company['identity_notes'])}</p>")
+    parts.append("</div>")
+
+    if data["matches"]:
+        parts.append("<div class='card' style='margin-bottom:18px'><h2>الفرص البيعية<span class='en'>Sales opportunities</span></h2>")
+        parts.append("<table><thead><tr><th>Service</th><th>Score</th><th>Priority</th><th>Department</th><th>Why</th></tr></thead><tbody>")
+        for match in data["matches"]:
+            parts.append(
+                "<tr>"
+                f"<td>{_esc(match['service'])}</td>"
+                f"<td><div class='bar' style='min-width:90px'><span style='width:{min(100, float(match['score'] or 0))}%'></span></div>"
+                f"<span class='small'>{_esc(match['score'])}</span></td>"
+                f"<td><span class='badge {'ok' if match['priority'] == 'high' else 'warn' if match['priority'] == 'medium' else ''}'>"
+                f"{_esc(match['priority'])}</span></td>"
+                f"<td>{_esc(match['department'])}</td>"
+                f"<td class='small muted'>{_esc(match['rationale'])}</td>"
+                "</tr>"
+            )
+        parts.append("</tbody></table></div>")
+
+    if data["decision_makers"]:
+        parts.append("<div class='card' style='margin-bottom:18px'><h2>جهات اتخاذ القرار<span class='en'>Decision makers</span></h2>")
+        parts.append("<table><thead><tr><th>Role</th><th>Department</th><th>Seniority</th><th>Verification</th><th>Relevance</th></tr></thead><tbody>")
+        for maker in data["decision_makers"]:
+            parts.append(
+                "<tr>"
+                f"<td>{_esc(maker['role_title'])}</td><td>{_esc(maker['department'])}</td>"
+                f"<td>{_esc(maker['seniority'])}</td><td>{_esc(maker['verification_status'])}</td>"
+                f"<td>{_esc(maker['relevance_score'])}</td>"
+                "</tr>"
+            )
+        parts.append("</tbody></table>")
+        if not meta["include_contacts"]:
+            parts.append("<p class='small muted'>Contact details are excluded from this export because contact-data access was not granted.</p>")
+        parts.append("</div>")
+
+    if data["strategy"]:
+        strategy = data["strategy"]["content"]
+        parts.append("<div class='card' style='margin-bottom:18px'><h2>الاستراتيجية البيعية<span class='en'>Sales strategy</span></h2>")
+        parts.append(f"<p>{_esc(strategy.get('executive_overview', ''))}</p>")
+        for key, label in (("why_prospect", "Why this company"), ("recommended_services", "Recommended services"),
+                           ("target_departments", "Target departments"), ("conversation_starters", "Conversation starters"),
+                           ("meeting_prep", "Meeting preparation"), ("follow_up", "Follow-up"), ("next_actions", "Next actions")):
+            values = strategy.get(key) or []
+            if not values:
+                continue
+            parts.append(f"<h3 class='small' style='margin:14px 0 6px'>{label}</h3><ul>")
+            for value in values:
+                parts.append(f"<li class='small'>{_esc(value)}</li>")
+            parts.append("</ul>")
+        objections = strategy.get("objections") or []
+        if objections:
+            parts.append("<h3 class='small' style='margin:14px 0 6px'>Objections</h3><table><tbody>")
+            for item in objections:
+                parts.append(f"<tr><td class='small'>{_esc(item.get('objection'))}</td><td class='small muted'>{_esc(item.get('response'))}</td></tr>")
+            parts.append("</tbody></table>")
+        drafts = data["strategy"]["email_drafts"]
+        if drafts:
+            parts.append("<h3 class='small' style='margin:14px 0 6px'>Email drafts (require human approval)</h3>")
+            for draft in drafts:
+                parts.append("<details><summary>" + _esc(draft["subject"]) + " · " + _esc(draft["status"]) + "</summary>")
+                parts.append(f"<p class='small muted'>To role: {_esc(draft['to_role'])} · {_esc(draft['language'])}</p>")
+                parts.append("<pre class='small' style='white-space:pre-wrap'>" + _esc(draft["body"]) + "</pre></details>")
+        parts.append("</div>")
+
+    if data["claims"]:
+        parts.append("<div class='card' style='margin-bottom:18px'><h2>الأدلة حسب الفئة<span class='en'>Evidence by category</span></h2>")
+        parts.append("<input data-filter placeholder='Filter claims…' style='width:100%;margin:10px 0;padding:10px;border-radius:10px;"
+                     "border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit'>")
+        for group in data["claims"]:
+            parts.append(f"<details open><summary>{_label(group['label'])} · {_esc(group['label'].get('en'))} "
+                         f"<span class='muted small'>({len(group['items'])})</span></summary>")
+            parts.append("<table><tbody>")
+            for item in group["items"]:
+                parts.append("<tr data-row='" + _esc(item["statement"]) + "'>")
+                parts.append(f"<td class='small'>{_esc(item['statement'])}</td>")
+                parts.append(f"<td style='width:110px'><span class='tag {_esc(item['type'])}'>{_esc(item['type'])}</span></td>")
+                parts.append(f"<td style='width:70px' class='small'>{_esc(round(float(item['confidence'] or 0), 2))}</td>")
+                parts.append("<td style='width:220px' class='small'>" +
+                             (f"<a href='{_esc(item['source_url'])}' rel='noopener noreferrer' target='_blank'>{_esc(item['source_url'])}</a>"
+                              if item["source_url"] else "<span class='muted'>no source</span>") + "</td>")
+                parts.append("</tr>")
+            parts.append("</tbody></table></details>")
+        parts.append("</div>")
+
+    parts.append("<div class='card'><h2>المصادر<span class='en'>Sources</span></h2><table><thead><tr><th>URL</th><th>Title</th><th>Status</th><th>Retrieved</th></tr></thead><tbody>")
+    for source in data["sources"]:
+        parts.append("<tr data-row='" + _esc(source["url"]) + "'>"
+                     f"<td class='small'><a href='{_esc(source['url'])}' target='_blank' rel='noopener noreferrer'>{_esc(source['url'])}</a></td>"
+                     f"<td class='small'>{_esc(source['title'])}</td>"
+                     f"<td class='small'>{_esc(source['validation_status'])}</td>"
+                     f"<td class='small muted'>{_esc(source['retrieved_at'] or '')}</td></tr>")
+    parts.append("</tbody></table></div>")
+
+    parts.append(f"<footer>Generated {_esc(meta['generated_at'])} · Ayat ElectroPi v{_esc(meta['version'])} · "
+                 f"model {_esc(meta['model'] or 'none')} · run {_esc(meta['run_id'])}<br>"
+                 "Claims marked inference or estimate are analyst judgements, not verified facts. "
+                 "All outbound communication requires human approval.</footer>")
+    parts.append("</div>")
+    parts.append(f"<script>{JS}</script>")
+    parts.append("</body></html>")
+    return "".join(parts)
+
+
+# --------------------------------------------------------------------------- XLSX
+def _write_xlsx(data: dict, path: Path) -> None:
+    import openpyxl
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    workbook = openpyxl.Workbook()
+    header_fill = PatternFill("solid", fgColor="1B2560")
+    header_font = Font(color="FFFFFF", bold=True)
+
+    def sheet(title: str, headers: list[str], rows: list[list]):
+        worksheet = workbook.create_sheet(title)
+        worksheet.append(headers)
+        for cell in worksheet[1]:
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(vertical="center")
+        for row in rows:
+            worksheet.append(row)
+        for index, header in enumerate(headers, start=1):
+            width = max([len(str(header))] + [len(str(r[index - 1])) for r in rows if index - 1 < len(r)]) + 2
+            worksheet.column_dimensions[get_column_letter(index)].width = min(70, max(12, width))
+        worksheet.freeze_panes = "A2"
+        worksheet.auto_filter.ref = worksheet.dimensions
+        return worksheet
+
+    overview = workbook.active
+    overview.title = "Overview"
+    meta = data["meta"]
+    company = data["company"]
+    validation = data.get("validation") or {}
+    overview_rows = [
+        ["Company", company["canonical_name"]],
+        ["Country", company["country"]],
+        ["Website", company["website"]],
+        ["Industry", company["industry"]],
+        ["Identity status", company["identity_status"]],
+        ["Summary", company["summary"]],
+        ["Run id", meta["run_id"]],
+        ["Depth", meta["depth"]],
+        ["Status", meta["status"]],
+        ["Simulated", meta["simulated"]],
+        ["Grounding used", meta["grounding_used"]],
+        ["Model", meta["model"]],
+        ["Average match score", meta["score"]],
+        ["Tokens in", meta["tokens_in"]],
+        ["Tokens out", meta["tokens_out"]],
+        ["Cost USD", meta["cost_usd"]],
+        ["Validated claims", validation.get("validated", 0)],
+        ["Unverified claims", validation.get("unverified", 0)],
+        ["Simulated claims", validation.get("simulated", 0)],
+        ["Generated at", meta["generated_at"]],
+    ]
+    for row in overview_rows:
+        overview.append(row)
+    overview.column_dimensions["A"].width = 26
+    overview.column_dimensions["B"].width = 90
+
+    claim_rows = []
+    for group in data["claims"]:
+        for item in group["items"]:
+            claim_rows.append([group["category"], item["statement"], item["type"], item["confidence"],
+                               item["validation_status"], item["source_url"], item["retrieved_at"]])
+    sheet("Claims", ["Category", "Statement", "Type", "Confidence", "Validation", "Source URL", "Retrieved"], claim_rows)
+    sheet("Sources", ["URL", "Title", "Domain", "Validation", "Grounded", "Retrieved"],
+          [[s["url"], s["title"], s["domain"], s["validation_status"], s["grounded"], s["retrieved_at"]] for s in data["sources"]])
+    sheet("Matches", ["Service", "Score", "Priority", "Department", "Requirement fit", "Capability evidence",
+                      "Department reachability", "Commercial signals", "Data confidence", "Strategic fit", "Rationale"],
+          [[m["service"], m["score"], m["priority"], m["department"],
+            m["breakdown"].get("requirement_fit"), m["breakdown"].get("capability_evidence"),
+            m["breakdown"].get("department_reachability"), m["breakdown"].get("commercial_signals"),
+            m["breakdown"].get("data_confidence"), m["breakdown"].get("strategic_fit"), m["rationale"]]
+           for m in data["matches"]])
+    sheet("Decision Makers", ["Role", "Name", "Department", "Seniority", "Verification", "Relevance", "Profile URL"],
+          [[m["role_title"], m["full_name"], m["department"], m["seniority"], m["verification_status"],
+            m["relevance_score"], m["profile_url"]] for m in data["decision_makers"]])
+    if meta["include_contacts"]:
+        contact_rows = []
+        for maker in data["decision_makers"]:
+            for contact in maker.get("contacts", []):
+                contact_rows.append([maker["role_title"], contact["kind"], contact["value"],
+                                     contact["verification_status"], contact["retention_until"]])
+        sheet("Contacts", ["Role", "Kind", "Value", "Verification", "Retention until"], contact_rows)
+    strategy = data["strategy"]["content"] if data["strategy"] else {}
+    strategy_rows = [[key, json.dumps(value, ensure_ascii=False)] for key, value in strategy.items()]
+    sheet("Strategy", ["Section", "Content"], strategy_rows)
+    if data["strategy"]:
+        sheet("Email Drafts", ["To role", "Subject", "Language", "Status", "Body"],
+              [[d["to_role"], d["subject"], d["language"], d["status"], d["body"]] for d in data["strategy"]["email_drafts"]])
+    workbook.save(path)
+
+
+# --------------------------------------------------------------------------- PDF
+def _pdf_text(text: str, locale: str) -> str:
+    if locale != "ar":
+        return text or ""
+    try:
+        import arabic_reshaper
+        from bidi.algorithm import get_display
+
+        return get_display(arabic_reshaper.reshape(text or ""))
+    except Exception:  # noqa: BLE001
+        return text or ""
+
+
+def _write_pdf(data: dict, path: Path, locale: str) -> None:
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import mm
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    font_name = "Helvetica"
+    if FONT_PATH.exists():
+        pdfmetrics.registerFont(TTFont("Amiri", str(FONT_PATH)))
+        font_name = "Amiri"
+
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle("AyatTitle", parent=styles["Title"], fontName=font_name, fontSize=22,
+                                 textColor=colors.HexColor("#1b2560"), spaceAfter=6)
+    heading_style = ParagraphStyle("AyatHeading", parent=styles["Heading2"], fontName=font_name, fontSize=13,
+                                   textColor=colors.HexColor("#4c1d95"), spaceBefore=14, spaceAfter=6)
+    body_style = ParagraphStyle("AyatBody", parent=styles["BodyText"], fontName=font_name, fontSize=9.5, leading=14)
+    small_style = ParagraphStyle("AyatSmall", parent=body_style, fontSize=8, textColor=colors.HexColor("#555555"))
+
+    meta = data["meta"]
+    company = data["company"]
+    story = []
+    story.append(Paragraph(_pdf_text("آيات إلكتروبي | Ayat ElectroPi", locale), title_style))
+    story.append(Paragraph("From Company Intelligence to Sales Opportunities", small_style))
+    story.append(Spacer(1, 6 * mm))
+    story.append(Paragraph(_pdf_text(company["canonical_name"], locale), heading_style))
+    story.append(Paragraph(_pdf_text(
+        f"{company['country']} · {company['industry']} · {company['website']}", locale), small_style))
+    story.append(Spacer(1, 3 * mm))
+    if meta["simulated"]:
+        story.append(Paragraph(_pdf_text(
+            "SIMULATED RUN: produced by the offline simulator without a Gemini API key. "
+            "Not verified market intelligence.", locale), small_style))
+        story.append(Spacer(1, 2 * mm))
+    story.append(Paragraph(_pdf_text(company["summary"] or "", locale), body_style))
+    story.append(Spacer(1, 3 * mm))
+
+    validation = data.get("validation") or {}
+    summary_rows = [
+        ["Average match score", str(meta["score"] or 0)],
+        ["Claims", str(sum(len(g["items"]) for g in data["claims"]))],
+        ["Validated sources", str(validation.get("validated", 0))],
+        ["Simulated claims", str(validation.get("simulated", 0))],
+        ["Research cost (USD)", str(meta["cost_usd"])],
+        ["Depth", meta["depth"]],
+        ["Model", meta["model"] or "none"],
+        ["Generated", meta["generated_at"]],
+    ]
+    table = Table(summary_rows, colWidths=[45 * mm, 110 * mm])
+    table.setStyle(TableStyle([
+        ("FONTNAME", (0, 0), (-1, -1), font_name),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#4c1d95")),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#dddddd")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    story.append(table)
+
+    if data["matches"]:
+        story.append(Paragraph(_pdf_text("Opportunities", locale), heading_style))
+        rows = [["Service", "Score", "Priority", "Department"]]
+        for match in data["matches"]:
+            rows.append([match["service"][:60], str(match["score"]), match["priority"], match["department"]])
+        matches_table = Table(rows, colWidths=[70 * mm, 20 * mm, 25 * mm, 40 * mm])
+        matches_table.setStyle(TableStyle([
+            ("FONTNAME", (0, 0), (-1, -1), font_name),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eee9ff")),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#dddddd")),
+        ]))
+        story.append(matches_table)
+
+    story.append(Paragraph(_pdf_text("Evidence by category", locale), heading_style))
+    for group in data["claims"]:
+        story.append(Paragraph(_pdf_text(f"{group['label']['ar']} · {group['label']['en']}", locale),
+                               ParagraphStyle("cat", parent=body_style, fontName=font_name, textColor=colors.HexColor("#4c1d95"))))
+        for item in group["items"][:8]:
+            story.append(Paragraph(
+                _pdf_text(f"• {item['statement']} [{item['type']}, conf {item['confidence']}]", locale), small_style))
+            if item["source_url"]:
+                story.append(Paragraph(f"<link href='{item['source_url']}' color='#1d4ed8'>{item['source_url']}</link>", small_style))
+
+    if data["decision_makers"]:
+        story.append(Paragraph(_pdf_text("Decision makers", locale), heading_style))
+        for maker in data["decision_makers"]:
+            story.append(Paragraph(_pdf_text(
+                f"{maker['role_title']} · {maker['department']} · {maker['verification_status']}", locale), small_style))
+
+    if data["strategy"]:
+        story.append(Paragraph(_pdf_text("Sales strategy", locale), heading_style))
+        content = data["strategy"]["content"]
+        story.append(Paragraph(_pdf_text(content.get("executive_overview", ""), locale), body_style))
+        for item in content.get("conversation_starters", [])[:5]:
+            story.append(Paragraph(_pdf_text(f"• {item}", locale), small_style))
+
+    story.append(Spacer(1, 4 * mm))
+    story.append(Paragraph(_pdf_text(
+        "Claims marked inference or estimate are analyst judgements, not verified facts. "
+        "Outbound communication requires human approval.", locale), small_style))
+
+    document = SimpleDocTemplate(
+        str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
+        topMargin=18 * mm, bottomMargin=18 * mm,
+        title=f"Ayat ElectroPi - {company['canonical_name']}",
+        author="Ayat ElectroPi",
+    )
+    document.build(story)

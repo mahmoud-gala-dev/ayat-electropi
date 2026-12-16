@@ -73,7 +73,7 @@ class ResearchRun(Base, TimestampMixin):
     id = Column(String(32), primary_key=True, default=uid)
     company_id = Column(String(32), ForeignKey("companies.id"), nullable=False, index=True)
     depth = Column(String(12), default="quick", nullable=False)
-    status = Column(String(20), default="queued", nullable=False, index=True)
+    status = Column(String(40), default="queued", nullable=False, index=True)  # queued|running|completed|completed_with_warnings|failed|blocked|canceled
     # queued | running | completed | completed_with_warnings | failed | canceled | blocked
     progress = Column(Integer, default=0)
     current_stage = Column(String(40), default="")

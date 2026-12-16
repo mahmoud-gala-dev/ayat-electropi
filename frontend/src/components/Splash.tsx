@@ -123,13 +123,13 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
                 <motion.img
                   src={character.img}
                   alt={locale === 'ar' ? character.ar : character.en}
-                  className="h-32 w-auto select-none object-contain drop-shadow-[0_24px_36px_rgba(24,34,80,0.28)] sm:h-52 lg:h-64"
+                  className="h-36 w-auto select-none object-contain drop-shadow-[0_26px_38px_rgba(24,34,80,0.30)] sm:h-56 lg:h-72"
                   animate={reduce ? undefined : { y: [0, -6, 0] }}
                   transition={{ duration: 6 + index, repeat: reduce ? 0 : Infinity, ease: 'easeInOut' }}
                   draggable={false}
                 />
               ) : (
-                <div className="h-32 sm:h-52 lg:h-64" aria-hidden />
+                <div className="h-36 sm:h-56 lg:h-72" aria-hidden />
               )}
               <span className={`mt-2 flex w-full max-w-[190px] items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-[10px] font-extrabold text-white shadow-lg sm:text-xs ${character.pill}`}>
                 {locale === 'ar' ? character.ar : character.en}

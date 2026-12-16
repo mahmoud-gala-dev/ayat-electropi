@@ -65,46 +65,44 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-4">
-      <section className="hero-band rise rounded-3xl p-5 sm:p-7">
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-extrabold sm:text-2xl"><span className="gradient-text">آيات إلكتروبي</span> · Ayat ElectroPi</h1>
-            <p className="mt-1 text-xs text-muted">من ذكاء الشركات إلى الفرص البيعية · From Company Intelligence to Sales Opportunities</p>
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <div className="flex flex-1 items-center gap-2 rounded-xl border border-line bg-white/[0.05] px-3 py-2">
-                <Building2 size={16} className="text-muted" />
-                <Input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && start()}
-                  placeholder={t('dash.placeholder')} className="border-0 bg-transparent px-0 py-1" aria-label={t('dash.researchCta')} />
-              </div>
-              <Button onClick={start}><Search size={16} /> {t('dash.start')}</Button>
-            </div>
+      <section className="hero-band rise overflow-hidden rounded-3xl">
+        <div className="relative flex flex-col items-center gap-4 px-5 pb-5 pt-6 sm:px-8 sm:pb-6">
+          <div className="text-center">
+            <h1 className="text-lg font-extrabold sm:text-2xl">
+              <span className="gradient-text">آيات إلكتروبي</span> · Ayat ElectroPi
+            </h1>
+            <p className="mt-1 text-[11px] text-muted sm:text-xs">من ذكاء الشركات إلى الفرص البيعية · From Company Intelligence to Sales Opportunities</p>
           </div>
-          <div className="flex shrink-0 flex-col items-center gap-3 lg:ps-6">
-            <div className="flex items-end justify-center gap-1">
-              {[
-                { img: './characters/aya-marketing.webp', ar: 'آيه تسويق', en: 'Aya Marketing' },
-                { img: './characters/aya-content.webp', ar: 'آيه محتوى', en: 'Aya Content' },
-                { img: './characters/aya-business.webp', ar: 'آيه بيزنس', en: 'Aya Business' }
-              ].map((character) => (
+
+          {/* The three mascots are the banner's subject: one scene, cut-outs, no frames. */}
+          <div className="flex w-full items-end justify-center gap-2 sm:gap-6 lg:gap-10">
+            {[
+              { img: './characters/aya-marketing.webp', ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'pill-marketing' },
+              { img: './characters/aya-content.webp', ar: 'آيه محتوى', en: 'Aya Content', tone: 'pill-content' },
+              { img: './characters/aya-business.webp', ar: 'آيه بيزنس', en: 'Aya Business', tone: 'pill-business' }
+            ].map((character) => (
+              <div key={character.en} className="flex min-w-0 flex-col items-center">
                 <img
-                  key={character.en}
                   src={character.img}
                   alt={locale === 'ar' ? character.ar : character.en}
-                  className="h-20 w-auto select-none object-contain drop-shadow-[0_16px_26px_rgba(11,16,48,0.45)] sm:h-28"
+                  className="h-32 w-auto select-none object-contain drop-shadow-[0_26px_38px_rgba(11,16,48,0.55)] sm:h-44 lg:h-56"
                   draggable={false}
                 />
-              ))}
+                <span className={`mt-2 rounded-lg px-2 py-1 text-[9px] font-extrabold text-white shadow-glow sm:px-3 sm:text-[10px] ${character.tone}`}>
+                  {locale === 'ar' ? character.ar : character.en}
+                  <span className="ms-1 hidden text-[9px] font-semibold opacity-85 sm:inline">{locale === 'ar' ? character.en : character.ar}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex w-full max-w-3xl flex-col gap-2 sm:flex-row">
+            <div className="flex flex-1 items-center gap-2 rounded-xl border border-line bg-white/[0.06] px-3 py-2">
+              <Building2 size={16} className="text-muted" />
+              <Input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && start()}
+                placeholder={t('dash.placeholder')} className="border-0 bg-transparent px-0 py-1" aria-label={t('dash.researchCta')} />
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {[{ ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'pill-marketing' },
-                { ar: 'آيه محتوى', en: 'Aya Content', tone: 'pill-content' },
-                { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'pill-business' }].map((pill) => (
-                <div key={pill.en} className={`${pill.tone} rounded-xl px-3 py-2 text-[10px] font-bold text-white shadow-glow`}>
-                  {locale === 'ar' ? pill.ar : pill.en}
-                  <span className="block text-[9px] font-medium opacity-80">{locale === 'ar' ? pill.en : pill.ar}</span>
-                </div>
-              ))}
-            </div>
+            <Button onClick={start} className="sm:px-6"><Search size={16} /> {t('dash.start')}</Button>
           </div>
         </div>
       </section>

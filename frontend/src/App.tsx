@@ -34,18 +34,25 @@ function useStartup() {
 
   useEffect(() => {
     let cancelled = false
+    const started = performance.now()
     const mark = (key: string, value: number) => {
       if (cancelled) return
       setSteps((current) => current.map((step) => (step.key === key ? { ...step, done: true } : step)))
       setProgress(value)
     }
+    // The steps are real work; pacing only gives each one long enough on screen to be read.
+    const pace = async (untilMs: number) => {
+      const elapsed = performance.now() - started
+      if (elapsed < untilMs) await new Promise((resolve) => setTimeout(resolve, untilMs - elapsed))
+    }
     ;(async () => {
       try {
         await api.health()
-        mark('connect', 40)
       } catch {
-        mark('connect', 40)
+        /* the login screen reports an unreachable service */
       }
+      await pace(600)
+      mark('connect', 40)
       if (getToken()) {
         try {
           await api.me()
@@ -53,15 +60,17 @@ function useStartup() {
           /* handled by the router */
         }
       }
+      await pace(1150)
       mark('session', 70)
       try {
         await api.meta()
       } catch {
         /* meta is optional for startup */
       }
+      await pace(1700)
       mark('catalogue', 100)
       if (!cancelled) {
-        setTimeout(() => setReady(true), 420)
+        setTimeout(() => setReady(true), 380)
       }
     })()
     return () => {

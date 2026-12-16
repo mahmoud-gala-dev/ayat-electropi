@@ -31,6 +31,17 @@ export function AnimatedMark({ size = 64 }: { size?: number }) {
   )
 }
 
+const CHARACTERS = [
+  { ar: 'آيه تسويق', en: 'Aya Marketing', img: './characters/aya-marketing.webp', ring: 'rgba(124,92,255,.55)', tint: 'rgba(124,92,255,.16)' },
+  { ar: 'آيه محتوى', en: 'Aya Content', img: './characters/aya-content.webp', ring: 'rgba(236,72,153,.55)', tint: 'rgba(236,72,153,.14)' },
+  { ar: 'آيه بيزنس', en: 'Aya Business', img: './characters/aya-business.webp', ring: 'rgba(34,211,238,.55)', tint: 'rgba(34,211,238,.14)' }
+]
+
+/**
+ * Startup screen. The reveal is driven by the real startup progress, not a timer: the wordmark
+ * lands with the first step, the three characters with the session restore, the product pills with
+ * the settings load. Skippable, and reduced-motion turns every transition off.
+ */
 export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[]; progress: number; onSkip: () => void }) {
   const { locale } = useI18n()
   const reduce = useReducedMotion()
@@ -42,83 +53,101 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
     return () => clearInterval(timer)
   }, [reduce])
 
+  const showWordmark = progress >= 0
+  const showCharacters = progress >= 20 || reduce
+  const showPills = progress >= 45 || reduce
+
+  const rise = (delay: number, distance = 18) => ({
+    initial: { opacity: 0, y: distance },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: reduce ? 0 : 0.55, delay: reduce ? 0 : delay, ease: 'easeOut' as const }
+  })
+
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-bg px-6" role="status" aria-live="polite">
+    <div
+      className="fixed inset-0 z-[100] flex flex-col items-center overflow-y-auto bg-bg px-4 py-6 sm:px-6"
+      role="status"
+      aria-live="polite"
+    >
       <motion.div
-        className="pointer-events-none absolute inset-0 opacity-70"
+        className="pointer-events-none absolute inset-0"
         initial={{ opacity: 0 }}
-        animate={{ opacity: 0.7 }}
+        animate={{ opacity: 0.85 }}
         transition={{ duration: 0.8 }}
         style={{
           background:
-            'radial-gradient(680px 380px at 50% 0%, rgba(124,92,255,.45) 0%, transparent 65%), radial-gradient(520px 320px at 80% 80%, rgba(34,211,238,.22) 0%, transparent 70%)'
+            'radial-gradient(760px 420px at 50% 0%, rgba(124,92,255,.42) 0%, transparent 65%), radial-gradient(620px 380px at 82% 82%, rgba(34,211,238,.20) 0%, transparent 70%)'
         }}
       />
-      <div className="relative flex flex-col items-center gap-5 text-center">
-        <AnimatedMark size={72} />
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduce ? 0 : 0.7 }}>
-          <h1 className="text-3xl font-extrabold tracking-tight">
-            <span className="gradient-text">Ayat ElectroPi</span>
-          </h1>
-          <p className="mt-1 text-lg font-bold">آيات إلكتروني</p>
-          <p className="mt-1 text-xs text-muted">AI-Powered Business &amp; Sales Intelligence · ذكاء اصطناعي للأعمال والمبيعات</p>
-        </motion.div>
 
-        <div className="flex items-end justify-center gap-2 sm:gap-4">
-          {[
-            { ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'from-violet to-violet/60', img: './characters/aya-marketing.webp' },
-            { ar: 'آيه محتوى', en: 'Aya Content', tone: 'from-pink to-pink/60', img: './characters/aya-content.webp' },
-            { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'from-cyan to-cyan/60', img: './characters/aya-business.webp' }
-          ].map((pill, index) => (
-            <motion.img
-              key={`${pill.en}-art`}
-              src={pill.img}
-              alt={locale === 'ar' ? pill.ar : pill.en}
-              className="h-24 w-auto select-none drop-shadow-[0_18px_30px_rgba(11,16,48,0.55)] sm:h-32"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: reduce ? 0 : [0, -6, 0] }}
-              transition={{
-                opacity: { delay: reduce ? 0 : 0.15 + index * 0.12, duration: 0.5 },
-                y: { delay: 0.8 + index * 0.2, duration: 5 + index, repeat: reduce ? 0 : Infinity, ease: 'easeInOut' }
-              }}
-              draggable={false}
-            />
-          ))}
-        </div>
-        <div className="flex items-center gap-3">
-          {[
-            { ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'from-violet to-violet/60' },
-            { ar: 'آيه محتوى', en: 'Aya Content', tone: 'from-pink to-pink/60' },
-            { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'from-cyan to-cyan/60' }
-          ].map((pill, index) => (
-            <motion.div
-              key={pill.en}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: reduce ? 0 : 0.25 + index * 0.15, duration: 0.5 }}
-              className={`rounded-xl bg-gradient-to-br ${pill.tone} px-3 py-2 text-[11px] font-bold text-white shadow-glow`}
-            >
-              {locale === 'ar' ? pill.ar : pill.en}
-              <span className="block text-[9px] font-medium opacity-80">{locale === 'ar' ? pill.en : pill.ar}</span>
-            </motion.div>
-          ))}
-        </div>
+      <div className="relative my-auto flex w-full max-w-4xl flex-col items-center gap-5 text-center">
+        {showWordmark ? (
+          <motion.div {...rise(0)} className="flex flex-col items-center gap-3">
+            <AnimatedMark size={68} />
+            <h1 className="text-3xl font-extrabold leading-none tracking-tight sm:text-4xl">
+              <span className="gradient-text">AYAT</span>{' '}
+              <span className="text-ink">ELECTROPI</span>
+            </h1>
+            <p className="text-xl font-extrabold leading-none">آيات إلكتروني</p>
+            <p className="max-w-md text-[11px] leading-5 text-muted sm:text-xs">
+              From Company Intelligence to Sales Opportunities · من ذكاء الشركات إلى الفرص البيعية
+            </p>
+          </motion.div>
+        ) : null}
 
-        <div className="w-[min(520px,86vw)]">
-          <p className="mb-2 text-xs text-muted">جاري تشغيل آيات إلكتروني … Launching Ayat ElectroPi …</p>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+        {showCharacters ? (
+          <div className="flex w-full items-end justify-center gap-2 sm:gap-4">
+            {CHARACTERS.map((character, index) => (
+              <motion.div
+                key={character.en}
+                {...rise(0.05 + index * 0.12, 26)}
+                className="flex w-1/3 max-w-[180px] flex-col items-center rounded-2xl border p-2 pt-3"
+                style={{ borderColor: character.ring, background: `linear-gradient(180deg, ${character.tint} 0%, rgba(255,255,255,0.02) 100%)` }}
+              >
+                <motion.img
+                  src={character.img}
+                  alt={locale === 'ar' ? character.ar : character.en}
+                  className="h-20 w-auto select-none drop-shadow-[0_16px_26px_rgba(11,16,48,0.55)] sm:h-28"
+                  animate={reduce ? undefined : { y: [0, -5, 0] }}
+                  transition={{ duration: 5 + index, repeat: reduce ? 0 : Infinity, ease: 'easeInOut' }}
+                  draggable={false}
+                />
+                <span className="mt-2 truncate text-[10px] font-bold text-ink">{locale === 'ar' ? character.ar : character.en}</span>
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <div className="h-24 sm:h-32" aria-hidden />
+        )}
+
+        {showPills ? (
+          <motion.div {...rise(0.1)} className="flex flex-wrap items-center justify-center gap-2">
+            {CHARACTERS.map((character) => (
+              <span
+                key={character.en}
+                className="rounded-xl px-3 py-1.5 text-[11px] font-bold text-white shadow-glow"
+                style={{ background: `linear-gradient(135deg, ${character.ring} 0%, rgba(255,255,255,.08) 100%)` }}
+              >
+                {locale === 'ar' ? character.ar : character.en}
+              </span>
+            ))}
+          </motion.div>
+        ) : null}
+
+        <div className="w-[min(560px,92vw)]">
+          <div className="mb-2 flex items-baseline justify-between text-[11px] text-muted">
+            <span>جاري تشغيل آيات إلكتروني … Launching Ayat ElectroPi</span>
+            <span className="font-bold text-ink">{Math.round(progress)}%</span>
+          </div>
+          <div className="h-3 w-full overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
             <motion.div
               className="h-full rounded-full bg-gradient-to-r from-violet via-cyan to-violet"
               initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: reduce ? 0 : 0.5 }}
+              animate={{ width: `${Math.max(progress, 4)}%` }}
+              transition={{ duration: reduce ? 0 : 0.45 }}
             />
           </div>
-          <div className="mt-2 flex items-center justify-between text-[10px] text-muted">
-            <span>{Math.round(progress)}%</span>
-            <span aria-hidden className={blink ? 'opacity-40' : 'opacity-100'}>●</span>
-          </div>
-          <ul className="mt-3 space-y-1 text-start text-[11px]">
+          <ul className="mt-3 grid gap-1 text-start text-[11px] sm:grid-cols-3">
             {steps.map((step) => (
               <li key={step.key} className={step.done ? 'text-ok' : 'text-muted'}>
                 {step.done ? '✓' : '•'} {locale === 'ar' ? step.ar : step.en}
@@ -127,8 +156,11 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
           </ul>
         </div>
 
-        <button onClick={onSkip} className="text-[11px] text-muted underline decoration-dotted hover:text-ink">
-          تخطي · Skip
+        <button
+          onClick={onSkip}
+          className="min-h-11 rounded-lg px-4 text-[11px] text-muted underline decoration-dotted hover:text-ink"
+        >
+          <span aria-hidden className={blink ? 'opacity-40' : 'opacity-100'}>●</span> تخطي · Skip
         </button>
       </div>
     </div>

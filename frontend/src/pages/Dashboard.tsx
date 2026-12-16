@@ -79,7 +79,7 @@ export default function Dashboard() {
               <Button onClick={start}><Search size={16} /> {t('dash.start')}</Button>
             </div>
           </div>
-          <div className="flex shrink-0 flex-col items-center gap-2">
+          <div className="flex shrink-0 flex-col items-center gap-3 lg:ps-6">
             <div className="flex items-end justify-center gap-1">
               {[
                 { img: './characters/aya-marketing.webp', ar: 'آيه تسويق', en: 'Aya Marketing' },
@@ -90,12 +90,12 @@ export default function Dashboard() {
                   key={character.en}
                   src={character.img}
                   alt={locale === 'ar' ? character.ar : character.en}
-                  className="h-24 w-auto select-none drop-shadow-[0_16px_26px_rgba(11,16,48,0.45)] sm:h-32"
+                  className="h-20 w-auto select-none object-contain drop-shadow-[0_16px_26px_rgba(11,16,48,0.45)] sm:h-28"
                   draggable={false}
                 />
               ))}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               {[{ ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'pill-marketing' },
                 { ar: 'آيه محتوى', en: 'Aya Content', tone: 'pill-content' },
                 { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'pill-business' }].map((pill) => (

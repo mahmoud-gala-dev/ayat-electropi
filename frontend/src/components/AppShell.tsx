@@ -25,6 +25,28 @@ const NAV = [
   { to: '/settings', key: 'nav.settings', icon: Settings }
 ]
 
+/** The second line of every nav item is the same label in the other language. */
+function otherLabel(key: string, locale: 'ar' | 'en'): string {
+  const entry = LABELS[key]
+  if (!entry) return ''
+  return locale === 'ar' ? entry[1] : entry[0]
+}
+
+const LABELS: Record<string, [string, string]> = {
+  'nav.dashboard': ['الرئيسية', 'Dashboard'],
+  'nav.research': ['بحث عن شركة', 'Company Research'],
+  'nav.history': ['سجل الأبحاث', 'Research History'],
+  'nav.knowledge': ['القاعدة المعرفية', 'Knowledge Base'],
+  'nav.matching': ['المقارنة والتحليل', 'AI Matching'],
+  'nav.contacts': ['جهات الاتصال', 'Contacts'],
+  'nav.opportunities': ['الفرص البيعية', 'Sales Opportunities'],
+  'nav.strategist': ['الاستراتيجية البيعية', 'Sales Strategist'],
+  'nav.reports': ['التقارير والتصدير', 'Reports & Export'],
+  'nav.usage': ['الاستخدام والتكلفة', 'Usage & Cost'],
+  'nav.audit': ['سجل النشاط', 'Activity & Audit'],
+  'nav.settings': ['الإعدادات', 'Settings']
+}
+
 const BOTTOM_NAV = [
   { to: '/', ar: 'الرئيسية', en: 'Home', icon: LayoutDashboard },
   { to: '/research/new', ar: 'بحث', en: 'Research', icon: Building2 },
@@ -105,9 +127,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 }
               >
                 <Icon size={16} />
-                <span className="flex flex-col">
-                  <span>{t(item.key)}</span>
-                  <span className="text-[9px] font-medium uppercase tracking-[0.1em] opacity-70">{item.key === 'nav.dashboard' ? 'Dashboard' : t(item.key)}</span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate">{t(item.key)}</span>
+                  <span className="truncate text-[9px] font-medium uppercase tracking-[0.1em] opacity-70">{otherLabel(item.key, locale)}</span>
                 </span>
               </NavLink>
             )

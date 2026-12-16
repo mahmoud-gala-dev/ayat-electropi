@@ -32,9 +32,9 @@ export function AnimatedMark({ size = 64 }: { size?: number }) {
 }
 
 const CHARACTERS = [
-  { ar: 'آيه تسويق', en: 'Aya Marketing', img: './characters/aya-marketing.webp', ring: 'rgba(124,92,255,.55)', tint: 'rgba(124,92,255,.16)' },
-  { ar: 'آيه محتوى', en: 'Aya Content', img: './characters/aya-content.webp', ring: 'rgba(236,72,153,.55)', tint: 'rgba(236,72,153,.14)' },
-  { ar: 'آيه بيزنس', en: 'Aya Business', img: './characters/aya-business.webp', ring: 'rgba(34,211,238,.55)', tint: 'rgba(34,211,238,.14)' }
+  { ar: 'آيه تسويق', en: 'Aya Marketing', img: './characters/aya-marketing.webp', ring: 'rgba(124,92,255,.55)', tint: 'rgba(124,92,255,.16)', pill: 'pill-marketing' },
+  { ar: 'آيه محتوى', en: 'Aya Content', img: './characters/aya-content.webp', ring: 'rgba(236,72,153,.55)', tint: 'rgba(236,72,153,.14)', pill: 'pill-content' },
+  { ar: 'آيه بيزنس', en: 'Aya Business', img: './characters/aya-business.webp', ring: 'rgba(34,211,238,.55)', tint: 'rgba(34,211,238,.14)', pill: 'pill-business' }
 ]
 
 /**
@@ -101,13 +101,13 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
               <motion.div
                 key={character.en}
                 {...rise(0.05 + index * 0.12, 26)}
-                className="flex w-1/3 max-w-[168px] shrink-0 flex-col items-center rounded-2xl border p-2 pt-2"
+                className="flex w-1/3 max-w-[168px] shrink-0 flex-col items-center justify-end gap-1 rounded-2xl border p-1.5"
                 style={{ borderColor: character.ring, background: `linear-gradient(180deg, ${character.tint} 0%, rgba(255,255,255,0.02) 100%)` }}
               >
                 <motion.img
                   src={character.img}
                   alt={locale === 'ar' ? character.ar : character.en}
-                  className="h-16 w-auto shrink-0 select-none drop-shadow-[0_16px_26px_rgba(11,16,48,0.55)] sm:h-24"
+                  className="h-24 w-auto shrink-0 select-none object-contain drop-shadow-[0_16px_26px_rgba(11,16,48,0.55)] sm:h-32"
                   animate={reduce ? undefined : { y: [0, -5, 0] }}
                   transition={{ duration: 5 + index, repeat: reduce ? 0 : Infinity, ease: 'easeInOut' }}
                   draggable={false}
@@ -125,8 +125,7 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
             {CHARACTERS.map((character) => (
               <span
                 key={character.en}
-                className="rounded-xl px-3 py-1.5 text-[11px] font-bold text-white shadow-glow"
-                style={{ background: `linear-gradient(135deg, ${character.ring} 0%, rgba(255,255,255,.08) 100%)` }}
+                className={`${character.pill} rounded-xl px-3 py-1.5 text-[11px] font-bold text-white shadow-glow`}
               >
                 {locale === 'ar' ? character.ar : character.en}
               </span>

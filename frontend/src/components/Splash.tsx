@@ -71,25 +71,19 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
   })
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex flex-col overflow-y-auto"
-      role="status"
-      aria-live="polite"
-      style={{
-        background:
-          'radial-gradient(900px 520px at 50% -10%, #ffffff 0%, rgba(255,255,255,0) 62%),' +
-          'radial-gradient(760px 460px at 82% 18%, rgba(186,214,255,0.55) 0%, rgba(255,255,255,0) 70%),' +
-          'radial-gradient(700px 420px at 12% 84%, rgba(214,225,255,0.6) 0%, rgba(255,255,255,0) 72%),' +
-          'linear-gradient(170deg, #f7faff 0%, #eef3ff 42%, #e6ecfb 100%)'
-      }}
-    >
-      {/* soft light rays */}
+    <div className="fixed inset-0 z-[100] overflow-hidden bg-[#eef3ff]" role="status" aria-live="polite">
+      {/* the owner's artwork, one integrated scene: office, glow, the three Ayas in the room */}
+      <img src="./scene/splash-scene.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
+      {/* scrims keep our own text readable over the artwork without hiding it */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-70"
-        style={{ background: 'conic-gradient(from 200deg at 50% -20%, rgba(255,255,255,0.9), rgba(198,220,255,0.35) 22%, rgba(255,255,255,0) 46%, rgba(226,232,255,0.5) 70%, rgba(255,255,255,0))' }}
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(247,250,255,0.94) 0%, rgba(247,250,255,0.62) 14%, rgba(247,250,255,0.06) 32%, rgba(247,250,255,0) 48%, rgba(247,250,255,0.10) 64%, rgba(247,250,255,0.86) 92%, rgba(247,250,255,0.96) 100%)'
+        }}
       />
 
-      <div className="relative flex min-h-full flex-col">
+      <div className="relative flex h-full flex-col overflow-y-auto">
         {/* window chrome + language toggle */}
         <div className="flex items-center justify-between px-4 pt-3 sm:px-6">
           <div className="flex items-center gap-1.5" aria-hidden>
@@ -115,28 +109,18 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
           </p>
         </motion.div>
 
-        {/* mascots */}
-        <div className="mt-3 flex flex-1 items-end justify-center gap-2 px-3 sm:gap-6">
-          {CHARACTERS.map((character, index) => (
-            <motion.div key={character.en} {...rise(0.05 + index * 0.1, 22)} className="flex w-1/3 max-w-[240px] flex-col items-center">
-              {showCharacters ? (
-                <motion.img
-                  src={character.img}
-                  alt={locale === 'ar' ? character.ar : character.en}
-                  className="h-36 w-auto select-none object-contain drop-shadow-[0_26px_38px_rgba(24,34,80,0.30)] sm:h-56 lg:h-72"
-                  animate={reduce ? undefined : { y: [0, -6, 0] }}
-                  transition={{ duration: 6 + index, repeat: reduce ? 0 : Infinity, ease: 'easeInOut' }}
-                  draggable={false}
-                />
-              ) : (
-                <div className="h-36 sm:h-56 lg:h-72" aria-hidden />
-              )}
-              <span className={`mt-2 flex w-full max-w-[190px] items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-[10px] font-extrabold text-white shadow-lg sm:text-xs ${character.pill}`}>
-                {locale === 'ar' ? character.ar : character.en}
-                <span className="hidden text-[9px] font-semibold opacity-85 sm:inline">{locale === 'ar' ? character.en : character.ar}</span>
-              </span>
-            </motion.div>
-          ))}
+        {/* name pills float over the artwork, under the characters */}
+        <div className="mt-3 flex flex-1 items-end justify-center gap-2 px-3 pb-1 sm:gap-6">
+          {showCharacters ? CHARACTERS.map((character, index) => (
+            <motion.span
+              key={character.en}
+              {...rise(0.05 + index * 0.1, 14)}
+              className={`flex w-1/3 max-w-[190px] items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-[10px] font-extrabold text-white shadow-lg sm:text-xs ${character.pill}`}
+            >
+              {locale === 'ar' ? character.ar : character.en}
+              <span className="hidden text-[9px] font-semibold opacity-85 sm:inline">{locale === 'ar' ? character.en : character.ar}</span>
+            </motion.span>
+          )) : null}
         </div>
 
         {/* capability bar */}

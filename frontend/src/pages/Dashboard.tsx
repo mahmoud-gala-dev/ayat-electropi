@@ -65,7 +65,13 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-4">
-      <section className="hero-band rise overflow-hidden rounded-3xl">
+      <section className="hero-band rise relative overflow-hidden rounded-3xl">
+        {/* the owner's artwork as the banner: same scene, same background, cut wide */}
+        <img src="./scene/hero-wide.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-center" draggable={false} />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: 'linear-gradient(180deg, rgba(8,12,36,0.62) 0%, rgba(8,12,36,0.22) 34%, rgba(8,12,36,0.10) 56%, rgba(8,12,36,0.72) 100%)' }}
+        />
         <div className="relative flex flex-col items-center gap-4 px-5 pb-5 pt-6 sm:px-8 sm:pb-6">
           <div className="text-center">
             <h1 className="text-lg font-extrabold sm:text-2xl">
@@ -74,25 +80,17 @@ export default function Dashboard() {
             <p className="mt-1 text-[11px] text-muted sm:text-xs">من ذكاء الشركات إلى الفرص البيعية · From Company Intelligence to Sales Opportunities</p>
           </div>
 
-          {/* The three mascots are the banner's subject: one scene, cut-outs, no frames. */}
-          <div className="flex w-full items-end justify-center gap-2 sm:gap-6 lg:gap-10">
+          {/* the characters live inside the artwork; their name pills ride on top of it */}
+          <div className="mt-1 flex min-h-[120px] w-full flex-1 items-end justify-center gap-2 pb-1 sm:min-h-[200px] sm:gap-6 lg:min-h-[260px] lg:gap-10">
             {[
-              { img: './characters/aya-marketing.webp', ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'pill-marketing' },
-              { img: './characters/aya-content.webp', ar: 'آيه محتوى', en: 'Aya Content', tone: 'pill-content' },
-              { img: './characters/aya-business.webp', ar: 'آيه بيزنس', en: 'Aya Business', tone: 'pill-business' }
+              { ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'pill-marketing' },
+              { ar: 'آيه محتوى', en: 'Aya Content', tone: 'pill-content' },
+              { ar: 'آيه بيزنس', en: 'Aya Business', tone: 'pill-business' }
             ].map((character) => (
-              <div key={character.en} className="flex min-w-0 flex-col items-center">
-                <img
-                  src={character.img}
-                  alt={locale === 'ar' ? character.ar : character.en}
-                  className="h-40 w-auto select-none object-contain drop-shadow-[0_26px_38px_rgba(11,16,48,0.55)] sm:h-56 lg:h-72"
-                  draggable={false}
-                />
-                <span className={`mt-2 rounded-lg px-2 py-1 text-[9px] font-extrabold text-white shadow-glow sm:px-3 sm:text-[10px] ${character.tone}`}>
-                  {locale === 'ar' ? character.ar : character.en}
-                  <span className="ms-1 hidden text-[9px] font-semibold opacity-85 sm:inline">{locale === 'ar' ? character.en : character.ar}</span>
-                </span>
-              </div>
+              <span key={character.en} className={`rounded-lg px-2 py-1 text-[9px] font-extrabold text-white shadow-glow sm:px-3 sm:text-[10px] ${character.tone}`}>
+                {locale === 'ar' ? character.ar : character.en}
+                <span className="ms-1 hidden text-[9px] font-semibold opacity-85 sm:inline">{locale === 'ar' ? character.en : character.ar}</span>
+              </span>
             ))}
           </div>
 

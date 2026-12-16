@@ -36,6 +36,8 @@ class Settings:
         self.signalhire_base_url = os.getenv("SIGNALHIRE_BASE_URL", "https://www.signalhire.com/api/v1")
         self.retention_days_default = int(os.getenv("RETENTION_DAYS", "365"))
         self.rate_limit_per_minute = int(os.getenv("RATE_LIMIT_PER_MINUTE", "240"))
+        # When set, the API also serves the built front end (single-service deploys).
+        self.frontend_dist = os.getenv("FRONTEND_DIST", "")
 
     @property
     def is_sqlite(self) -> bool:

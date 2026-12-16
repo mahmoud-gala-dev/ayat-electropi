@@ -19,12 +19,19 @@ def upgrade() -> None:
     bind = op.get_bind()
     if bind.dialect.name != "postgresql":
         return
-    op.execute("CREATE EXTENSION IF NOT EXISTS vector")
-    op.execute("ALTER TABLE kb_chunks ADD COLUMN IF NOT EXISTS embedding_vec vector(768)")
-    op.execute(
-        "CREATE INDEX IF NOT EXISTS ix_kb_chunks_embedding_vec "
-        "ON kb_chunks USING ivfflat (embedding_vec vector_cosine_ops) WITH (lists = 100)"
-    )
+    try:
+        op.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        op.execute("ALTER TABLE kb_chunks ADD COLUMN IF NOT EXISTS embedding_vec vector(768)")
+        op.execute(
+            "CREATE INDEX IF NOT EXISTS ix_kb_chunks_embedding_vec "
+            "ON kb_chunks USING ivfflat (embedding_vec vector_cosine_ops) WITH (lists = 100)"
+        )
+    except Exception:  # noqa: BLE001 - the portable JSON embeddings keep retrieval working
+        import logging
+
+        logging.getLogger("ayat.migrations").warning(
+            "pgvector is not available on this database; retrieval falls back to portable cosine ranking"
+        )
 
 
 def downgrade() -> None:

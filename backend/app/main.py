@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .db import SessionLocal, init_db
@@ -65,6 +66,15 @@ for router in (auth.router, research.router, companies.router, kb.router, insigh
     app.include_router(router)
 
 
+_frontend = settings.frontend_dist
+if _frontend:
+    import pathlib as _pathlib
+
+    _dist = _pathlib.Path(_frontend)
+    if _dist.exists():
+        app.mount("/app", StaticFiles(directory=str(_dist), html=True), name="frontend")
+
+
 @app.get("/")
 def root():
     return {
@@ -73,4 +83,5 @@ def root():
         "tagline": "From Company Intelligence to Sales Opportunities",
         "docs": "/docs",
         "health": "/api/health",
+        "web_app": "/app/index.html" if _frontend else "served separately",
     }

@@ -90,7 +90,8 @@ test('signs in, runs a research and captures every screen', async ({ page }) => 
 test('context menu opens on a table row', async ({ page }) => {
   await login(page)
   await page.goto('/#/history')
-  const row = page.locator('tbody tr').first()
+  // Phones and tablets render cards, wide screens render a table; the marker exists in both.
+  const row = page.locator('[data-row="run"]').first()
   await expect(row).toHaveCount(1)
   if ((page.viewportSize()?.width ?? 1200) < 700) {
     // A touch viewport has no right click: the menu opens on a long press.

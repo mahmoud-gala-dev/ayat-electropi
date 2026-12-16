@@ -80,7 +80,7 @@ function useRunMenu(run: any, navigate: (path: string) => void) {
 function RunCard({ run, navigate }: { run: any; navigate: (path: string) => void }) {
   const target = useRunMenu(run, navigate)
   return (
-    <div {...target} className="glass rounded-2xl p-3">
+    <div {...target} data-row="run" className="glass lift rounded-2xl p-3">
       <div className="flex items-start justify-between gap-2">
         <button className="min-w-0 text-start" onClick={() => navigate(`/research/${run.id}`)}>
           <span className="block truncate text-sm font-bold">{run.company?.canonical_name || run.company?.name || '—'}</span>
@@ -100,7 +100,7 @@ function RunCard({ run, navigate }: { run: any; navigate: (path: string) => void
 function RunRow({ run, navigate }: { run: any; navigate: (path: string) => void }) {
   const target = useRunMenu(run, navigate)
   return (
-    <tr {...target} className="border-t border-line hover:bg-white/[0.03]">
+    <tr {...target} data-row="run" className="border-t border-line hover:bg-white/[0.03]">
       <td className="p-3 font-semibold">
         <button className="text-start hover:underline" onClick={() => navigate(`/research/${run.id}`)}>{run.company?.canonical_name || run.company?.name || '—'}</button>
         <span className="block text-[10px] text-muted">{run.company?.country} · {run.depth}</span>

@@ -148,7 +148,7 @@ export default function Dashboard() {
                 <div className="h-52">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={donut} dataKey="value" nameKey="name" innerRadius={52} outerRadius={82} paddingAngle={3} stroke="none">
+                      <Pie data={donut} dataKey="value" nameKey="name" innerRadius="42%" outerRadius="68%" paddingAngle={3} stroke="none">
                         {donut.map((entry: any) => <Cell key={entry.name} fill={entry.fill} />)}
                       </Pie>
                       <Tooltip contentStyle={{ background: '#101736', border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, fontSize: 12 }} />

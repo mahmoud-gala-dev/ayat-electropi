@@ -18,7 +18,7 @@ async function login(page: Page) {
 
 async function shot(page: Page, name: string) {
   await page.waitForTimeout(600)
-  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true })
+  await page.screenshot({ path: `${OUT}/${test.info().project.name}-${name}.png`, fullPage: true })
 }
 
 test('signs in, runs a research and captures every screen', async ({ page }) => {

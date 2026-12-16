@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 export function Card({ children, className, ...rest }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={clsx('glass rounded-2xl p-4 sm:p-5', className)} {...rest}>
+    <div className={clsx('glass min-w-0 rounded-2xl p-4 sm:p-5', className)} {...rest}>
       {children}
     </div>
   )
@@ -12,11 +12,11 @@ export function Card({ children, className, ...rest }: { children: ReactNode; cl
 export function SectionTitle({ ar, en, action }: { ar: string; en: string; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-start justify-between gap-3">
-      <div>
-        <h2 className="text-[15px] font-bold leading-tight">{ar}</h2>
-        <p className="text-[11px] uppercase tracking-[0.12em] text-muted">{en}</p>
+      <div className="min-w-0">
+        <h2 className="truncate text-[15px] font-bold leading-tight">{ar}</h2>
+        <p className="truncate text-[10px] uppercase tracking-[0.1em] text-muted">{en}</p>
       </div>
-      {action}
+      <div className="shrink-0">{action}</div>
     </div>
   )
 }
@@ -99,8 +99,8 @@ export function Stat({ labelAr, labelEn, value, suffix, tone = 'violet' }: { lab
   const colors = { violet: 'text-violet', cyan: 'text-cyan', pink: 'text-pink', ok: 'text-ok' }
   return (
     <Card className="min-w-0">
-      <p className="text-xs font-semibold">{labelAr}</p>
-      <p className="text-[10px] uppercase tracking-[0.1em] text-muted">{labelEn}</p>
+      <p className="truncate text-xs font-semibold">{labelAr}</p>
+      <p className="truncate text-[10px] uppercase tracking-[0.1em] text-muted">{labelEn}</p>
       <p className={clsx('mt-2 text-2xl font-extrabold sm:text-3xl', colors[tone])}>
         {value}
         {suffix ? <span className="ms-1 text-xs font-medium text-muted">{suffix}</span> : null}

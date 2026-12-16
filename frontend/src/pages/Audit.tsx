@@ -28,10 +28,25 @@ export default function Audit() {
       {error ? <ErrorState message={error} onRetry={load} /> : null}
       {!logs ? <Skeleton className="h-40" /> : null}
       {logs?.length ? (
-        <Card className="overflow-x-auto p-0">
+        <div className="grid gap-2 lg:hidden">
+          {logs.map((log) => (
+            <div key={log.id} className="glass rounded-2xl p-3">
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 break-words text-[12px] font-semibold">{log.action}</p>
+                <Badge tone={log.status === 'ok' ? 'ok' : 'warn'}>{log.status}</Badge>
+              </div>
+              <p className="mt-1 text-[10px] text-muted">{log.ts?.slice(0, 19).replace('T', ' ')} · {log.user_email || '—'}</p>
+              <p className="mt-1 break-words text-[10px] text-muted">{log.entity_type} {log.entity_id?.slice(0, 8)}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {logs?.length ? (
+        <Card className="hidden overflow-x-auto p-0 lg:block">
           <table className="w-full min-w-[640px] text-xs">
             <thead className="text-[10px] uppercase tracking-wide text-muted">
-              <tr><th className="p-3 text-start">When</th><th className="p-3 text-start">Action</th><th className="p-3 text-start">User</th><th className="p-3 text-start">Entity</th><th className="p-3 text-start">Status</th></tr>
+              <tr><th className="p-3 text-start">{t('col.when')}</th><th className="p-3 text-start">{t('col.action')}</th><th className="p-3 text-start">{t('col.user')}</th><th className="p-3 text-start">{t('col.entity')}</th><th className="p-3 text-start">{t('col.status')}</th></tr>
             </thead>
             <tbody>
               {logs.map((log) => (

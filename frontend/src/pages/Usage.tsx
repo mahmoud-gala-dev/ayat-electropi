@@ -49,10 +49,28 @@ export default function Usage() {
         </div>
       </Card>
 
-      <Card className="overflow-x-auto p-0">
+      <div className="grid gap-2 lg:hidden">
+        {events.map((event) => (
+          <div key={event.id} className="glass rounded-2xl p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <Badge tone={event.provider === 'gemini' ? 'violet' : 'cyan'}>{event.provider}</Badge>
+                {event.simulated ? <Badge tone="warn">SIM</Badge> : null}
+              </div>
+              <span className="text-sm font-bold">${Number(event.cost_usd).toFixed(5)}</span>
+            </div>
+            <p className="mt-1 text-[11px] text-ink">{event.operation}</p>
+            <p className="mt-1 text-[10px] text-muted">
+              {event.tokens_in + event.tokens_out} tokens · {event.credits} credits · {event.ts?.slice(0, 16).replace('T', ' ')}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <Card className="hidden overflow-x-auto p-0 lg:block">
         <table className="w-full min-w-[620px] text-xs">
           <thead className="text-[10px] uppercase tracking-wide text-muted">
-            <tr><th className="p-3 text-start">Provider</th><th className="p-3 text-start">Operation</th><th className="p-3 text-start">Tokens</th><th className="p-3 text-start">Credits</th><th className="p-3 text-start">Cost</th><th className="p-3 text-start">When</th></tr>
+            <tr><th className="p-3 text-start">{t('col.provider')}</th><th className="p-3 text-start">{t('col.operation')}</th><th className="p-3 text-start">{t('col.tokens')}</th><th className="p-3 text-start">{t('col.credits')}</th><th className="p-3 text-start">{t('col.cost')}</th><th className="p-3 text-start">{t('col.when')}</th></tr>
           </thead>
           <tbody>
             {events.map((event) => (

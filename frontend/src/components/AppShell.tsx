@@ -25,6 +25,13 @@ const NAV = [
   { to: '/settings', key: 'nav.settings', icon: Settings }
 ]
 
+const BOTTOM_NAV = [
+  { to: '/', key: 'nav.dashboard', icon: LayoutDashboard },
+  { to: '/research/new', key: 'nav.research', icon: Building2 },
+  { to: '/matching', key: 'nav.matching', icon: GitCompareArrows },
+  { to: '/contacts', key: 'nav.contacts', icon: Users }
+]
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { t, locale, setLocale } = useI18n()
   const { resolved, toggle } = useTheme()
@@ -115,15 +122,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-bg/80 px-3 py-2.5 backdrop-blur sm:px-5">
-          <button className="lg:hidden" onClick={() => setDrawer(true)} aria-label="open menu"><Menu size={20} /></button>
+          <button className="grid min-h-11 min-w-11 place-items-center rounded-lg lg:hidden" onClick={() => setDrawer(true)} aria-label="open menu"><Menu size={20} /></button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[11px] uppercase tracking-[0.14em] text-muted">AI-Powered Company Intelligence &amp; Sales Opportunities</p>
           </div>
           <div className="flex items-center gap-1 rounded-xl border border-line p-0.5 text-[11px]">
-            <button onClick={() => setLocale('en')} className={clsx('rounded-lg px-2 py-1', locale === 'en' ? 'btn-primary' : 'text-muted')}>EN</button>
-            <button onClick={() => setLocale('ar')} className={clsx('rounded-lg px-2 py-1', locale === 'ar' ? 'btn-primary' : 'text-muted')}>عربي</button>
+            <button onClick={() => setLocale('en')} className={clsx('min-h-11 min-w-11 rounded-lg px-2', locale === 'en' ? 'btn-primary' : 'text-muted')}>EN</button>
+            <button onClick={() => setLocale('ar')} className={clsx('min-h-11 min-w-11 rounded-lg px-2', locale === 'ar' ? 'btn-primary' : 'text-muted')}>عربي</button>
           </div>
-          <button onClick={toggle} className="rounded-xl border border-line p-1.5" aria-label="toggle theme">
+          <button onClick={toggle} className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-line p-1.5" aria-label="toggle theme">
             {resolved === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
           {window.ayatElectron?.isElectron ? (
@@ -136,7 +143,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main
-          className="min-w-0 flex-1 px-3 py-4 sm:px-5 sm:py-5"
+          className="min-w-0 flex-1 px-3 py-4 pb-24 sm:px-5 sm:py-5 lg:pb-5"
           onContextMenu={(event) => open(event, [
             { id: 'top', ar: 'إلى الأعلى', en: 'Back to top', action: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
             ...sidebarItems
@@ -145,6 +152,41 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        aria-label={locale === 'ar' ? 'التنقل السريع' : 'Primary navigation'}
+      >
+        <div className="grid grid-cols-5">
+          {BOTTOM_NAV.map((item) => {
+            const Icon = item.icon
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  clsx(
+                    'flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition',
+                    isActive ? 'text-cyan' : 'text-muted'
+                  )
+                }
+              >
+                <Icon size={20} />
+                <span className="truncate">{t(item.key)}</span>
+              </NavLink>
+            )
+          })}
+          <button
+            onClick={() => setDrawer(true)}
+            className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold text-muted"
+            aria-label={locale === 'ar' ? 'كل الشاشات' : 'All screens'}
+          >
+            <Menu size={20} />
+            <span className="truncate">{locale === 'ar' ? 'المزيد' : 'More'}</span>
+          </button>
+        </div>
+      </nav>
 
       {drawer ? <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setDrawer(false)} /> : null}
     </div>

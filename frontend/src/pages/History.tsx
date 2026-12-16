@@ -43,7 +43,13 @@ export default function History() {
       {runs && runs.length === 0 ? <EmptyState title={t('common.empty')} body="Run a company research to see it here." action={<Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>} /> : null}
 
       {runs && runs.length > 0 ? (
-        <Card className="overflow-x-auto p-0">
+        <div className="grid gap-2 lg:hidden">
+          {runs.map((run) => <RunCard key={run.id} run={run} navigate={navigate} />)}
+        </div>
+      ) : null}
+
+      {runs && runs.length > 0 ? (
+        <Card className="hidden overflow-x-auto p-0 lg:block">
           <table className="w-full min-w-[640px] text-xs">
             <thead className="text-[10px] uppercase tracking-wide text-muted">
               <tr>
@@ -63,12 +69,37 @@ export default function History() {
   )
 }
 
-function RunRow({ run, navigate }: { run: any; navigate: (path: string) => void }) {
-  const target = useContextTarget([
+function useRunMenu(run: any, navigate: (path: string) => void) {
+  return useContextTarget([
     { id: 'open', ar: 'فتح البحث', en: 'Open research', action: () => navigate(`/research/${run.id}`) },
     { id: 'company', ar: 'ملف الشركة', en: 'Company profile', action: () => navigate(`/companies/${run.company_id}`) },
     { id: 'retry', ar: 'إعادة التحليل', en: 'Re-run research', action: () => api.retryRun(run.id) }
   ])
+}
+
+/** Phone layout: one card per run instead of a table that has to scroll sideways. */
+function RunCard({ run, navigate }: { run: any; navigate: (path: string) => void }) {
+  const target = useRunMenu(run, navigate)
+  return (
+    <div {...target} className="glass rounded-2xl p-3">
+      <div className="flex items-start justify-between gap-2">
+        <button className="min-w-0 text-start" onClick={() => navigate(`/research/${run.id}`)}>
+          <span className="block truncate text-sm font-bold">{run.company?.canonical_name || run.company?.name || '—'}</span>
+          <span className="block text-[10px] text-muted">{run.company?.country} · {run.depth}</span>
+        </button>
+        <span className="text-lg font-extrabold text-violet">{run.score ?? '—'}</span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Badge tone={statusTone(run.status)}>{run.status}</Badge>
+        {run.simulated ? <Badge tone="warn">SIM</Badge> : null}
+        <span className="text-[10px] text-muted">{run.created_at?.slice(0, 16).replace('T', ' ')}</span>
+      </div>
+    </div>
+  )
+}
+
+function RunRow({ run, navigate }: { run: any; navigate: (path: string) => void }) {
+  const target = useRunMenu(run, navigate)
   return (
     <tr {...target} className="border-t border-line hover:bg-white/[0.03]">
       <td className="p-3 font-semibold">

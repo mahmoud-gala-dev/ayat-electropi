@@ -69,17 +69,36 @@ export default function Reports() {
         </div>
         <label className="mt-2 flex items-center gap-2 text-[11px] text-muted">
           <input type="checkbox" checked={includeContacts} onChange={(event) => setIncludeContacts(event.target.checked)} />
-          Include contact details (respects contact-data permissions)
+          {t('common.includeContacts')}
         </label>
       </Card>
 
       {!reports ? <Skeleton className="h-40" /> : null}
       {reports && reports.length === 0 ? <EmptyState title={t('common.empty')} body="Exports you generate appear here with a download link." /> : null}
       {reports?.length ? (
-        <Card className="overflow-x-auto p-0">
+        <div className="grid gap-2 lg:hidden">
+          {reports.map((report) => (
+            <div key={report.id} className="glass rounded-2xl p-3">
+              <p className="break-all text-[12px] font-semibold">{report.filename}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted">
+                <Badge tone="violet">{report.format}</Badge>
+                <span>{report.locale}</span>
+                <span>{Math.round(report.size_bytes / 1024)} KB</span>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <Button size="sm" variant="outline" className="min-h-11 flex-1" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
+                <Button size="sm" variant="danger" className="min-h-11" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {reports?.length ? (
+        <Card className="hidden overflow-x-auto p-0 lg:block">
           <table className="w-full min-w-[560px] text-xs">
             <thead className="text-[10px] uppercase tracking-wide text-muted">
-              <tr><th className="p-3 text-start">File</th><th className="p-3 text-start">Format</th><th className="p-3 text-start">Locale</th><th className="p-3 text-start">Size</th><th className="p-3" /></tr>
+              <tr><th className="p-3 text-start">{t('col.file')}</th><th className="p-3 text-start">{t('col.format')}</th><th className="p-3 text-start">{t('col.locale')}</th><th className="p-3 text-start">{t('col.size')}</th><th className="p-3" /></tr>
             </thead>
             <tbody>
               {reports.map((report) => (

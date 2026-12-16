@@ -84,9 +84,9 @@ export default function Matching() {
               ))}
             </ul>
             <ul className="mt-2 space-y-1 text-[11px] text-muted">
-              {match.kb_refs.map((ref: any) => <li key={ref.chunk_id}>KB: {ref.document_title} · chunk {ref.ordinal} · {ref.score}</li>)}
+              {match.kb_refs.map((ref: any) => <li key={ref.chunk_id}>{t('strategy.kbRefs')}: {ref.document_title} · chunk {ref.ordinal} · {ref.score}</li>)}
             </ul>
-            {match.risks?.length ? <p className="mt-2 text-[11px] text-warn">Risks: {match.risks.join(' ')}</p> : null}
+            {match.risks?.length ? <p className="mt-2 text-[11px] text-warn">{t('strategy.risks')}: {match.risks.join(' ')}</p> : null}
           </details>
         </Card>
       ))}

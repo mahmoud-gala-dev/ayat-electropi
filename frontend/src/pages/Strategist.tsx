@@ -97,11 +97,11 @@ export default function Strategist() {
                     <p className="text-[11px] font-bold">{draft.subject}</p>
                     <Badge tone={statusTone(draft.status)}>{draft.status}</Badge>
                   </div>
-                  <p className="text-[10px] text-muted">To role: {draft.to_role} · {draft.language}</p>
+                  <p className="text-[10px] text-muted">{t('strategy.toRole')}: {draft.to_role} · {draft.language}</p>
                   <pre className="bidi-text mt-2 whitespace-pre-wrap text-[11px] leading-5">{draft.body}</pre>
                   <div className="mt-2 flex gap-2">
                     <Button size="sm" onClick={() => api.approveDraft(draft.id).then(load)}>{t('strategy.approve')}</Button>
-                    <Button size="sm" variant="outline" onClick={() => api.rejectDraft(draft.id).then(load)}>Reject</Button>
+                    <Button size="sm" variant="outline" onClick={() => api.rejectDraft(draft.id).then(load)}>{t('common.reject')}</Button>
                   </div>
                 </li>
               ))}

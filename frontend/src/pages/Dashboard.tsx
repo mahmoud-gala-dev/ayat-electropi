@@ -180,7 +180,7 @@ export default function Dashboard() {
               ) : <p className="py-8 text-center text-xs text-muted">{t('common.empty')}</p>}
               <div className="mt-4 grid grid-cols-2 gap-2 text-[11px]">
                 <div className="rounded-lg border border-line p-2"><p className="text-muted">{t('dash.costs')}</p><p className="font-bold">${(data.costs?.total_usd ?? 0).toFixed(4)}</p></div>
-                <div className="rounded-lg border border-line p-2"><p className="text-muted">Completion</p><p className="font-bold">{data.completion_rate}%</p></div>
+                <div className="rounded-lg border border-line p-2"><p className="text-muted">{t('common.completion')}</p><p className="font-bold">{data.completion_rate}%</p></div>
               </div>
             </Card>
 

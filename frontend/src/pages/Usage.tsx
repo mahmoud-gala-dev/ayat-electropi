@@ -30,8 +30,8 @@ export default function Usage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Card><p className="text-xs text-muted">Total cost (window)</p><p className="text-2xl font-extrabold text-cyan">${summary.total_cost_usd.toFixed(4)}</p></Card>
-        <Card><p className="text-xs text-muted">Limit per run</p><p className="text-2xl font-extrabold">${summary.limits.per_run_usd}</p></Card>
-        <Card><p className="text-xs text-muted">Limit per month</p><p className="text-2xl font-extrabold">${summary.limits.per_month_usd}</p></Card>
+        <Card><p className="text-xs text-muted">{t('usage.limitRun')}</p><p className="text-2xl font-extrabold">${summary.limits.per_run_usd}</p></Card>
+        <Card><p className="text-xs text-muted">{t('usage.limitMonth')}</p><p className="text-2xl font-extrabold">${summary.limits.per_month_usd}</p></Card>
       </div>
 
       <Card>

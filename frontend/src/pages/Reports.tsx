@@ -108,7 +108,7 @@ export default function Reports() {
                   <td className="p-3">{report.locale}</td>
                   <td className="p-3 text-muted">{Math.round(report.size_bytes / 1024)} KB</td>
                   <td className="p-3 text-end">
-                    <Button size="sm" variant="outline" onClick={() => api.download(report.id, report.filename)}>Download</Button>
+                    <Button size="sm" variant="outline" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
                     <Button size="sm" variant="danger" className="ms-2" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button>
                   </td>
                 </tr>

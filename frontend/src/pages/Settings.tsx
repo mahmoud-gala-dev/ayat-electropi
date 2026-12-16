@@ -172,8 +172,8 @@ export default function Settings() {
           <label className="text-xs font-semibold">
             Enrichment approval
             <Select className="mt-1" defaultValue={settings.signalhire_enrichment_requires_approval} onChange={(event) => saveGeneral({ signalhire_enrichment_requires_approval: event.target.value })}>
-              <option value="true">Always require approval</option>
-              <option value="false">Allow without approval</option>
+              <option value="true">{t('settings.approvalAlways')}</option>
+              <option value="false">{t('settings.approvalAllow')}</option>
             </Select>
           </label>
         </div>

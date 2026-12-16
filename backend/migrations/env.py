@@ -11,7 +11,7 @@ from sqlalchemy import engine_from_config, pool
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.config import settings  # noqa: E402
+from app.config import _normalise_db_url, settings  # noqa: E402
 from app.db import Base  # noqa: E402
 from app import models  # noqa: F401,E402  (register metadata)
 
@@ -19,7 +19,7 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL", settings.database_url))
+config.set_main_option("sqlalchemy.url", _normalise_db_url(os.getenv("DATABASE_URL", settings.database_url)))
 target_metadata = Base.metadata
 
 

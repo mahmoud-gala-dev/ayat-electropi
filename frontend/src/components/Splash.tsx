@@ -110,7 +110,7 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
         </motion.div>
 
         {/* name pills float over the artwork, under the characters */}
-        <div className="mt-3 flex flex-1 items-end justify-center gap-2 px-3 pb-1 sm:gap-6">
+        <div dir="ltr" className="mt-3 flex flex-1 items-end justify-center gap-2 px-3 pb-1 sm:gap-6">
           {showCharacters ? CHARACTERS.map((character, index) => (
             <motion.span
               key={character.en}

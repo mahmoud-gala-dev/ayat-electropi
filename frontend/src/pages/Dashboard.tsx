@@ -70,18 +70,18 @@ export default function Dashboard() {
         <img src="./scene/hero-wide.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-center" draggable={false} />
         <div
           className="pointer-events-none absolute inset-0"
-          style={{ background: 'linear-gradient(180deg, rgba(8,12,36,0.62) 0%, rgba(8,12,36,0.22) 34%, rgba(8,12,36,0.10) 56%, rgba(8,12,36,0.72) 100%)' }}
+          style={{ background: 'radial-gradient(70% 120% at 50% 0%, rgba(8,12,36,0.78) 0%, rgba(8,12,36,0.35) 42%, rgba(8,12,36,0.10) 62%), linear-gradient(180deg, rgba(8,12,36,0.55) 0%, rgba(8,12,36,0.10) 40%, rgba(8,12,36,0.66) 100%)' }}
         />
         <div className="relative flex flex-col items-center gap-4 px-5 pb-5 pt-6 sm:px-8 sm:pb-6">
           <div className="text-center">
-            <h1 className="text-lg font-extrabold sm:text-2xl">
+            <h1 className="text-lg font-extrabold drop-shadow-[0_2px_10px_rgba(6,10,32,0.85)] sm:text-2xl">
               <span className="gradient-text">آيات إلكتروبي</span> · Ayat ElectroPi
             </h1>
-            <p className="mt-1 text-[11px] text-muted sm:text-xs">من ذكاء الشركات إلى الفرص البيعية · From Company Intelligence to Sales Opportunities</p>
+            <p className="mt-1 text-[11px] text-white/85 drop-shadow-[0_1px_6px_rgba(6,10,32,0.9)] sm:text-xs">من ذكاء الشركات إلى الفرص البيعية · From Company Intelligence to Sales Opportunities</p>
           </div>
 
           {/* the characters live inside the artwork; their name pills ride on top of it */}
-          <div className="mt-1 flex min-h-[120px] w-full flex-1 items-end justify-center gap-2 pb-1 sm:min-h-[200px] sm:gap-6 lg:min-h-[260px] lg:gap-10">
+          <div dir="ltr" className="mt-1 flex min-h-[120px] w-full flex-1 items-end justify-center gap-2 pb-1 sm:min-h-[200px] sm:gap-6 lg:min-h-[260px] lg:gap-10">
             {[
               { ar: 'آيه تسويق', en: 'Aya Marketing', tone: 'pill-marketing' },
               { ar: 'آيه محتوى', en: 'Aya Content', tone: 'pill-content' },
@@ -95,7 +95,7 @@ export default function Dashboard() {
           </div>
 
           <div className="flex w-full max-w-3xl flex-col gap-2 sm:flex-row">
-            <div className="flex flex-1 items-center gap-2 rounded-xl border border-line bg-white/[0.06] px-3 py-2">
+            <div className="flex flex-1 items-center gap-2 rounded-xl border border-white/20 bg-[#0b1030]/55 px-3 py-2 backdrop-blur">
               <Building2 size={16} className="text-muted" />
               <Input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && start()}
                 placeholder={t('dash.placeholder')} className="border-0 bg-transparent px-0 py-1" aria-label={t('dash.researchCta')} />

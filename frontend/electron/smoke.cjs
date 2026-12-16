@@ -40,20 +40,28 @@ app.whenReady().then(async () => {
 
   window.webContents.once('did-finish-load', async () => {
     try {
-      const state = await window.webContents.executeJavaScript(
-        `(() => ({
-          title: document.title,
-          rootChildren: (document.getElementById('root') || {}).childElementCount || 0,
-          hasSplashOrShell: !!document.querySelector('.page-head, .hero-band, form, aside, nav'),
-          width: window.innerWidth
-        }))()`
-      )
+      // did-finish-load fires before React paints, so poll until the app has actually rendered.
+      const deadline = Date.now() + 20_000
+      let state = null
+      while (Date.now() < deadline) {
+        state = await window.webContents.executeJavaScript(
+          `(() => ({
+            title: document.title,
+            rootChildren: (document.getElementById('root') || {}).childElementCount || 0,
+            text: (document.body.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+            hasShell: !!document.querySelector('[role="status"], .hero-band, .page-head, form, aside, nav'),
+            width: window.innerWidth
+          }))()`
+        )
+        if (state.hasShell && state.text.length > 0) break
+        await new Promise((resolve) => setTimeout(resolve, 500))
+      }
       clearTimeout(timer)
-      if (!state.rootChildren || !state.hasSplashOrShell) {
-        finish(1, `SMOKE FAIL: renderer mounted nothing ${JSON.stringify(state)}`)
+      if (!state || !state.rootChildren || !state.hasShell || !state.text) {
+        finish(1, `SMOKE FAIL: renderer never painted ${JSON.stringify(state)}`)
         return
       }
-      finish(0, `SMOKE OK: title="${state.title}" rootChildren=${state.rootChildren} width=${state.width}`)
+      finish(0, `SMOKE OK: title="${state.title}" rootChildren=${state.rootChildren} width=${state.width} text="${state.text}"`)
     } catch (error) {
       clearTimeout(timer)
       finish(1, `SMOKE FAIL: ${error && error.message ? error.message : error}`)

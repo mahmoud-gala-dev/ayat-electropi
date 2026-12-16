@@ -65,7 +65,7 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col items-center overflow-y-auto bg-bg px-4 py-6 sm:px-6"
+      className="fixed inset-0 z-[100] flex flex-col items-center overflow-y-auto bg-bg px-4 py-4 sm:px-6"
       role="status"
       aria-live="polite"
     >
@@ -80,10 +80,10 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
         }}
       />
 
-      <div className="relative my-auto flex w-full max-w-4xl flex-col items-center gap-5 text-center">
+      <div className="relative my-auto flex w-full max-w-4xl shrink-0 flex-col items-center gap-4 text-center">
         {showWordmark ? (
           <motion.div {...rise(0)} className="flex flex-col items-center gap-3">
-            <AnimatedMark size={68} />
+            <AnimatedMark size={60} />
             <h1 className="text-3xl font-extrabold leading-none tracking-tight sm:text-4xl">
               <span className="gradient-text">AYAT</span>{' '}
               <span className="text-ink">ELECTROPI</span>
@@ -96,18 +96,18 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
         ) : null}
 
         {showCharacters ? (
-          <div className="flex w-full items-end justify-center gap-2 sm:gap-4">
+          <div className="flex w-full shrink-0 items-end justify-center gap-2 sm:gap-4">
             {CHARACTERS.map((character, index) => (
               <motion.div
                 key={character.en}
                 {...rise(0.05 + index * 0.12, 26)}
-                className="flex w-1/3 max-w-[180px] flex-col items-center rounded-2xl border p-2 pt-3"
+                className="flex w-1/3 max-w-[168px] shrink-0 flex-col items-center rounded-2xl border p-2 pt-2"
                 style={{ borderColor: character.ring, background: `linear-gradient(180deg, ${character.tint} 0%, rgba(255,255,255,0.02) 100%)` }}
               >
                 <motion.img
                   src={character.img}
                   alt={locale === 'ar' ? character.ar : character.en}
-                  className="h-20 w-auto select-none drop-shadow-[0_16px_26px_rgba(11,16,48,0.55)] sm:h-28"
+                  className="h-16 w-auto shrink-0 select-none drop-shadow-[0_16px_26px_rgba(11,16,48,0.55)] sm:h-24"
                   animate={reduce ? undefined : { y: [0, -5, 0] }}
                   transition={{ duration: 5 + index, repeat: reduce ? 0 : Infinity, ease: 'easeInOut' }}
                   draggable={false}
@@ -117,7 +117,7 @@ export default function Splash({ steps, progress, onSkip }: { steps: SplashStep[
             ))}
           </div>
         ) : (
-          <div className="h-24 sm:h-32" aria-hidden />
+          <div className="h-20 shrink-0 sm:h-24" aria-hidden />
         )}
 
         {showPills ? (

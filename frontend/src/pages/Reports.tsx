@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Select, Skeleton } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Select, Skeleton, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
 
 const FORMATS = ['html', 'pdf', 'xlsx', 'json']
@@ -46,8 +46,7 @@ export default function Reports() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-extrabold">{t('reports.title')}</h1>
-        <p className="text-xs text-muted">Interactive HTML, PDF, multi-sheet Excel and JSON · تصدير كامل</p>
+        <PageHead ar={t('reports.title')} en="Export center" />
       </div>
 
       {error ? <ErrorState message={error} /> : null}

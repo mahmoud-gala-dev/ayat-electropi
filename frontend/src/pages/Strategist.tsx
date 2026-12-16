@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
 
 export default function Strategist() {
@@ -45,8 +45,7 @@ export default function Strategist() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold">{t('strategy.title')}</h1>
-          <p className="text-xs text-muted">All outbound communication requires human approval · كل تواصل خارجي يحتاج موافقة</p>
+          <PageHead ar={t('strategy.title')} en="Sales strategy" />
         </div>
         <div className="flex items-center gap-2">
           <select value={runId} onChange={(event) => setRunId(event.target.value)} className="rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs">

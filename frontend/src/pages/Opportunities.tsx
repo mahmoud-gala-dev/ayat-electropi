@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
 
 export default function Opportunities() {
@@ -35,8 +35,7 @@ export default function Opportunities() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold">{t('nav.opportunities')}</h1>
-          <p className="text-xs text-muted">Ranked opportunities across every researched company · مرتبة حسب الأولوية</p>
+          <PageHead ar={t('nav.opportunities')} en="Sales opportunities" />
         </div>
         <select value={priority} onChange={(event) => setPriority(event.target.value)} className="rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs">
           <option value="">{t('common.all')}</option>

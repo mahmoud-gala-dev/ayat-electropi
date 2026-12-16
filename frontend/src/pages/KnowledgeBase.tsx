@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, Input, SectionTitle, Select, Skeleton, Textarea, Toast } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorState, Input, SectionTitle, Select, Skeleton, Textarea, Toast, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
@@ -86,8 +86,7 @@ export default function KnowledgeBase() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-extrabold">{t('kb.title')}</h1>
-        <p className="text-xs text-muted">ElectroPi knowledge used by the matching engine · القاعدة المعرفية</p>
+        <PageHead ar={t('kb.title')} en="Knowledge base" />
       </div>
 
       {error ? <ErrorState message={error} onRetry={load} /> : null}

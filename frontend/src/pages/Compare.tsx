@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
 
 export default function Compare() {
@@ -30,8 +30,7 @@ export default function Compare() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-extrabold">{t('nav.compare')}</h1>
-        <p className="text-xs text-muted">Compare up to five companies side by side · مقارنة الشركات</p>
+        <PageHead ar={t('nav.compare')} en="Company comparison" />
       </div>
       {error ? <ErrorState message={error} /> : null}
 

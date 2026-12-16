@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { Badge, Card, ErrorState, Input, Skeleton } from '../components/ui'
+import { Badge, Card, ErrorState, Input, Skeleton, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
 
 export default function Audit() {
@@ -19,8 +19,7 @@ export default function Audit() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold">{t('audit.title')}</h1>
-          <p className="text-xs text-muted">Every mutation is recorded with user, IP and outcome · سجل النشاط</p>
+          <PageHead ar={t('audit.title')} en="Activity and audit log" />
         </div>
         <Input className="w-56" value={action} onChange={(event) => setAction(event.target.value)} placeholder="filter action (e.g. export)" />
       </div>

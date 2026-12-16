@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, ProgressBar, SectionTitle, Skeleton, statusTone } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorState, ProgressBar, SectionTitle, Skeleton, statusTone, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
@@ -34,8 +34,7 @@ export default function Matching() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold">{t('matching.title')}</h1>
-          <p className="text-xs text-muted">Explainable 0-100 opportunity score · تحليل قابل للتفسير</p>
+          <PageHead ar={t('matching.title')} en="AI matching" />
         </div>
         <div className="flex items-center gap-2">
           <select value={runId} onChange={(event) => setRunId(event.target.value)} className="rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs">

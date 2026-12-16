@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
@@ -55,8 +55,7 @@ export default function Contacts() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold">{t('contacts.title')}</h1>
-          <p className="text-xs text-muted">{t('contacts.policy')}</p>
+          <PageHead ar={t('contacts.title')} en="Contacts and enrichment" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select value={runId} onChange={(event) => setRunId(event.target.value)} className="rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs">

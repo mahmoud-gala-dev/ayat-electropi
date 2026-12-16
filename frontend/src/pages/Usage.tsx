@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api/client'
-import { Badge, Card, ErrorState, SectionTitle, Skeleton } from '../components/ui'
+import { Badge, Card, ErrorState, SectionTitle, Skeleton, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
 
 export default function Usage() {
@@ -24,8 +24,7 @@ export default function Usage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-extrabold">{t('usage.title')}</h1>
-        <p className="text-xs text-muted">Token usage, credits and cost limits · الاستخدام والتكلفة</p>
+        <PageHead ar={t('usage.title')} en="Usage and cost" />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">

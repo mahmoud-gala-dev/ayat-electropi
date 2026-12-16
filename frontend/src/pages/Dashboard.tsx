@@ -59,7 +59,7 @@ export default function Dashboard() {
   const totals = data?.totals || {}
   const donut = (data?.opportunities_by_industry || []).map((row: any, index: number) => ({
     name: row.industry || (locale === 'ar' ? 'غير مصنف' : 'Unclassified'),
-    value: row.count,
+    value: Number(row.count) || 0,
     fill: COLORS[index % COLORS.length]
   }))
 

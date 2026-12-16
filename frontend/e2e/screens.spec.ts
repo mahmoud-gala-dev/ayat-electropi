@@ -91,7 +91,7 @@ test('context menu opens on a table row', async ({ page }) => {
   await login(page)
   await page.goto('/#/history')
   // Phones and tablets render cards, wide screens render a table; the marker exists in both.
-  const row = page.locator('[data-row="run"]').first()
+  const row = page.locator('[data-row="run"]:visible').first()
   await expect(row).toHaveCount(1)
   if ((page.viewportSize()?.width ?? 1200) < 700) {
     // A touch viewport has no right click: the menu opens on a long press.

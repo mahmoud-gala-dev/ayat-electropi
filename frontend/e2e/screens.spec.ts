@@ -21,7 +21,8 @@ async function login(page: Page) {
     await page.getByLabel(/Password|كلمة المرور/).fill(ADMIN.password)
     await page.getByRole('button', { name: /Sign in|دخول/ }).click()
   }
-  await expect(page.locator('aside')).toBeVisible({ timeout: 30_000 })
+  // The sidebar is off-canvas on phones, so the header is the element that is always there.
+  await expect(page.locator('header')).toBeVisible({ timeout: 30_000 })
 }
 
 async function shot(page: Page, name: string) {

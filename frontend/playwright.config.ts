@@ -18,9 +18,13 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } }
   ],
   webServer: {
-    command: 'npx vite preview --port 4173 --strictPort',
+    // Bind explicitly to 127.0.0.1: vite otherwise listens on ::1 in some CI images and the
+    // readiness poll on 127.0.0.1 never succeeds.
+    command: 'npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: true,
-    timeout: 120_000
+    timeout: 120_000,
+    stdout: 'pipe',
+    stderr: 'pipe'
   }
 })

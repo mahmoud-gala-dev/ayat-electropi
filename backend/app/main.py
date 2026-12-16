@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .db import SessionLocal, init_db
 from .routers import admin, auth, companies, exports, insights, kb, research
+from .pipeline import reconcile_runs
 from .seed import seed_all
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -23,6 +24,9 @@ async def lifespan(app: FastAPI):
     db = SessionLocal()
     try:
         seed_all(db)
+        fixed = reconcile_runs(db)
+        if fixed:
+            logging.getLogger("ayat.startup").info("finalized %s interrupted research run(s)", fixed)
     finally:
         db.close()
     yield

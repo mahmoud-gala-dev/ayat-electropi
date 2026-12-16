@@ -139,14 +139,7 @@ class ResearchPipeline:
                 self.run.error = str(exc)
                 self.warnings.append(f"{name}: {exc}")
 
-        failed = self.db.query(ResearchStage).filter(
-            ResearchStage.run_id == self.run.id, ResearchStage.status.in_(("failed", "blocked"))
-        ).count()
-        self.run.status = "completed_with_warnings" if (failed or self.warnings) else "completed"
-        self.run.progress = 100
-        self.run.current_stage = "report"
-        self.run.finished_at = dt.datetime.now(dt.timezone.utc)
-        self.db.commit()
+        finalize_run(self.db, self.run, warnings=self.warnings)
         return self.run
 
     # 1 ------------------------------------------------------------------------
@@ -458,6 +451,47 @@ def _role_relevance(role: dict) -> float:
             score += 0.1
             break
     return round(min(1.0, score), 2)
+
+
+TERMINAL_STAGE_STATUSES = ("done", "warning", "skipped", "failed", "blocked")
+
+
+def finalize_run(db: Session, run: ResearchRun, *, warnings: Optional[list[str]] = None) -> str:
+    """Set a run's terminal status from its own stage rows.
+
+    Called after the stage loop and again whenever a run is read or the app boots, so a run whose
+    worker thread was lost (container restart, deploy) still ends up telling the truth instead of
+    sitting at "running" forever. Idempotent: a run with any pending or running stage is left alone.
+    """
+    stages = db.query(ResearchStage).filter(ResearchStage.run_id == run.id).all()
+    if not stages:
+        return run.status
+    if any(stage.status not in TERMINAL_STAGE_STATUSES for stage in stages):
+        return run.status
+    failed = sum(1 for stage in stages if stage.status in ("failed", "blocked"))
+    stage_warnings = [stage.detail for stage in stages if stage.status == "warning" and stage.detail]
+    has_warnings = bool(failed or stage_warnings or warnings)
+    run.status = "completed_with_warnings" if has_warnings else "completed"
+    run.progress = 100
+    run.current_stage = STAGES[-1]
+    run.finished_at = run.finished_at or dt.datetime.now(dt.timezone.utc)
+    db.commit()
+    return run.status
+
+
+def reconcile_runs(db: Session) -> int:
+    """Finalize runs whose stages all finished but whose status never landed."""
+    stuck = db.query(ResearchRun).filter(ResearchRun.status.in_(("running", "queued"))).all()
+    fixed = 0
+    for run in stuck:
+        before = run.status
+        try:
+            if finalize_run(db, run) != before:
+                fixed += 1
+        except Exception:  # noqa: BLE001 - reconciliation must never stop the app from booting
+            db.rollback()
+            logger.exception("could not reconcile run %s", run.id)
+    return fixed
 
 
 def start_run(db: Session, run_id: str, *, from_stage: Optional[str] = None) -> ResearchRun:

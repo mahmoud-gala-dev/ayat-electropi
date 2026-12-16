@@ -19,6 +19,7 @@ from ..serializers import run as serialize_run
 from ..serializers import source as serialize_source
 from ..services.sources import domain_of
 from ..services.taxonomy import STAGES
+from ..pipeline import finalize_run
 from ..worker import enqueue
 
 router = APIRouter(prefix="/api/research", tags=["research"])
@@ -80,6 +81,11 @@ def get_run(run_id: str, user: User = Depends(get_current_user), db: Session = D
     run = db.get(ResearchRun, run_id)
     if run is None:
         raise HTTPException(status_code=404, detail="Research run not found")
+    if run.status in {"running", "queued"}:
+        try:
+            finalize_run(db, run)
+        except Exception:  # noqa: BLE001 - a read must never fail because of the guard
+            db.rollback()
     company = db.get(Company, run.company_id)
     stages = db.query(ResearchStage).filter(ResearchStage.run_id == run.id).order_by(ResearchStage.position).all()
     payload = serialize_run(run, company_row=company, stages=stages)

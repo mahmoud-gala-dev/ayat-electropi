@@ -353,3 +353,40 @@ def audit_log(
         query = query.filter(AuditLog.action.ilike(f"%{action}%"))
     rows = query.order_by(AuditLog.ts.desc()).limit(limit).all()
     return {"logs": [serialize_audit(r) for r in rows]}
+
+@router.post("/cleanup/test-runs")
+def cleanup_test_runs(request: Request, payload: dict | None = None, admin: User = Depends(require_admin),
+                      db: Session = Depends(get_db)):
+    """Remove runs that never represented real work, so the history shows only real research.
+
+    A run counts as test debris when it is simulated, or when it never got past a provider refusal
+    (blocked / failed). Nothing that completed is touched. Pass {"confirm": false} for a dry run: the
+    response lists exactly what would go and nothing is deleted.
+    """
+    from ..models import (Claim, Contact, DecisionMaker, EnrichmentRequest, Match, Report,
+                          ResearchRun, ResearchStage, Source)
+
+    confirm = bool((payload or {}).get("confirm"))
+    runs = db.query(ResearchRun).all()
+    doomed = [run for run in runs if run.simulated or (run.status or "").lower() in {"blocked", "failed"}]
+    preview = [{
+        "id": run.id,
+        "company": (run.profile or {}).get("company", {}).get("canonical_name", "") if isinstance(run.profile, dict) else "",
+        "status": run.status,
+        "simulated": bool(run.simulated),
+        "created_at": run.created_at.isoformat() if run.created_at else None,
+    } for run in doomed]
+    if not confirm:
+        return {"dry_run": True, "would_delete": len(preview), "runs": preview, "kept": len(runs) - len(preview)}
+
+    ids = [run.id for run in doomed]
+    if ids:
+        for model in (Claim, Match, DecisionMaker, Source, ResearchStage, Report):
+            db.query(model).filter(model.run_id.in_(ids)).delete(synchronize_session=False)
+        db.query(Contact).filter(Contact.run_id.in_(ids)).delete(synchronize_session=False)
+        db.query(EnrichmentRequest).filter(EnrichmentRequest.run_id.in_(ids)).delete(synchronize_session=False)
+        db.query(ResearchRun).filter(ResearchRun.id.in_(ids)).delete(synchronize_session=False)
+        db.commit()
+    log(db, "research.test_runs_cleared", user=admin, request=request, entity_type="research_run",
+        meta={"deleted": len(ids), "ids": ids[:40]})
+    return {"dry_run": False, "deleted": len(ids), "kept": len(runs) - len(ids), "runs": preview}

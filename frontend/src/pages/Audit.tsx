@@ -7,7 +7,7 @@ import { copyText, referenceFor } from '../components/clipboard'
 import { formatDateTime } from '../components/format'
 
 export default function Audit() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [logs, setLogs] = useState<any[] | null>(null)
   const [action, setAction] = useState('')
   const [error, setError] = useState('')
@@ -18,14 +18,32 @@ export default function Audit() {
   }
   useEffect(load, [action])
 
+  const shown = logs || []
+  const failures = shown.filter((log) => (log.status || 'ok') !== 'ok').length
+  const people = new Set(shown.map((log) => log.user_email).filter(Boolean)).size
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      {/* The header carries the filter and the counts, so the page does not open with an empty band. */}
+      <Card className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
           <PageHead ar={t('audit.title')} en="Activity and audit log" />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Badge tone="violet">{shown.length} {locale === 'ar' ? 'حدث' : 'events'}</Badge>
+            <Badge tone={failures ? 'warn' : 'ok'}>{failures} {locale === 'ar' ? 'غير ناجح' : 'not ok'}</Badge>
+            <Badge tone="cyan">{people} {locale === 'ar' ? 'مستخدم' : 'users'}</Badge>
+          </div>
         </div>
-        <Input className="w-56" value={action} onChange={(event) => setAction(event.target.value)} placeholder="filter action (e.g. export)" />
-      </div>
+        <label className="flex w-full max-w-xs flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
+          {locale === 'ar' ? 'تصفية حسب الإجراء' : 'Filter by action'}
+          <Input
+            value={action}
+            onChange={(event) => setAction(event.target.value)}
+            placeholder={locale === 'ar' ? 'مثال: export أو kb.' : 'e.g. export or kb.'}
+            aria-label={locale === 'ar' ? 'تصفية حسب الإجراء' : 'Filter by action'}
+          />
+        </label>
+      </Card>
 
       {error ? <ErrorState message={error} onRetry={load} /> : null}
       {!logs ? <Skeleton className="h-40" /> : null}

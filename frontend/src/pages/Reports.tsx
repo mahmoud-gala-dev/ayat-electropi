@@ -15,6 +15,8 @@ export default function Reports() {
   const { t, locale } = useI18n()
   const [params] = useSearchParams()
   const [runId, setRunId] = useState(params.get('run') || '')
+  const [languages, setLanguages] = useState<any>(null)
+  const [backfilling, setBackfilling] = useState(false)
   const [runs, setRuns] = useState<any[]>([])
   const [reports, setReports] = useState<any[] | null>(null)
   const [format, setFormat] = useState('html')
@@ -36,6 +38,25 @@ export default function Reports() {
     }).catch((err) => setError(err.message))
     load()
   }, [])
+
+  useEffect(() => {
+    if (!runId) { setLanguages(null); return }
+    api.exportLanguages(runId).then(setLanguages).catch(() => setLanguages(null))
+  }, [runId, reports])
+
+  const buildArabic = async () => {
+    setBackfilling(true)
+    setError('')
+    try {
+      await api.backfillArabic(runId)
+      load()
+      api.exportLanguages(runId).then(setLanguages).catch(() => undefined)
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setBackfilling(false)
+    }
+  }
 
   const create = async () => {
     setBusy(true)
@@ -141,6 +162,32 @@ export default function Reports() {
                 <input type="checkbox" checked={includeContacts} onChange={(event) => setIncludeContacts(event.target.checked)} />
                 {t('common.includeContacts')}
               </label>
+              {languages ? (
+                <div className="rounded-xl border border-line bg-white/[0.02] p-3 text-[11px]">
+                  <p className="font-semibold">{locale === 'ar' ? 'النسخ الموجودة لهذا التشغيل' : 'Versions this run has'}</p>
+                  <p className="mt-1 text-muted">
+                    {locale === 'ar' ? 'عربي: ' : 'Arabic: '}
+                    {languages.locales?.ar ? (locale === 'ar' ? 'موجود' : 'available') : (locale === 'ar' ? 'غير موجود' : 'missing')}
+                    {' · '}
+                    {locale === 'ar' ? 'إنجليزي: ' : 'English: '}
+                    {languages.locales?.en ? (locale === 'ar' ? 'موجود' : 'available') : (locale === 'ar' ? 'غير موجود' : 'missing')}
+                  </p>
+                  {!languages.locales?.ar ? (
+                    <>
+                      <p className="mt-1 text-muted">
+                        {locale === 'ar'
+                          ? `محتوى هذا التشغيل محفوظ بالإنجليزية (${languages.content?.claims_with_arabic ?? 0} من ${languages.content?.claims ?? 0} معلومة بالعربية). يمكن توليد النسخة العربية الآن.`
+                          : `This run's content is stored in English (${languages.content?.claims_with_arabic ?? 0} of ${languages.content?.claims ?? 0} claims have Arabic). The Arabic version can be generated now.`}
+                      </p>
+                      <Button className="mt-2 w-full" variant="outline" onClick={buildArabic} disabled={backfilling}>
+                        {backfilling
+                          ? (locale === 'ar' ? 'جارٍ التوليد…' : 'Generating…')
+                          : (locale === 'ar' ? 'أنشئ النسخة العربية' : 'Generate the Arabic version')}
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
               <Button className="w-full" onClick={create} disabled={busy || !runId}>{busy ? t('common.loading') : t('reports.generate')}</Button>
             </div>
           </Card>

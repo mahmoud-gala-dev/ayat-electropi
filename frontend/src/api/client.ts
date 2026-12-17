@@ -195,6 +195,8 @@ export const api = {
   createExport: (runId: string, body: { format: string; locale: string; include_contacts: boolean }) =>
     request<any>(`/api/runs/${runId}/exports`, { body }),
   reports: (runId?: string) => request<{ reports: any[] }>(`/api/reports${runId ? `?run_id=${runId}` : ''}`),
+  exportLanguages: (runId: string) => request<any>(`/api/runs/${runId}/export-languages`),
+  backfillArabic: (runId: string) => request<any>(`/api/runs/${runId}/backfill-ar`, { method: 'POST' }),
   deleteReport: (id: string) => request<any>(`/api/reports/${id}`, { method: 'DELETE' }),
   download,
   companies: (params: { q?: string; industry?: string } = {}) => {

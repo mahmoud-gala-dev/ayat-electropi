@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..audit import log
 from ..db import get_db
-from ..models import Report, ResearchRun, User
+from ..models import Claim, Report, ResearchRun, User
 from ..schemas import ExportRequest
 from ..security import get_current_user, require_writer, require_write_access
 from ..serializers import report as serialize_report
@@ -36,6 +36,72 @@ def create_export(run_id: str, payload: ExportRequest, request: Request,
     log(db, "export.created", user=user, request=request, entity_type="report", entity_id=report.id,
         meta={"format": report.format, "locale": report.locale, "contacts": payload.include_contacts})
     return serialize_report(report)
+
+
+@router.get("/runs/{run_id}/export-languages")
+def export_languages(run_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Which languages this run actually has a report in, so a single-language file is never a surprise."""
+    run = db.get(ResearchRun, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="Research run not found")
+    rows = db.query(Report.locale).filter(Report.run_id == run_id).distinct().all()
+    have = sorted({row[0] for row in rows if row[0]})
+    claims = db.query(Claim).filter(Claim.run_id == run_id).count()
+    claims_ar = db.query(Claim).filter(Claim.run_id == run_id, Claim.statement_ar != "").count()
+    return {
+        "run_id": run_id,
+        "locales": {"ar": "ar" in have, "en": "en" in have},
+        "missing": [locale for locale in ("ar", "en") if locale not in have],
+        "content": {"claims": claims, "claims_with_arabic": claims_ar},
+        "arabic_content_ready": claims == 0 or claims_ar == claims,
+    }
+
+
+@router.post("/runs/{run_id}/backfill-ar")
+def backfill_arabic(run_id: str, request: Request, user: User = Depends(require_write_access),
+                    db: Session = Depends(get_db)):
+    """Write this run's Arabic content from its stored English, then render the Arabic report."""
+    from ..services import backfill as backfill_service
+
+    run = db.get(ResearchRun, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="Research run not found")
+    if not (run.status or "").startswith("completed"):
+        raise HTTPException(status_code=422, detail="Only a completed run can be backfilled")
+    changed = backfill_service.backfill_run(db, run)
+    report = export_service.generate(db, run=run, fmt="html", locale="ar", user_id=user.id)
+    log(db, "export.backfilled_ar", user=user, request=request, entity_type="research_run",
+        entity_id=run.id, meta=changed)
+    return {"run_id": run.id, "changed": changed, "report": serialize_report(report)}
+
+
+@router.post("/backfill-ar/all")
+def backfill_all(request: Request, user: User = Depends(require_write_access),
+                 db: Session = Depends(get_db)):
+    """Backfill every completed run that has no Arabic report yet."""
+    from ..services import backfill as backfill_service
+
+    runs = (db.query(ResearchRun)
+            .filter(ResearchRun.status.like("completed%"))
+            .order_by(ResearchRun.created_at.desc()).all())
+    done, skipped, failed = [], [], []
+    for run in runs:
+        has_arabic = (db.query(Report).filter(Report.run_id == run.id, Report.locale == "ar").first()
+                      is not None)
+        if has_arabic:
+            skipped.append(run.id)
+            continue
+        try:
+            changed = backfill_service.backfill_run(db, run)
+            export_service.generate(db, run=run, fmt="html", locale="ar", user_id=user.id)
+            done.append({"run_id": run.id, "changed": changed})
+        except Exception as exc:  # noqa: BLE001 - one run failing must not stop the rest
+            db.rollback()
+            failed.append({"run_id": run.id, "error": str(exc)[:200]})
+    log(db, "export.backfilled_ar_all", user=user, request=request, entity_type="research_run",
+        meta={"done": len(done), "skipped": len(skipped), "failed": len(failed)})
+    return {"completed_runs": len(runs), "backfilled": len(done), "already_arabic": len(skipped),
+            "failed": failed, "runs": done}
 
 
 @router.get("/reports")

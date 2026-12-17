@@ -4,7 +4,7 @@ import { Cell, Pie, PieChart, Tooltip } from 'recharts'
 import { ArrowRight, Building2, Search, Sparkles } from 'lucide-react'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Input, ProgressBar, SectionTitle, Skeleton, Stat, statusTone, useNarrow } from '../components/ui'
-import { useI18n, depthLabel , formatDay, industryLabel } from '../i18n'
+import { useI18n, depthLabel , formatDay, industryLabel, serviceLabel } from '../i18n'
 import { useContextMenu, useContextTarget } from '../components/ContextMenu'
 import { useCanWrite } from '../components/useViewer'
 
@@ -181,7 +181,7 @@ export default function Dashboard() {
                 <ul className="space-y-2">
                   {data.opportunities_by_service.slice(0, 6).map((row: any) => (
                     <li key={row.service} className="text-[11px]">
-                      <div className="flex items-center justify-between gap-2"><span className="truncate font-semibold">{row.service}</span><span className="text-muted">{row.count}</span></div>
+                      <div className="flex items-center justify-between gap-2"><span className="truncate font-semibold">{serviceLabel(row.service, locale)}</span><span className="text-muted">{row.count}</span></div>
                       <ProgressBar value={Math.min(100, row.count * 20)} />
                     </li>
                   ))}

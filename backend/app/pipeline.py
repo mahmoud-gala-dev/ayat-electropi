@@ -176,7 +176,7 @@ class ResearchPipeline:
         self.run.profile = profile
         self.db.commit()
         self._finish(row, "done", f"{depth} plan: {len(CLAIM_CATEGORIES)} categories in {plan['batches']} grounded call(s)",
-                     detail_ar=f"خطة {DEPTHS[depth]['label']['ar']}: {len(CLAIM_CATEGORIES)} محوراً في {plan['batches']} نداء بحث")
+                     detail_ar=f"خطة بحث {DEPTH_LABELS_AR.get(depth, '')}: {len(CLAIM_CATEGORIES)} محوراً في {plan['batches']} نداء بحث")
 
     # 3 ------------------------------------------------------------------------
     def stage_grounding(self) -> None:
@@ -418,7 +418,8 @@ class ResearchPipeline:
         self.run.summary = profile_company.get("summary") or ""
         self.db.commit()
         self._finish(row, "done", f"identity {result_identity['status']}; {len(claims)} claims across {len(by_category)} categories",
-                     detail_ar=f"هوية الشركة: {result_identity['status']}؛ {len(claims)} معلومة في {len(by_category)} محوراً")
+                     detail_ar=f"هوية الشركة: {IDENTITY_LABELS_AR.get(result_identity['status'], result_identity['status'])}؛ "
+                                f"{len(claims)} معلومة في {len(by_category)} محاور")
 
     # 6 ------------------------------------------------------------------------
     def stage_knowledge_retrieval(self) -> None:

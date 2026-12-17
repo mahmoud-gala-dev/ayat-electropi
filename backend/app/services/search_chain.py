@@ -63,10 +63,16 @@ def is_not_enabled(exc: Exception) -> bool:
     return _grounding_specific(str(exc))
 
 
-def exhausted_message(google_error: Exception, tavily_error: Exception) -> str:
-    """One sentence a person can act on when both services refused."""
+def exhausted_message(google_error: Exception, fallback_error: Exception) -> str:
+    """One sentence a person can act on, naming whichever step actually failed."""
+    if getattr(fallback_error, "code", "") == "missing_tavily_key":
+        return (
+            "Google Search grounding is not enabled on this Google project and no Tavily API key is "
+            "stored, so the fallback could not run. Add a Tavily API key in Settings and run the "
+            f"research again. Google said: {google_error}"
+        )
     return (
-        "Google Search grounding is not enabled on this Google project and the fallback search could "
-        f"not run either ({tavily_error}). Add a Tavily API key in Settings and run the research again. "
+        "Google Search grounding is not enabled on this Google project, and the fallback search "
+        f"failed at its own step: {fallback_error}. Nothing was written from the model's own memory. "
         f"Google said: {google_error}"
     )

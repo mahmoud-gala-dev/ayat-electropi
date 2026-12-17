@@ -251,11 +251,19 @@ class GeminiClient:
         query = {"key": self.api_key}
         if params:
             query.update(params)
-        try:
-            with httpx.Client(timeout=self.timeout) as client:
-                response = client.request(method, url, params=query, json=payload)
-        except httpx.HTTPError as exc:
-            raise ProviderError(f"Gemini request failed: {exc}", code="provider_network_error", status=504) from exc
+        # A 503 from this API is "high demand, try again later", not a refusal: retry briefly before
+        # failing the stage, so one busy moment does not end a run that had already found sources.
+        response = None
+        for attempt in range(3):
+            try:
+                with httpx.Client(timeout=self.timeout) as client:
+                    response = client.request(method, url, params=query, json=payload)
+            except httpx.HTTPError as exc:
+                raise ProviderError(f"Gemini request failed: {exc}",
+                                    code="provider_network_error", status=504) from exc
+            if response.status_code not in (500, 502, 503, 504) or attempt == 2:
+                break
+            time.sleep(1.5 * (attempt + 1))
         if response.status_code in (401, 403):
             raise ProviderAuthError("Gemini rejected the API key")
         if response.status_code == 429:

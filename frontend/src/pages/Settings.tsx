@@ -60,9 +60,9 @@ function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provi
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input type="password" value={key} onChange={(event) => setKey(event.target.value)} placeholder={status?.configured ? '•••••••• (saved, encrypted)' : 'API key'} aria-label={`${title} API key`} />
-        <Button onClick={save} disabled={busy || key.trim().length < 8}>{t('settings.saveKey')}</Button>
-        <Button variant="outline" onClick={test} disabled={busy}>{t('settings.test')}</Button>
-        {status?.configured ? <Button variant="danger" onClick={clear} disabled={busy}>{t('settings.clearKey')}</Button> : null}
+        <Button className="whitespace-nowrap" onClick={save} disabled={busy || key.trim().length < 8}>{t('settings.saveKey')}</Button>
+        <Button variant="outline" className="whitespace-nowrap" onClick={test} disabled={busy}>{t('settings.test')}</Button>
+        {status?.configured ? <Button variant="danger" className="whitespace-nowrap" onClick={clear} disabled={busy}>{t('settings.clearKey')}</Button> : null}
       </div>
       {error ? <p className="mt-2 text-[11px] text-bad">{error}</p> : null}
       {result ? (

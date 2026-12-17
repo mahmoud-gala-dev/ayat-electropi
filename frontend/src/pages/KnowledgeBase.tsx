@@ -523,7 +523,7 @@ function DocumentRow({ document, onChange, readOnly }: { document: any; onChange
             <p className="text-[11px] text-muted">
               {[
                 categoryLabel(document.category, locale),
-                `v${formatNumber(document.current_version, locale)}`,
+                locale === 'ar' ? `إصدار ${formatNumber(document.current_version, locale)}` : `v${document.current_version}` ,
                 locale === 'ar' ? `${formatNumber(document.chunk_count, locale)} مقطع` : `${document.chunk_count} chunks`,
                 locale === 'ar' ? providerLabel(String(document.embedding_model || '').split(':')[0], locale) : document.embedding_model
               ]

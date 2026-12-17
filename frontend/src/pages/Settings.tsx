@@ -60,7 +60,7 @@ function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provi
       <p className="mb-2 text-[11px] text-muted">
         {status?.configured
           ? (provider === 'tavily'
-            ? (status.message || 'Tavily is ready')
+            ? (locale === 'ar' ? 'تافلي جاهز للاستخدام' : (status.message || 'Tavily is ready'))
             : provider === 'gemini'
               ? (locale === 'ar'
                   ? `الموديل: ${status.model || status.provider} · البحث المُسنَد: ${(status.grounding ?? true) ? 'مُفعّل' : 'غير مُفعّل'}`
@@ -274,7 +274,7 @@ export default function Settings() {
         <SectionTitle ar={t('settings.general')} en="General settings" />
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-semibold">
-            Gemini model
+            {locale === 'ar' ? 'موديل Gemini' : 'Gemini model'}
             <Select
               className="mt-1"
               value={settings.gemini_model || geminiDefault}
@@ -303,17 +303,17 @@ export default function Settings() {
             {geminiNote ? <span className="mt-1 block text-[10px] font-normal text-warn">{geminiNote}</span> : null}
           </label>
           <label className="text-xs font-semibold">
-            Default depth
+            {locale === 'ar' ? 'عمق البحث الافتراضي' : 'Default depth'}
             <Select className="mt-1" defaultValue={settings.default_depth} onChange={(event) => saveGeneral({ default_depth: event.target.value })}>
-              {['quick', 'deep', 'advanced'].map((depth) => <option key={depth} value={depth}>{depth}</option>)}
+              {['quick', 'deep', 'advanced'].map((depth) => <option key={depth} value={depth}>{locale === 'ar' ? ({ quick: 'سريع', deep: 'عميق', advanced: 'متقدم' } as Record<string, string>)[depth] : depth}</option>)}
             </Select>
           </label>
           <label className="text-xs font-semibold">
-            Cost limit per run (USD)
+            {locale === 'ar' ? 'حد التكلفة للتشغيل (دولار)' : 'Cost limit per run (USD)'}
             <Input className="mt-1" defaultValue={settings.cost_limit_usd_per_run} onBlur={(event) => saveGeneral({ cost_limit_usd_per_run: event.target.value })} />
           </label>
           <label className="text-xs font-semibold">
-            Contact retention (days)
+            {locale === 'ar' ? 'الاحتفاظ بجهات الاتصال (أيام)' : 'Contact retention (days)'}
             <Input className="mt-1" defaultValue={settings.contact_retention_days} onBlur={(event) => saveGeneral({ contact_retention_days: event.target.value })} />
           </label>
           <label className="text-xs font-semibold">
@@ -330,8 +330,8 @@ export default function Settings() {
           <label className="text-xs font-semibold">
             {locale === 'ar' ? 'المظهر' : 'Theme'}
             <Select className="mt-1" value={theme} onChange={(event) => setTheme(event.target.value as any)}>
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
+              <option value="dark">{locale === 'ar' ? 'داكن' : 'Dark'}</option>
+              <option value="light">{locale === 'ar' ? 'فاتح' : 'Light'}</option>
               <option value="system">{locale === 'ar' ? 'النظام' : 'System'}</option>
             </Select>
           </label>

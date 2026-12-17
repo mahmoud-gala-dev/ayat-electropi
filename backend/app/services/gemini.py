@@ -275,16 +275,31 @@ class GeminiClient:
         _MODEL_CACHE[cache_key] = (now, models)
         return models
 
-    def _pick_model(self, names: list[str]) -> str:
+    def _pick_model(self, names: list[str], exclude: tuple[str, ...] = ()) -> str:
         current = self.model
         # A sibling of the configured model is the least surprising replacement: same family, same
         # behaviour, only the version differs.
         for suffix in ("", "-lite"):
             family = current.rsplit("-", 1)[0] if current.count("-") > 1 else current
             candidate = f"{family}{suffix}"
-            if candidate in names:
+            if candidate in names and candidate not in exclude:
                 return candidate
-        return preferred_default(names)
+        for candidate in PREFERRED_MODELS:
+            if candidate in names and candidate not in exclude:
+                return candidate
+        # The models endpoint still lists models the account cannot call, so a name being present is
+        # not proof it works. Fall back to any other name we have not already tried.
+        for candidate in names:
+            if candidate not in exclude:
+                return candidate
+        return ""
+
+    def _alternate_model(self, exclude: tuple[str, ...]) -> str:
+        try:
+            names = [entry["name"] for entry in self.list_models(refresh=True)]
+        except ProviderError:
+            names = []
+        return self._pick_model(names, exclude=exclude) if names else ""
 
     def ensure_model(self, *, refresh: bool = False) -> str:
         """Keep self.model usable. If the stored name is gone, switch to one the key offers."""
@@ -335,23 +350,37 @@ class GeminiClient:
         }
         if tools and self.grounding:
             payload["tools"] = [{"google_search": {}}]
-        try:
-            data = self._request("POST", f"models/{self.model}:generateContent", payload)
-        except ProviderError as exc:
-            # A retired model answers 404 with "no longer available to new users". Retry once on a
-            # model this key can actually use instead of failing the whole run.
-            message = str(exc).lower()
-            retryable = any(token in message for token in ("404", "no longer available", "not found", "not supported"))
-            if not retryable:
-                raise
-            previous = self.model
-            replacement = self.ensure_model(refresh=True)
-            if not replacement or replacement == previous:
-                raise ProviderError(
-                    f"Gemini rejected model {previous}: {exc}. No replacement model was available on this key.",
-                    status=502,
-                ) from exc
-            data = self._request("POST", f"models/{self.model}:generateContent", payload)
+        # A retired model answers 404 with "no longer available to new users", and the models
+        # endpoint keeps listing it, so the only trustworthy test is the call itself. Try at most
+        # three models, never the same one twice, and record which one answered.
+        rejected: list[str] = []
+        last_error: Optional[ProviderError] = None
+        for _attempt in range(3):
+            try:
+                data = self._request("POST", f"models/{self.model}:generateContent", payload)
+                break
+            except ProviderError as exc:
+                message = str(exc).lower()
+                if not any(token in message for token in ("404", "no longer available", "not found", "not supported")):
+                    raise
+                rejected.append(self.model)
+                last_error = exc
+                replacement = self._alternate_model(tuple(rejected))
+                if not replacement:
+                    raise ProviderError(
+                        f"Gemini rejected model {self.model}: {exc}. No other model on this key accepted the call.",
+                        status=502,
+                    ) from exc
+                self.model_note = (
+                    f"Model {rejected[-1]} is not available to this API key, so this call used "
+                    f"{replacement}. Pick a current model in Settings."
+                )
+                self.model = replacement
+                self.model_source = "fallback"
+        else:
+            raise ProviderError(
+                f"Gemini rejected every model tried ({', '.join(rejected)}): {last_error}", status=502
+            )
         candidates = data.get("candidates") or []
         if not candidates:
             raise ProviderError("Gemini returned no candidates", code="provider_empty_response")

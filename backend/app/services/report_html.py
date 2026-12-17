@@ -231,6 +231,23 @@ def _fits(text, locale: str) -> bool:
     return (arabic / total >= 0.6) if locale == "ar" else (latin / total >= 0.6)
 
 
+def _fit_text(text, locale: str) -> str:
+    """The part of a stored value this language can print, or an empty string.
+
+    Some stored fields hold both languages in one string, joined with a slash or a newline. That is
+    not a wrong-language leak, it is two answers in one field, so each report takes its own half.
+    """
+    body = str(text or "").strip()
+    if not body:
+        return ""
+    if _fits(body, locale):
+        return body
+    for piece in re.split(r"\s+/\s+|\n+", body):
+        if _fits(piece, locale):
+            return piece.strip()
+    return ""
+
+
 def esc(value) -> str:
     return html.escape(str(value if value is not None else ""))
 
@@ -642,9 +659,7 @@ def render_report(data: dict, locale: str) -> str:
     parts.append("</section>")
 
     # ---- executive summary
-    summary = company.get("summary") or ""
-    if summary and not _fits(summary, locale):
-        summary = ""
+    summary = _fit_text(company.get("summary"), locale)
     if summary:
         parts.append("<section class='card'>")
         parts.append(f"<h2>{esc(_t('summary', locale))}</h2>")
@@ -681,7 +696,8 @@ def render_report(data: dict, locale: str) -> str:
                          f"<span class='badge'><span dir='ltr'>{float(match.get('score') or 0):.1f}</span> {'من 100' if locale == 'ar' else '/100'}</span></div>")
             parts.append("</div>")
             rationale = match.get("rationale") or ""
-            if rationale and _fits(rationale, locale):
+            rationale = _fit_text(rationale, locale)
+            if rationale:
                 parts.append(f"<p class='why'>{esc(rationale)}</p>")
             parts.append("<div class='charts'>")
             parts.append(score_gauge(float(match.get("score") or 0), _t("score", locale), locale=locale))
@@ -740,7 +756,8 @@ def render_report(data: dict, locale: str) -> str:
                 link = item.get("source_url") or ""
                 link_cell = ('<a href="%s">%s</a>' % (esc(link), esc(link))) if link else "—"
                 statement = item.get("statement") or ""
-                if not _fits(statement, locale):
+                statement = _fit_text(statement, locale)
+                if not statement:
                     continue
                 parts.append(
                     "<tr>"
@@ -814,8 +831,8 @@ def render_report(data: dict, locale: str) -> str:
             if key == "confidence":
                 continue
             if isinstance(value, str) and value.strip():
-                text = _strategy_entry_text(value, locale)
-                if not _fits(text, locale):
+                text = _fit_text(_strategy_entry_text(value, locale), locale)
+                if not text:
                     continue
                 if label:
                     parts.append(f"<p><b>{esc(label)}</b></p>")
@@ -823,8 +840,8 @@ def render_report(data: dict, locale: str) -> str:
             elif isinstance(value, list) and value:
                 entries = []
                 for entry in value:
-                    text = _strategy_entry_text(entry, locale)
-                    if text and _fits(text, locale):
+                    text = _fit_text(_strategy_entry_text(entry, locale), locale)
+                    if text:
                         entries.append(text)
                 if entries:
                     if label:

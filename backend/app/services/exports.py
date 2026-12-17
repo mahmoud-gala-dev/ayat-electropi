@@ -63,6 +63,12 @@ def _written_in(text: str, locale: str) -> bool:
     return la / total >= 0.6
 
 
+def _halves(text: str) -> list[str]:
+    """The language halves of a value the model wrote as "Arabic / English" in one field."""
+    parts = re.split(r"\s+/\s+|\n+", str(text or ""))
+    return [part.strip() for part in parts if part.strip()]
+
+
 def _summary_for(profile: dict, run_summary: str, locale: str) -> str:
     """The executive summary this language can print, or an empty string.
 
@@ -77,8 +83,9 @@ def _summary_for(profile: dict, run_summary: str, locale: str) -> str:
         else [company.get("summary"), run_summary]
     )
     for candidate in candidates:
-        if _written_in(candidate, locale):
-            return str(candidate).strip()
+        for piece in [candidate] + _halves(candidate):
+            if _written_in(piece, locale):
+                return str(piece).strip()
     return ""
 
 

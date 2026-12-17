@@ -21,7 +21,7 @@ class RefusingGoogleThenTavily:
         return True
 
     def research(self, name, country, website, depth="quick", preferences="", *,
-                 search_provider="google", tavily_key="", tavily_max_results=8):
+                 search_provider="google", tavily_key="", tavily_max_results=8, instructions=""):
         self.calls.append(search_provider)
         if search_provider == "google":
             raise ProviderQuotaError(
@@ -59,7 +59,7 @@ class RateLimitedChatModel:
         raise ProviderQuotaError("Gemini quota or rate limit reached (model fake-model)")
 
     def research(self, name, country, website, depth="quick", preferences="", *,
-                 search_provider="google", tavily_key="", tavily_max_results=8):
+                 search_provider="google", tavily_key="", tavily_max_results=8, instructions=""):
         self.calls.append(search_provider)
         raise ProviderQuotaError("Gemini quota or rate limit reached (model fake-model)")
 
@@ -72,7 +72,7 @@ class RefusingBoth:
         return True
 
     def research(self, name, country, website, depth="quick", preferences="", *,
-                 search_provider="google", tavily_key="", tavily_max_results=8):
+                 search_provider="google", tavily_key="", tavily_max_results=8, instructions=""):
         if search_provider == "google":
             raise ProviderQuotaError(
                 "Gemini quota or rate limit reached: Google Search grounding is not supported")

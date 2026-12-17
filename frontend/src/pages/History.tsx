@@ -68,7 +68,10 @@ export default function History() {
   // Any change to the search or a filter puts him back on the first page of the new result.
   useEffect(() => { setPage(1) }, [query, status, company, fromDate, toDate, pageSize])
 
-  const visible = filtered.slice((page - 1) * pageSize, page * pageSize)
+  // The range line, the page buttons and the rows all read this one clamped page.
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const currentPage = Math.min(Math.max(1, page), pageCount)
+  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
   const activeFilters = [
     company ? { key: 'company', label: company, clear: () => setCompany('') } : null,
     status ? { key: 'status', label: statusLabel(status, locale), clear: () => setStatus('') } : null,
@@ -197,7 +200,7 @@ export default function History() {
       ) : null}
 
       {filtered.length > 0 ? (
-        <Pager page={page} pageSize={pageSize} total={filtered.length} onPage={setPage} onPageSize={setPageSize} />
+        <Pager page={currentPage} pageSize={pageSize} total={filtered.length} onPage={setPage} onPageSize={setPageSize} />
       ) : null}
     </div>
   )

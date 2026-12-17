@@ -8,7 +8,7 @@ import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
 import { FileTypeIcon } from '../components/fileType'
-import { formatBytes, formatDate, formatDateTime, shortDate } from '../components/format'
+import { formatBytes, formatDate, formatDateTime, shortDate, formatNumber } from '../components/format'
 import { Check, ChevronLeft, FileCode2, FileJson, FileSpreadsheet, FileText, FileType, Folder, FolderOpen } from 'lucide-react'
 
 const FORMATS = ['html', 'pdf', 'xlsx', 'docx', 'json']
@@ -178,7 +178,11 @@ export default function Reports() {
       ? insideFolder.files
       : folders
   const total = levelItems.length
-  const pagedItems = levelItems.slice((page - 1) * pageSize, page * pageSize)
+  // One page number drives the slice, the range line and the page buttons, and it is clamped to a
+  // page that exists, so the three can never disagree after a filter or a level change.
+  const pageCount = Math.max(1, Math.ceil(total / pageSize))
+  const currentPage = Math.min(Math.max(1, page), pageCount)
+  const pagedItems = levelItems.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
   const activeFilters = [
     companyFilter ? { key: 'company', label: companyFilter, clear: () => setCompanyFilter('') } : null,
@@ -303,7 +307,7 @@ export default function Reports() {
                   ? (locale === 'ar' ? `${insideFolder.files.length} ملف في هذا المجلد` : `${insideFolder.files.length} files in this folder`)
                   : searching
                     ? (locale === 'ar' ? `${filtered.length} ملف مطابق` : `${filtered.length} matching files`)
-                    : (locale === 'ar' ? `${folders.length} مجلد` : `${folders.length} folders`)}
+                    : (locale === 'ar' ? `${formatNumber(total, locale)} مجلد` : `${total} folders`)}
               </p>
             </div>
             {insideFolder ? (
@@ -382,7 +386,7 @@ export default function Reports() {
           ) : null}
 
           {total > 0 ? (
-            <Pager page={page} pageSize={pageSize} total={total} onPage={setPage} onPageSize={setPageSize} />
+            <Pager page={currentPage} pageSize={pageSize} total={total} onPage={setPage} onPageSize={setPageSize} />
           ) : null}
         </div>
 

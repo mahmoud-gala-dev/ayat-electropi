@@ -153,6 +153,12 @@ export default function Contacts() {
   )
 }
 
+/** Seniority values are stored as machine words; the screen names them in Arabic. */
+const SENIORITY_TEXT: Record<string, string> = {
+  head: 'رئيس قسم', director: 'مدير', manager: 'مدير', lead: 'قائد فريق',
+  vp: 'نائب رئيس', c_level: 'إدارة عليا', executive: 'تنفيذي', senior: 'أول', mid: 'متوسط', junior: 'مبتدئ'
+}
+
 function MakerRow({ maker, onChange, labelDelete }: { maker: any; onChange: () => void; labelDelete: string }) {
   const { locale } = useI18n()
   const canWrite = useCanWrite()
@@ -170,12 +176,15 @@ function MakerRow({ maker, onChange, labelDelete }: { maker: any; onChange: () =
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold">{pickText(maker.role_title, maker.role_title_ar, locale)}{maker.full_name ? ` · ${maker.full_name}` : ''}</h2>
-          <p className="text-[11px] text-muted">{maker.department} · {maker.seniority} · {maker.source}</p>
+          <p className="text-[11px] text-muted">
+            {departmentLabel(maker.department, locale)}
+            {maker.seniority ? ` · ${locale === 'ar' ? (SENIORITY_TEXT[maker.seniority] || maker.seniority) : maker.seniority}` : ''}
+          </p>
           {maker.relevance_notes ? <p className="mt-1 text-[11px] text-muted">{pickText(maker.relevance_notes, maker.relevance_notes_ar, locale)}</p> : null}
         </div>
         <div className="text-end">
           <p className="text-lg font-extrabold text-cyan">{Math.round((maker.relevance_score || 0) * 100)}%</p>
-          <Badge tone={statusTone(maker.verification_status)}>{maker.verification_status}</Badge>
+          <Badge tone={statusTone(maker.verification_status)}>{statusLabel(maker.verification_status, locale)}</Badge>
         </div>
       </div>
       {maker.contacts?.length ? (
@@ -194,7 +203,7 @@ function MakerRow({ maker, onChange, labelDelete }: { maker: any; onChange: () =
             </li>
           ))}
         </ul>
-      ) : <p className="mt-2 text-[11px] text-muted">No contact details stored. Enrichment requires approval.</p>}
+      ) : <p className="mt-2 text-[11px] text-muted">{locale === 'ar' ? 'لا توجد بيانات اتصال محفوظة. الإثراء يحتاج موافقة صريحة.' : 'No contact details stored. Enrichment requires approval.'}</p>}
     </Card>
   )
 }

@@ -220,12 +220,17 @@ const STATUS_TEXT: Record<string, { ar: string; en: string }> = {
   warning: { ar: 'تم مع ملاحظة', en: 'Done with a warning' },
   skipped: { ar: 'لم يُنفَّذ', en: 'Skipped' },
   ready: { ar: 'جاهز', en: 'Ready' },
+  verified: { ar: 'مؤكد', en: 'Verified' },
+  unverified: { ar: 'غير مؤكد', en: 'Unverified' },
+  simulated: { ar: 'محاكاة', en: 'Simulated' },
+  unvalidated: { ar: 'غير مُتحقَّق', en: 'Unvalidated' },
+  validated: { ar: 'مُتحقَّق', en: 'Validated' },
+  rejected: { ar: 'مرفوض', en: 'Rejected' },
   processing: { ar: 'قيد المعالجة', en: 'Processing' },
   indexed: { ar: 'مُفهرَس', en: 'Indexed' },
   draft: { ar: 'مسودة', en: 'Draft' },
   approved: { ar: 'معتمد', en: 'Approved' },
-  sent: { ar: 'مُرسل', en: 'Sent' },
-  rejected: { ar: 'مرفوض', en: 'Rejected' }
+  sent: { ar: 'مُرسل', en: 'Sent' }
 }
 
 export function statusLabel(status: string | null | undefined, locale: string): string {

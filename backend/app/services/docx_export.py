@@ -30,6 +30,13 @@ STATUS_EN = {
 }
 
 
+def _labels():
+    """The shared label and language helpers, so the Word file reads like the HTML report."""
+    from . import report_html as rh
+
+    return rh
+
+
 def status_word(status: str | None, locale: str) -> str:
     key = str(status or "").lower()
     table = STATUS_AR if locale == "ar" else STATUS_EN
@@ -241,10 +248,10 @@ def write_docx(data: dict, path: Path, locale: str) -> None:
             [text["service"], text["score"], text["priority"], text["department"], text["rationale"]],
             [
                 [
-                    item.get("service") or "",
+                    _labels()._service(item.get("service"), locale),
                     f"{round(float(item.get('score') or 0), 1)}/100",
-                    item.get("priority") or "",
-                    item.get("department") or "",
+                    _labels()._priority(item.get("priority"), locale)[1],
+                    _labels()._department(item.get("department"), locale),
                     (item.get("rationale") or "")[:600],
                 ]
                 for item in matches
@@ -267,6 +274,7 @@ def write_docx(data: dict, path: Path, locale: str) -> None:
                         item.get("source_url") or "",
                     ]
                     for item in group.get("items") or []
+                    if _labels()._fits(item.get("statement"), locale)
                 ],
             )
 
@@ -276,7 +284,8 @@ def write_docx(data: dict, path: Path, locale: str) -> None:
         heading(text["sources"], level=1)
         table(
             [text["link"], text["domain"], text["verification"]],
-            [[item.get("url") or "", item.get("domain") or "", item.get("validation_status") or ""] for item in sources],
+            [[item.get("url") or "", item.get("domain") or "",
+              _labels()._verification_word(item.get("validation_status"), locale)] for item in sources],
         )
 
     people = data.get("decision_makers") or []
@@ -287,10 +296,10 @@ def write_docx(data: dict, path: Path, locale: str) -> None:
             [
                 [
                     item.get("role_title") or item.get("full_name") or "",
-                    item.get("department") or "",
+                    _labels()._department(item.get("department"), locale),
                     item.get("seniority") or "",
                     str(round(float(item.get("relevance_score") or 0), 2)),
-                    item.get("verification_status") or "",
+                    _labels()._verification_word(item.get("verification_status"), locale),
                 ]
                 for item in people
             ],
@@ -301,20 +310,28 @@ def write_docx(data: dict, path: Path, locale: str) -> None:
         page_break()
         heading(text["strategy"], level=1)
         content = strategy.get("content") or {}
+        rh = _labels()
         for key, value in content.items():
-            if arabic and str(key).endswith("_ar"):
+            # The twin and the other-language copy stay out: one report, one language.
+            if str(key).endswith("_ar") or str(key).endswith("_other") or str(key) == "confidence":
                 continue
-            label = str(key).replace("_ar", "").replace("_", " ")
+            label = rh._strategy_label(str(key), locale)
             if isinstance(value, str) and value.strip():
-                para(label, bold=True)
-                para(value)
+                body = rh._strategy_entry_text(value, locale)
+                if not rh._fits(body, locale):
+                    continue
+                if label:
+                    para(label, bold=True)
+                para(body)
             elif isinstance(value, list):
-                para(label, bold=True)
-                for entry in value:
-                    if isinstance(entry, str):
-                        para(f"• {entry}")
-                    elif isinstance(entry, dict):
-                        para(f"• {entry.get('title') or entry.get('name') or entry.get('text') or entry}")
+                entries = [rh._strategy_entry_text(entry, locale) for entry in value]
+                entries = [entry for entry in entries if entry and rh._fits(entry, locale)]
+                if not entries:
+                    continue
+                if label:
+                    para(label, bold=True)
+                for entry in entries:
+                    para(f"• {entry}")
         drafts = strategy.get("email_drafts") or []
         if drafts:
             heading(text["drafts"], level=1)

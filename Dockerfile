@@ -14,6 +14,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential libpq-dev curl \
+    chromium fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt .

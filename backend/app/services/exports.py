@@ -243,7 +243,7 @@ def render_bytes(db: Session, run: ResearchRun, *, fmt: str, locale: str = "en",
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / f"export.{fmt}"
         if fmt == "xlsx":
-            _write_xlsx(data, path)
+            _write_xlsx(data, path, locale)
         elif fmt == "docx":
             from .docx_export import write_docx
 
@@ -285,7 +285,7 @@ def generate(
     elif fmt == "html":
         path.write_text(_html_document(data, locale), encoding="utf-8")
     elif fmt == "xlsx":
-        _write_xlsx(data, path)
+        _write_xlsx(data, path, locale)
     elif fmt == "docx":
         from .docx_export import write_docx
 
@@ -556,11 +556,67 @@ def _html_document_legacy(data: dict, locale: str) -> str:
 
 
 # --------------------------------------------------------------------------- XLSX
-def _write_xlsx(data: dict, path: Path) -> None:
+XLSX_TEXT = {
+    "ar": {
+        "overview": "نظرة عامة", "claims": "الادعاءات", "sources": "المصادر", "matches": "المطابقات",
+        "people": "جهات اتخاذ القرار", "contacts": "جهات الاتصال", "strategy": "الاستراتيجية",
+        "drafts": "مسودات البريد",
+        "company": "الشركة", "country": "الدولة", "website": "الموقع", "industry": "القطاع",
+        "identity": "حالة الهوية", "summary": "الملخص", "run": "معرّف التشغيل", "depth": "العمق",
+        "status": "الحالة", "simulated": "محاكاة", "grounding": "الاستناد", "model": "النموذج",
+        "avg": "متوسط درجة الملاءمة", "tok_in": "رموز الدخل", "tok_out": "رموز الخرج",
+        "cost": "التكلفة بالدولار", "validated": "ادعاءات موثّقة", "unverified": "ادعاءات غير مؤكدة",
+        "sim_claims": "ادعاءات محاكاة", "generated": "تاريخ التوليد",
+        "category": "الفئة", "statement": "الادعاء", "type": "النوع", "confidence": "الثقة",
+        "validation": "التحقق", "url": "الرابط", "retrieved": "تاريخ السحب", "title": "العنوان",
+        "domain": "النطاق", "grounded": "مستند",
+        "service": "الخدمة", "score": "الدرجة", "priority": "الأولوية", "department": "القسم",
+        "fit": "ملاءمة المتطلب", "evidence": "دليل القدرة", "reach": "الوصول إلى الإدارة",
+        "commercial": "المؤشرات التجارية", "data_conf": "ثقة البيانات", "strategic": "الملاءمة الاستراتيجية",
+        "rationale": "التبرير", "role": "الدور", "name": "الاسم", "seniority": "الأقدمية",
+        "verification": "التحقق", "relevance": "الصلة", "profile": "رابط الملف",
+        "kind": "النوع", "value": "القيمة", "retention": "الاحتفاظ حتى",
+        "section": "القسم", "content": "المحتوى", "to_role": "الدور المستهدف", "subject": "الموضوع",
+        "language": "اللغة", "body": "النص",
+    },
+    "en": {},
+}
+
+
+def _xlsx_label(key: str, locale: str) -> str:
+    if locale == "ar":
+        return XLSX_TEXT["ar"].get(key, key)
+    return {
+        "overview": "Overview", "claims": "Claims", "sources": "Sources", "matches": "Matches",
+        "people": "Decision Makers", "contacts": "Contacts", "strategy": "Strategy",
+        "drafts": "Email Drafts",
+        "company": "Company", "country": "Country", "website": "Website", "industry": "Industry",
+        "identity": "Identity status", "summary": "Summary", "run": "Run id", "depth": "Depth",
+        "status": "Status", "simulated": "Simulated", "grounding": "Grounding used", "model": "Model",
+        "avg": "Average match score", "tok_in": "Tokens in", "tok_out": "Tokens out",
+        "cost": "Cost USD", "validated": "Validated claims", "unverified": "Unverified claims",
+        "sim_claims": "Simulated claims", "generated": "Generated at",
+        "category": "Category", "statement": "Statement", "type": "Type", "confidence": "Confidence",
+        "validation": "Validation", "url": "URL", "retrieved": "Retrieved", "title": "Title",
+        "domain": "Domain", "grounded": "Grounded",
+        "service": "Service", "score": "Score", "priority": "Priority", "department": "Department",
+        "fit": "Requirement fit", "evidence": "Capability evidence", "reach": "Department reachability",
+        "commercial": "Commercial signals", "data_conf": "Data confidence", "strategic": "Strategic fit",
+        "rationale": "Rationale", "role": "Role", "name": "Name", "seniority": "Seniority",
+        "verification": "Verification", "relevance": "Relevance", "profile": "Profile URL",
+        "kind": "Kind", "value": "Value", "retention": "Retention until",
+        "section": "Section", "content": "Content", "to_role": "To role", "subject": "Subject",
+        "language": "Language", "body": "Body",
+    }.get(key, key)
+
+
+def _write_xlsx(data: dict, path: Path, locale: str = "en") -> None:
     import openpyxl
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
+    from . import report_html as rh
 
+    label = lambda key: _xlsx_label(key, locale)  # noqa: E731
     workbook = openpyxl.Workbook()
     header_fill = PatternFill("solid", fgColor="1B2560")
     header_font = Font(color="FFFFFF", bold=True)
@@ -582,31 +638,31 @@ def _write_xlsx(data: dict, path: Path) -> None:
         return worksheet
 
     overview = workbook.active
-    overview.title = "Overview"
+    overview.title = label("overview")
     meta = data["meta"]
     company = data["company"]
     validation = data.get("validation") or {}
     overview_rows = [
-        ["Company", company["canonical_name"]],
-        ["Country", company["country"]],
-        ["Website", company["website"]],
-        ["Industry", company["industry"]],
-        ["Identity status", company["identity_status"]],
-        ["Summary", company["summary"]],
-        ["Run id", meta["run_id"]],
-        ["Depth", meta["depth"]],
-        ["Status", meta["status"]],
-        ["Simulated", meta["simulated"]],
-        ["Grounding used", meta["grounding_used"]],
-        ["Model", meta["model"]],
-        ["Average match score", meta["score"]],
-        ["Tokens in", meta["tokens_in"]],
-        ["Tokens out", meta["tokens_out"]],
-        ["Cost USD", meta["cost_usd"]],
-        ["Validated claims", validation.get("validated", 0)],
-        ["Unverified claims", validation.get("unverified", 0)],
-        ["Simulated claims", validation.get("simulated", 0)],
-        ["Generated at", meta["generated_at"]],
+        [label("company"), company["canonical_name"]],
+        [label("country"), company["country"]],
+        [label("website"), company["website"]],
+        [label("industry"), rh._industry(company["industry"], locale)],
+        [label("identity"), company["identity_status"]],
+        [label("summary"), company["summary"]],
+        [label("run"), meta["run_id"]],
+        [label("depth"), meta["depth"]],
+        [label("status"), rh._status_word(meta["status"], locale)],
+        [label("simulated"), meta["simulated"]],
+        [label("grounding"), meta["grounding_used"]],
+        [label("model"), meta["model"]],
+        [label("avg"), meta["score"]],
+        [label("tok_in"), meta["tokens_in"]],
+        [label("tok_out"), meta["tokens_out"]],
+        [label("cost"), meta["cost_usd"]],
+        [label("validated"), validation.get("validated", 0)],
+        [label("unverified"), validation.get("unverified", 0)],
+        [label("sim_claims"), validation.get("simulated", 0)],
+        [label("generated"), meta["generated_at"]],
     ]
     for row in overview_rows:
         overview.append(row)
@@ -616,38 +672,59 @@ def _write_xlsx(data: dict, path: Path) -> None:
     claim_rows = []
     for group in data["claims"]:
         for item in group["items"]:
+            if not rh._fits(item["statement"], locale):
+                continue
             claim_rows.append([group["category"], item["statement"], item["type"], item["confidence"],
-                               item["validation_status"], item["source_url"], item["retrieved_at"]])
-    sheet("Claims", ["Category", "Statement", "Type", "Confidence", "Validation", "Source URL", "Retrieved"], claim_rows)
-    sheet("Sources", ["URL", "Title", "Domain", "Validation", "Grounded", "Retrieved"],
-          [[s["url"], s["title"], s["domain"], s["validation_status"], s["grounded"], s["retrieved_at"]] for s in data["sources"]])
-    sheet("Matches", ["Service", "Score", "Priority", "Department", "Requirement fit", "Capability evidence",
-                      "Department reachability", "Commercial signals", "Data confidence", "Strategic fit", "Rationale"],
-          [[m["service"], m["score"], m["priority"], m["department"],
+                               rh._verification_word(item["validation_status"], locale), item["source_url"],
+                               item["retrieved_at"]])
+    sheet(label("claims"), [label("category"), label("statement"), label("type"), label("confidence"),
+                            label("validation"), label("url"), label("retrieved")], claim_rows)
+    sheet(label("sources"), [label("url"), label("title"), label("domain"), label("validation"),
+                             label("grounded"), label("retrieved")],
+          [[s["url"], s["title"], s["domain"], rh._verification_word(s["validation_status"], locale),
+            s["grounded"], s["retrieved_at"]] for s in data["sources"]])
+    sheet(label("matches"), [label("service"), label("score"), label("priority"), label("department"),
+                             label("fit"), label("evidence"), label("reach"), label("commercial"),
+                             label("data_conf"), label("strategic"), label("rationale")],
+          [[rh._service(m["service"], locale), m["score"], rh._priority(m["priority"], locale)[1],
+            rh._department(m["department"], locale),
             m["breakdown"].get("requirement_fit"), m["breakdown"].get("capability_evidence"),
             m["breakdown"].get("department_reachability"), m["breakdown"].get("commercial_signals"),
             m["breakdown"].get("data_confidence"), m["breakdown"].get("strategic_fit"), m["rationale"]]
            for m in data["matches"]])
-    sheet("Decision Makers", ["Role", "Name", "Department", "Seniority", "Verification", "Relevance", "Profile URL"],
-          [[m["role_title"], m["full_name"], m["department"], m["seniority"], m["verification_status"],
-            m["relevance_score"], m["profile_url"]] for m in data["decision_makers"]])
+    sheet(label("people"), [label("role"), label("name"), label("department"), label("seniority"),
+                            label("verification"), label("relevance"), label("profile")],
+          [[m["role_title"], m["full_name"], rh._department(m["department"], locale), m["seniority"],
+            rh._verification_word(m["verification_status"], locale), m["relevance_score"], m["profile_url"]]
+           for m in data["decision_makers"]])
     if meta["include_contacts"]:
         contact_rows = []
         for maker in data["decision_makers"]:
             for contact in maker.get("contacts", []):
                 contact_rows.append([maker["role_title"], contact["kind"], contact["value"],
                                      contact["verification_status"], contact["retention_until"]])
-        sheet("Contacts", ["Role", "Kind", "Value", "Verification", "Retention until"], contact_rows)
+        sheet(label("contacts"), [label("role"), label("kind"), label("value"), label("verification"),
+                                  label("retention")], contact_rows)
     strategy = data["strategy"]["content"] if data["strategy"] else {}
-    strategy_rows = [[key, json.dumps(value, ensure_ascii=False)] for key, value in strategy.items()]
-    sheet("Strategy", ["Section", "Content"], strategy_rows)
+    strategy_rows = []
+    for key, value in strategy.items():
+        if str(key).endswith("_ar") or str(key).endswith("_other"):
+            continue
+        heading = rh._strategy_label(str(key), locale)
+        if isinstance(value, list):
+            text = "\n".join(rh._strategy_entry_text(entry, locale) for entry in value)
+        else:
+            text = rh._strategy_entry_text(value, locale)
+        strategy_rows.append([heading or str(key), text])
+    sheet(label("strategy"), [label("section"), label("content")], strategy_rows)
     if data["strategy"]:
-        sheet("Email Drafts", ["To role", "Subject", "Language", "Status", "Body"],
-              [[d["to_role"], d["subject"], d["language"], d["status"], d["body"]] for d in data["strategy"]["email_drafts"]])
+        sheet(label("drafts"), [label("to_role"), label("subject"), label("language"), label("status"),
+                                label("body")],
+              [[d["to_role"], d["subject"], d["language"], d["status"], d["body"]]
+               for d in data["strategy"]["email_drafts"]])
     workbook.save(path)
 
 
-# --------------------------------------------------------------------------- PDF
 def _pdf_text(text: str, locale: str) -> str:
     if locale != "ar":
         return text or ""
@@ -660,113 +737,38 @@ def _pdf_text(text: str, locale: str) -> str:
         return text or ""
 
 
+def _chromium_binary() -> str:
+    """The headless browser that prints the designed report to PDF."""
+    import os
+    import shutil
+
+    for candidate in (os.environ.get("AYAT_CHROMIUM", ""), "chromium", "chromium-browser",
+                      "google-chrome", "chrome-headless-shell", "chrome"):
+        if not candidate:
+            continue
+        found = shutil.which(candidate)
+        if found:
+            return found
+    return ""
+
+
 def _write_pdf(data: dict, path: Path, locale: str) -> None:
-    from reportlab.lib import colors
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-    from reportlab.lib.units import mm
-    from reportlab.pdfbase import pdfmetrics
-    from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    """The designed report printed to PDF by a headless browser: one design, two outputs."""
+    import subprocess
+    import tempfile
 
-    font_name = "Helvetica"
-    if FONT_PATH.exists():
-        pdfmetrics.registerFont(TTFont("Amiri", str(FONT_PATH)))
-        font_name = "Amiri"
-
-    styles = getSampleStyleSheet()
-    title_style = ParagraphStyle("AyatTitle", parent=styles["Title"], fontName=font_name, fontSize=22,
-                                 textColor=colors.HexColor("#1b2560"), spaceAfter=6)
-    heading_style = ParagraphStyle("AyatHeading", parent=styles["Heading2"], fontName=font_name, fontSize=13,
-                                   textColor=colors.HexColor("#4c1d95"), spaceBefore=14, spaceAfter=6)
-    body_style = ParagraphStyle("AyatBody", parent=styles["BodyText"], fontName=font_name, fontSize=9.5, leading=14)
-    small_style = ParagraphStyle("AyatSmall", parent=body_style, fontSize=8, textColor=colors.HexColor("#555555"))
-
-    meta = data["meta"]
-    company = data["company"]
-    story = []
-    story.append(Paragraph(_pdf_text("آيات إلكتروبي | Ayat ElectroPi", locale), title_style))
-    story.append(Paragraph("From Company Intelligence to Sales Opportunities", small_style))
-    story.append(Spacer(1, 6 * mm))
-    story.append(Paragraph(_pdf_text(company["canonical_name"], locale), heading_style))
-    story.append(Paragraph(_pdf_text(
-        f"{company['country']} · {company['industry']} · {company['website']}", locale), small_style))
-    story.append(Spacer(1, 3 * mm))
-    if meta["simulated"]:
-        story.append(Paragraph(_pdf_text(
-            "SIMULATED RUN: produced by the offline simulator without a Gemini API key. "
-            "Not verified market intelligence.", locale), small_style))
-        story.append(Spacer(1, 2 * mm))
-    story.append(Paragraph(_pdf_text(company["summary"] or "", locale), body_style))
-    story.append(Spacer(1, 3 * mm))
-
-    validation = data.get("validation") or {}
-    summary_rows = [
-        ["Average match score", str(meta["score"] or 0)],
-        ["Claims", str(sum(len(g["items"]) for g in data["claims"]))],
-        ["Validated sources", str(validation.get("validated", 0))],
-        ["Simulated claims", str(validation.get("simulated", 0))],
-        ["Research cost (USD)", str(meta["cost_usd"])],
-        ["Depth", meta["depth"]],
-        ["Model", meta["model"] or "none"],
-        ["Generated", meta["generated_at"]],
-    ]
-    table = Table(summary_rows, colWidths=[45 * mm, 110 * mm])
-    table.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (-1, -1), font_name),
-        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
-        ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#4c1d95")),
-        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#dddddd")),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-    ]))
-    story.append(table)
-
-    if data["matches"]:
-        story.append(Paragraph(_pdf_text("Opportunities", locale), heading_style))
-        rows = [["Service", "Score", "Priority", "Department"]]
-        for match in data["matches"]:
-            rows.append([match["service"][:60], str(match["score"]), match["priority"], match["department"]])
-        matches_table = Table(rows, colWidths=[70 * mm, 20 * mm, 25 * mm, 40 * mm])
-        matches_table.setStyle(TableStyle([
-            ("FONTNAME", (0, 0), (-1, -1), font_name),
-            ("FONTSIZE", (0, 0), (-1, -1), 8),
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eee9ff")),
-            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#dddddd")),
-        ]))
-        story.append(matches_table)
-
-    story.append(Paragraph(_pdf_text("Evidence by category", locale), heading_style))
-    for group in data["claims"]:
-        story.append(Paragraph(_pdf_text(f"{group['label']['ar']} · {group['label']['en']}", locale),
-                               ParagraphStyle("cat", parent=body_style, fontName=font_name, textColor=colors.HexColor("#4c1d95"))))
-        for item in group["items"][:8]:
-            story.append(Paragraph(
-                _pdf_text(f"• {item['statement']} [{item['type']}, conf {item['confidence']}]", locale), small_style))
-            if item["source_url"]:
-                story.append(Paragraph(f"<link href='{item['source_url']}' color='#1d4ed8'>{item['source_url']}</link>", small_style))
-
-    if data["decision_makers"]:
-        story.append(Paragraph(_pdf_text("Decision makers", locale), heading_style))
-        for maker in data["decision_makers"]:
-            story.append(Paragraph(_pdf_text(
-                f"{maker['role_title']} · {maker['department']} · {maker['verification_status']}", locale), small_style))
-
-    if data["strategy"]:
-        story.append(Paragraph(_pdf_text("Sales strategy", locale), heading_style))
-        content = data["strategy"]["content"]
-        story.append(Paragraph(_pdf_text(content.get("executive_overview", ""), locale), body_style))
-        for item in content.get("conversation_starters", [])[:5]:
-            story.append(Paragraph(_pdf_text(f"• {item}", locale), small_style))
-
-    story.append(Spacer(1, 4 * mm))
-    story.append(Paragraph(_pdf_text(
-        "Claims marked inference or estimate are analyst judgements, not verified facts. "
-        "Outbound communication requires human approval.", locale), small_style))
-
-    document = SimpleDocTemplate(
-        str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
-        topMargin=18 * mm, bottomMargin=18 * mm,
-        title=f"Ayat ElectroPi - {company['canonical_name']}",
-        author="Ayat ElectroPi",
-    )
-    document.build(story)
+    binary = _chromium_binary()
+    if not binary:
+        raise RuntimeError("A headless browser is needed to render the PDF export")
+    html = _html_document(data, locale)
+    with tempfile.TemporaryDirectory() as folder:
+        source = Path(folder) / "report.html"
+        source.write_text(html, encoding="utf-8")
+        result = subprocess.run(
+            [binary, "--headless", "--disable-gpu", "--no-sandbox", "--no-pdf-header-footer",
+             f"--print-to-pdf={path}", source.as_uri()],
+            capture_output=True, timeout=180,
+        )
+    if not path.exists() or path.stat().st_size == 0:
+        detail = (result.stderr or b"").decode("utf-8", "ignore")[-400:]
+        raise RuntimeError(f"PDF render failed: {detail}")

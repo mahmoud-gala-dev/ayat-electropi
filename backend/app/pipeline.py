@@ -202,12 +202,15 @@ class ResearchPipeline:
                 )
             except ProviderError as exc:
                 last_error = exc
-                if provider == "google" and search_chain.refusal_is_about_grounding(exc, client):
-                    # Grounding is not available to this project: continue the same run on Tavily.
+                if provider == "google" and search_chain.google_step_failed(exc, client):
+                    # The Google step produced nothing usable: continue the same run on Tavily.
                     google_error = exc
-                    self.run.search_fallback = search_chain.GOOGLE_NOT_ENABLED
+                    self.run.search_fallback = (
+                        search_chain.GOOGLE_NOT_ENABLED
+                        if search_chain.refusal_is_about_grounding(exc, client)
+                        else search_chain.GOOGLE_UNUSABLE)
                     self.warnings.append(
-                        f"grounding: Google Search grounding refused ({exc}); continuing with Tavily")
+                        f"grounding: the Google step failed ({exc}); continuing with Tavily")
                     self.db.commit()
                     continue
                 if provider == "tavily" and google_error is not None:

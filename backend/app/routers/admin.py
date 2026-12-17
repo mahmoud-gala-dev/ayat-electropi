@@ -242,7 +242,11 @@ def test_search_chain(request: Request, admin: User = Depends(require_admin), db
     google: dict = {"provider": "google", "ok": False, "code": "", "message": "", "fallback_worthy": False}
     try:
         probe = client.grounding_probe()
-        google.update({"ok": True, "chunks": probe.get("chunks", 0)})
+        chunks = int(probe.get("chunks", 0) or 0)
+        google.update({"ok": True, "chunks": chunks, "ungrounded": chunks == 0,
+                       "fallback_worthy": chunks == 0,
+                       "message": "" if chunks else
+                       "Google answered but returned no sources, so a run continues on Tavily"})
     except gemini_service.ProviderError as exc:
         google.update({"code": exc.code, "message": str(exc),
                        "fallback_worthy": search_chain.refusal_is_about_grounding(exc, client)})

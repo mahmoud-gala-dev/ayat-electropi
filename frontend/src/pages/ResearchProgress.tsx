@@ -66,6 +66,11 @@ export default function ResearchProgress() {
               {locale === 'ar' ? 'Google غير مُفعّل — الاستمرار عبر Tavily' : 'Google not enabled — continuing with Tavily'}
             </Badge>
           ) : null}
+          {run.search_fallback === 'google_unusable' ? (
+            <Badge tone="warn">
+              {locale === 'ar' ? 'ردّ Google بلا مصادر — الاستمرار عبر Tavily' : 'Google returned no usable sources — continuing with Tavily'}
+            </Badge>
+          ) : null}
           <Badge tone={statusTone(run.status)}>{run.status}</Badge>
           {!finished ? <Button size="sm" variant="outline" onClick={() => api.cancelRun(run.id)}>{t('progress.cancel')}</Button> : null}
           {finished ? (

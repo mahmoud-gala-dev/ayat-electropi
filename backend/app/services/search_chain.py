@@ -12,6 +12,7 @@ from __future__ import annotations
 from .gemini import ProviderAuthError, ProviderError, ProviderQuotaError, _grounding_specific
 
 GOOGLE_NOT_ENABLED = "google_not_enabled"
+GOOGLE_UNUSABLE = "google_unusable"
 CHAIN_EXHAUSTED = "search_chain_exhausted"
 
 
@@ -32,6 +33,12 @@ def refusal_is_about_grounding(exc: Exception, client) -> bool:
     """
     if not isinstance(exc, ProviderError):
         return False
+    if getattr(exc, "code", "") in {
+        "provider_bad_json", "provider_truncated", "provider_ungrounded", "provider_empty_response",
+    }:
+        # An unreadable or unsourced answer is not a statement about the project's access to
+        # grounding, even when the words "Google Search grounding" appear in our own error text.
+        return False
     if getattr(exc, "grounding_refused", False):
         return True
     if not (isinstance(exc, (ProviderQuotaError, ProviderAuthError))
@@ -45,6 +52,24 @@ def refusal_is_about_grounding(exc: Exception, client) -> bool:
         return bool(probe())
     except ProviderError:
         return False
+
+
+def google_step_failed(exc: Exception, client) -> bool:
+    """True when the Google step produced nothing usable, so the run should continue on Tavily.
+
+    A refusal of grounding is the classic case. An answer that could not be read, an answer cut off
+    before it closed, an empty response and an answer with no sources behind it are failures of the
+    same step: none of them leaves a usable grounded result, and none of them should end the run
+    while Tavily can still find the pages. A rate limit or an auth failure on the model itself is
+    not covered here, because the Tavily path asks the same model to write the answer.
+    """
+    if not isinstance(exc, ProviderError):
+        return False
+    if getattr(exc, "code", "") in {
+        "provider_bad_json", "provider_truncated", "provider_ungrounded", "provider_empty_response",
+    }:
+        return True
+    return refusal_is_about_grounding(exc, client)
 
 
 def is_not_enabled(exc: Exception) -> bool:
@@ -72,7 +97,7 @@ def exhausted_message(google_error: Exception, fallback_error: Exception) -> str
             f"research again. Google said: {google_error}"
         )
     return (
-        "Google Search grounding is not enabled on this Google project, and the fallback search "
+        "The Google Search step did not produce a usable grounded result, and the fallback search "
         f"failed at its own step: {fallback_error}. Nothing was written from the model's own memory. "
         f"Google said: {google_error}"
     )

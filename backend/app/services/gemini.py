@@ -123,26 +123,87 @@ JSON SCHEMA
 """
 
 
+def _close_truncated(fragment: str) -> str:
+    """Close a JSON object the model was cut off in the middle of.
+
+    The unfinished tail is dropped and every open brace, bracket and string is closed, so a long
+    grounded answer that hit the token limit still yields the part the model did finish.
+    """
+    stack: list[str] = []
+    in_string = False
+    escaped = False
+    for ch in fragment:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch in "{[":
+            stack.append("}" if ch == "{" else "]")
+        elif ch in "}]":
+            if stack:
+                stack.pop()
+    repaired = fragment + ('"' if in_string else "")
+    repaired = re.sub(r",\s*$", "", repaired)
+    repaired = re.sub(r',\s*"[^"\\]*"\s*:\s*$', "", repaired)
+    repaired = re.sub(r',\s*$', "", repaired)
+    return repaired + "".join(reversed(stack))
+
+
+def _json_candidates(cleaned: str):
+    """Every reading of the answer worth trying, most faithful first."""
+    trailing_comma = r",\s*([}\]])"
+    yield cleaned
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start == -1:
+        return
+    if end > start:
+        body = cleaned[start:end + 1]
+        yield body
+        yield re.sub(trailing_comma, r"\1", body)
+    # A cut-off answer keeps everything it finished: close it from the first brace to the very end.
+    tail = cleaned[start:]
+    repaired = _close_truncated(tail)
+    yield repaired
+    yield re.sub(trailing_comma, r"\1", repaired)
+    # A model that answers with a list of objects instead of the one object asked for.
+    bracket = cleaned.find("[")
+    if bracket != -1:
+        list_body = cleaned[bracket:]
+        yield list_body
+        yield _close_truncated(list_body)
+
+
 def _extract_json(text: str) -> dict:
+    """Read the JSON object out of a model answer, tolerating the shapes models actually send.
+
+    Prose around the object, a fenced code block, a trailing comma, or an answer cut off before its
+    last brace are all recoverable. Only an answer with no usable object at all is an error.
+    """
     if not text:
         raise ProviderError("Empty model response", code="provider_empty_response")
     cleaned = text.strip()
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```[a-zA-Z]*\s*", "", cleaned)
         cleaned = re.sub(r"\s*```$", "", cleaned)
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start == -1 or end == -1 or end <= start:
-        raise ProviderError(
+    for attempt in _json_candidates(cleaned):
+        try:
+            value = json.loads(attempt)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if isinstance(value, dict):
+            return value
+        if isinstance(value, list) and value and isinstance(value[0], dict):
+            return value[0]
+    raise ProviderError(
         f"Model response was not valid JSON; it began: {cleaned[:240]!r}",
         code="provider_bad_json")
-    candidate = cleaned[start:end + 1]
-    for attempt in (candidate, re.sub(r",\s*([}\]])", r"\1", candidate)):
-        try:
-            return json.loads(attempt)
-        except json.JSONDecodeError:
-            continue
-    raise ProviderError("Model response was not valid JSON", code="provider_bad_json")
 
 
 def estimate_cost(tokens_in: int, tokens_out: int, price_in_per_mtok: float, price_out_per_mtok: float) -> float:
@@ -629,6 +690,13 @@ class GeminiClient:
                         "source_url": str(role.get("source_url") or "").strip(),
                     })
             unavailable.extend(payload.get("unavailable") or [])
+
+        if search_provider != "tavily" and not chunks:
+            # The grounded call answered but cited nothing, so none of its claims can be traced to a
+            # page. That is a failure of the Google step, not a usable result.
+            raise ProviderError(
+                "Google Search grounding answered but returned no sources, so no claim could be "
+                "traced to a page", code="provider_ungrounded")
 
         claims = []
         for category, items in sections.items():

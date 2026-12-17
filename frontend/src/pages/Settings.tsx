@@ -233,10 +233,12 @@ export default function Settings() {
                 : (locale === 'ar' ? 'اختبار سلسلة البحث' : 'Test the search chain')}
             </Button>
             {searchResult ? (
-              <Badge tone={searchResult.google?.ok ? 'ok' : searchResult.google?.fallback_worthy ? 'warn' : 'bad'}>
-                {searchResult.google?.ok
+              <Badge tone={searchResult.google?.ok && !searchResult.google?.ungrounded ? 'ok' : searchResult.google?.fallback_worthy ? 'warn' : 'bad'}>
+                {searchResult.google?.ok && !searchResult.google?.ungrounded
                   ? (locale === 'ar' ? 'Google grounding يعمل' : 'Google grounding works')
-                  : (locale === 'ar' ? 'Google grounding غير متاح' : 'Google grounding unavailable')}
+                  : searchResult.google?.ok
+                    ? (locale === 'ar' ? 'Google ردّ بدون مصادر' : 'Google answered without sources')
+                    : (locale === 'ar' ? 'Google grounding غير متاح' : 'Google grounding unavailable')}
               </Badge>
             ) : null}
           </div>
@@ -247,6 +249,11 @@ export default function Settings() {
                 {searchResult.google?.ok
                   ? (locale === 'ar' ? 'نجح، عدد المصادر ' : 'answered, sources ') + String(searchResult.google?.chunks ?? 0)
                   : `${searchResult.google?.code || 'refused'} — ${searchResult.google?.message || ''}`}
+                {searchResult.google?.ungrounded
+                  ? (locale === 'ar'
+                      ? ' — لا يمكن نسبة أي معلومة إلى صفحة، فالتشغيل يكمل عبر Tavily تلقائيًا'
+                      : ' — no claim can be traced to a page, so the run continues on Tavily automatically')
+                  : ''}
               </p>
               <p>
                 {locale === 'ar' ? 'Tavily (البديل): ' : 'Tavily (fallback): '}

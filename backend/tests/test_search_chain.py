@@ -42,11 +42,31 @@ def test_a_chat_model_rate_limit_does_not_change_the_provider():
 
 
 def test_exhausted_message_names_both_steps_and_the_fix():
-    text = search_chain.exhausted_message(ProviderQuotaError("grounding refused"),
-                                          ProviderError("No Tavily API key is stored."))
+    no_key = ProviderError("No Tavily API key is stored.")
+    no_key.code = "missing_tavily_key"
+    text = search_chain.exhausted_message(ProviderQuotaError("grounding refused"), no_key)
     assert "not enabled" in text
     assert "Tavily API key" in text
     assert "grounding refused" in text
+
+    failed = search_chain.exhausted_message(ProviderError("Model response was not valid JSON"),
+                                            ProviderError("Tavily request timed out"))
+    assert "did not produce a usable grounded result" in failed
+    assert "Tavily request timed out" in failed
+    assert "own memory" in failed
+
+
+def test_an_unreadable_or_ungrounded_google_answer_falls_back_too():
+    # Anything that leaves the Google step without a usable grounded answer continues on Tavily.
+    for code in ("provider_bad_json", "provider_truncated", "provider_ungrounded",
+                 "provider_empty_response"):
+        assert search_chain.google_step_failed(ProviderError("bad", code=code), _ModelFine())
+    assert search_chain.google_step_failed(
+        ProviderError("Gemini error 400: Google Search grounding is not supported"), _ModelFine())
+    # A model that is out of quota is not a Google-step problem: Tavily would ask the same model.
+    assert not search_chain.google_step_failed(
+        ProviderQuotaError("Gemini quota or rate limit reached"), _ModelRefused())
+    assert not search_chain.google_step_failed(ValueError("unrelated"), _ModelFine())
 
 
 class _ModelFine:

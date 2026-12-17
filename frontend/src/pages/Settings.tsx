@@ -9,10 +9,14 @@ type TestResult = { ok?: boolean; message?: string; status?: string; models?: st
 /** Why an integration is not usable, in the reader's language, keeping the key name it waits on. */
 function blockedReason(reason: string, locale: string): string {
   if (locale !== 'ar') return reason
-  const key = String(reason || '').match(/[A-Z][A-Z0-9_]{3,}/)
-  if (key) return `يحتاج مفتاحاً: ${key[0]}`
-  if (/credit|billing|quota/i.test(reason)) return 'المفتاح موجود لكن الحصة أو الرصيد لا يسمح بالتشغيل'
-  if (!reason) return 'غير مُهيّأ بعد'
+  const text = String(reason || '')
+  const explicit = text.match(/[A-Z][A-Z0-9_]{3,}/)
+  if (explicit) return `يحتاج مفتاحاً: ${explicit[0]}`
+  if (/gemini/i.test(text)) return 'يحتاج مفتاحاً: GEMINI_API_KEY'
+  if (/signalhire/i.test(text)) return 'يحتاج مفتاحاً: SIGNALHIRE_API_KEY'
+  if (/tavily/i.test(text)) return 'يحتاج مفتاحاً: TAVILY_API_KEY'
+  if (/credit|billing|quota|exhaust/i.test(text)) return 'المفتاح موجود لكن الحصة أو الرصيد لا يسمح بالتشغيل'
+  if (!text) return 'غير مُهيّأ بعد'
   return 'غير مُهيّأ بعد — أضف المفتاح من الحقل أعلاه'
 }
 

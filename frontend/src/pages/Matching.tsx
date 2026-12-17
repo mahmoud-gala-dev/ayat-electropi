@@ -93,7 +93,10 @@ export default function Matching() {
             <ul className="space-y-2 text-[11px]">
               {criteria.map((item) => (
                 <li key={item.key} className="rounded-xl border border-line px-3 py-2">
-                  <p className="font-bold">{item.key.replace(/_/g, ' ')} · {Math.round(item.weight * 100)}%</p>
+                  <p className="font-bold">
+                    {locale === 'ar' ? (FACTOR_LABELS[item.key]?.ar || item.key.replace(/_/g, ' ')) : (FACTOR_LABELS[item.key]?.en || item.key.replace(/_/g, ' '))}
+                    {' · '}{Math.round(item.weight * 100)}%
+                  </p>
                   <p className="text-muted">{locale === 'ar' ? item.ar : item.en}</p>
                   <p className="text-[10px] text-muted">{item.measure}</p>
                 </li>

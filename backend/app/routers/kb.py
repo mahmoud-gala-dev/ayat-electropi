@@ -63,7 +63,11 @@ def reindex_all(request: Request, limit: int = 1000, skip: int = 0,
     failed: list[dict] = []
     for document in documents:
         try:
-            kb_service.reindex(db, document, client=client)
+            count = kb_service.reindex(db, document, client=client)
+            if count < 0:
+                db.rollback()
+                failed.append({"document": document.title, "reason": "no stored text to re-embed"})
+                continue
             db.commit()
             done += 1
         except Exception as exc:  # noqa: BLE001 - one document must not stop the rest
@@ -100,7 +104,8 @@ def reindex_status(user: User = Depends(get_current_user), db: Session = Depends
     dimensions = [len(chunk[0]) for chunk in db.query(KbChunk.embedding).limit(200).all() if isinstance(chunk[0], list)]
     stored_dimension = max(set(dimensions), key=dimensions.count) if dimensions else None
     target_dimension = 768 if has_key else 256
-    needs_reindex = bool(stored_dimension and stored_dimension != target_dimension)
+    documents = db.query(KbDocument).count()
+    needs_reindex = bool(documents) and (stored_dimension is None or stored_dimension != target_dimension)
     return {
         "needs_reindex": needs_reindex,
         "stored_dimension": stored_dimension,
@@ -110,6 +115,9 @@ def reindex_status(user: User = Depends(get_current_user), db: Session = Depends
         "has_embedding_key": has_key,
         "documents": db.query(KbDocument).count(),
         "message": (
+            "The knowledge base has no stored vectors. Re-index the documents so search and "
+            "matching have something to compare against."
+            if needs_reindex and stored_dimension is None else
             "The stored vectors were built at a different size than the current embedder produces. "
             "Re-index the documents so search and matching use the new model."
             if needs_reindex else "Stored vectors match the current embedder."

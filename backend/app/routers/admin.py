@@ -354,6 +354,65 @@ def audit_log(
     rows = query.order_by(AuditLog.ts.desc()).limit(limit).all()
     return {"logs": [serialize_audit(r) for r in rows]}
 
+@router.post("/maintenance/recover-chunk-text")
+def recover_chunk_text(request: Request, dry_run: int = 1, admin: User = Depends(require_admin),
+                       db: Session = Depends(get_db)):
+    """One-off repair: rebuild kb_versions.text from chunk rows that were deleted but are still on
+    the heap pages. Only Postgres, only useful after a re-index ran when the text files were gone."""
+    from sqlalchemy import text as sql_text
+
+    from ..models import KbVersion
+    from ..services import deadtuple
+
+    if db.bind is None or db.bind.dialect.name != "postgresql":
+        raise HTTPException(status_code=400, detail="Only Postgres keeps the deleted rows")
+    try:
+        db.execute(sql_text("CREATE EXTENSION IF NOT EXISTS pageinspect"))
+        db.commit()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=f"pageinspect unavailable: {exc}"[:200]) from exc
+    pages = db.execute(sql_text("SELECT (pg_relation_size('kb_chunks') / 8192)::int")).scalar() or 0
+    found: dict[str, dict[int, str]] = {}
+    unreadable = 0
+    for page in range(int(pages)):
+        rows = db.execute(sql_text(
+            "SELECT t_data FROM heap_page_items(get_raw_page('kb_chunks', :page)) "
+            "WHERE t_data IS NOT NULL AND t_xmax <> 0"), {"page": page}).scalars().all()
+        for raw in rows:
+            try:
+                row = deadtuple.parse_chunk_tuple(bytes(raw))
+            except Exception:  # noqa: BLE001 - a tuple we cannot decode is not a failure of the run
+                unreadable += 1
+                continue
+            if len(row["text"].strip()) < 20:
+                continue
+            found.setdefault(row["document_id"], {})[row["ordinal"]] = row["text"]
+    restored = []
+    for document_id, chunks in found.items():
+        document = db.get(KbDocument, document_id)
+        if document is None:
+            continue
+        version = (db.query(KbVersion)
+                   .filter(KbVersion.document_id == document_id,
+                           KbVersion.version == document.current_version)
+                   .order_by(KbVersion.created_at.desc()).first())
+        if version is None or (version.text or "").strip():
+            continue
+        body = "\n\n".join(chunks[ordinal] for ordinal in sorted(chunks))
+        restored.append({"document": document.title, "document_id": document_id,
+                         "chunks": len(chunks), "characters": len(body)})
+        if not dry_run:
+            version.text = body
+    if not dry_run:
+        db.commit()
+        log(db, "kb.text_recovered", user=admin, request=request, entity_type="kb_document",
+            meta={"documents": len(restored)})
+    return {"dry_run": bool(dry_run), "pages_read": int(pages), "documents_with_chunk_text": len(found),
+            "documents_restored": len(restored) if not dry_run else 0,
+            "documents_recoverable": len(restored), "unreadable_tuples": unreadable,
+            "detail": restored[:80]}
+
+
 @router.post("/cleanup/test-runs")
 def cleanup_test_runs(request: Request, payload: dict | None = None, admin: User = Depends(require_admin),
                       db: Session = Depends(get_db)):

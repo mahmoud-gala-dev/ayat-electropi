@@ -234,19 +234,21 @@ def reindex(db: Session, document: KbDocument, *, client=None, text: Optional[st
     )
     if text is None:
         text = ""
-        if version and version.text_path:
+        stored = getattr(version, "text", "") if version is not None else ""
+        if stored:
+            text = stored
+        elif version and version.text_path:
             try:
                 with open(version.text_path, "r", encoding="utf-8") as handle:
                     text = handle.read()
             except OSError:
                 text = ""
+        if text:
+            # The uploads directory does not survive a restart; keep the text in the row from now on.
+            version.text = text
     if not text:
-        db.query(KbChunk).filter(
-            KbChunk.document_id == document.id, KbChunk.version == document.current_version
-        ).delete()
-        document.chunk_count = 0
-        db.commit()
-        return 0
+        # No text anywhere: keep the existing chunks and say so instead of zeroing the document.
+        return -1
     _index_version(db, document, version, text, client)
     db.commit()
     return document.chunk_count or 0
@@ -261,6 +263,7 @@ def _index_version(db: Session, document: KbDocument, version: Optional[KbVersio
         KbChunk.document_id == document.id, KbChunk.version == document.current_version
     ).delete()
     if version is not None:
+        version.text = text
         settings.ensure_dirs()
         path = settings.data_dir / "uploads" / f"{document.id}-v{version.version}.txt"
         try:

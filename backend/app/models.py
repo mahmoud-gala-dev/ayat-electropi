@@ -164,6 +164,9 @@ class KbVersion(Base):
     filename = Column(String(300), default="")
     checksum = Column(String(64), default="")
     text_path = Column(String(500), default="")
+    # The extracted text itself. The uploads directory is on the container's ephemeral disk, so a
+    # restart used to leave every document with no text to re-index from.
+    text = Column(Text, default="")
     change_note = Column(String(500), default="")
     created_at = Column(DateTime(timezone=True), default=utcnow)
     created_by = Column(String(32), ForeignKey("users.id"))

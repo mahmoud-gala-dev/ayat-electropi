@@ -41,7 +41,21 @@ def init_db() -> None:
 
     settings.ensure_dirs()
     Base.metadata.create_all(bind=engine)
+    ensure_kb_version_text()
     ensure_pgvector()
+
+
+def ensure_kb_version_text() -> None:
+    """Add kb_versions.text to a database created before it existed (create_all never alters)."""
+    import logging
+
+    from sqlalchemy import text
+
+    try:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE kb_versions ADD COLUMN text TEXT"))
+    except Exception as exc:  # noqa: BLE001 - the column is already there on a fresh database
+        logging.getLogger("ayat.db").debug("kb_versions.text already present: %s", exc)
 
 
 def ensure_pgvector() -> None:

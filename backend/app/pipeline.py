@@ -421,7 +421,7 @@ class ResearchPipeline:
         self.run.summary = profile_company.get("summary") or ""
         self.db.commit()
         self._finish(row, "done", f"identity {result_identity['status']}; {len(claims)} claims across {len(by_category)} categories",
-                     detail_ar=f"هوية الشركة: {IDENTITY_LABELS_AR.get(result_identity['status'], result_identity['status'])}؛ "
+                     detail_ar=f"هوية الشركة: {IDENTITY_LABELS_AR.get(result_identity['status'], 'غير محددة')}؛ "
                                 f"{len(claims)} معلومة في {len(by_category)} محاور")
 
     # 6 ------------------------------------------------------------------------
@@ -541,7 +541,13 @@ class ResearchPipeline:
 
 # Arabic wording for two values that are stored as machine names.
 DEPTH_LABELS_AR = {"quick": "سريعة", "deep": "عميقة", "advanced": "متقدمة"}
-IDENTITY_LABELS_AR = {"resolved": "مؤكدة", "ambiguous": "غير مؤكدة", "unresolved": "غير محددة"}
+IDENTITY_LABELS_AR = {
+    "confirmed": "مؤكدة",
+    "resolved": "مؤكدة",
+    "probable": "مرجّحة",
+    "ambiguous": "غير مؤكدة",
+    "unresolved": "غير محددة",
+}
 
 
 def _role_relevance(role: dict) -> float:

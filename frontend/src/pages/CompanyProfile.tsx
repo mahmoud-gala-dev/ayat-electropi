@@ -5,6 +5,23 @@ import { AgentCard, Badge, Card, ErrorState, PageHero, RightRail, SectionTitle, 
 import { useI18n, label, pickText, statusLabel, depthLabel } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
+/** How sure the app is that this is the right company, in the reader's language. */
+const IDENTITY_LABELS: Record<string, { ar: string; en: string }> = {
+  confirmed: { ar: 'هوية مؤكدة', en: 'confirmed' },
+  resolved: { ar: 'هوية مؤكدة', en: 'confirmed' },
+  probable: { ar: 'هوية مرجّحة', en: 'probable' },
+  ambiguous: { ar: 'هوية غامضة', en: 'ambiguous' },
+  unresolved: { ar: 'هوية غير محددة', en: 'unresolved' },
+  unconfirmed: { ar: 'هوية غير مؤكدة', en: 'unconfirmed' },
+  not_found: { ar: 'هوية غير موجودة', en: 'not found' }
+}
+
+function identityLabel(value: string | null | undefined, locale: string): string {
+  const entry = IDENTITY_LABELS[String(value || '').toLowerCase()]
+  if (entry) return locale === 'ar' ? entry.ar : entry.en
+  return locale === 'ar' ? 'هوية غير محددة' : String(value || '').replace(/_/g, ' ')
+}
+
 export default function CompanyProfile() {
   const { companyId = '' } = useParams()
   const { t, locale } = useI18n()
@@ -33,7 +50,7 @@ export default function CompanyProfile() {
         action={
           <>
             <Badge tone={company.identity_status === 'confirmed' ? 'ok' : company.identity_status === 'ambiguous' ? 'warn' : 'neutral'}>
-              {t('profile.identity')}: {company.identity_status}
+              {t('profile.identity')}: {identityLabel(company.identity_status, locale)}
             </Badge>
             {run?.simulated ? <Badge tone="warn">{locale === 'ar' ? 'محاكاة' : 'SIMULATED'}</Badge> : null}
             {run ? <Badge tone={statusTone(run.status)}>{statusLabel(run.status, locale)}</Badge> : null}

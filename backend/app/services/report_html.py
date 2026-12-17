@@ -555,6 +555,8 @@ def _status_word(value: str, locale: str) -> str:
 
 IDENTITY_AR = {
     "confirmed": "هوية مؤكدة",
+    "probable": "هوية مرجّحة",
+    "resolved": "هوية مؤكدة",
     "ambiguous": "هوية غامضة",
     "unconfirmed": "هوية غير مؤكدة",
     "not_found": "هوية غير موجودة",

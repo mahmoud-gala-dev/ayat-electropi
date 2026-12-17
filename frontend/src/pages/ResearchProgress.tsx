@@ -55,6 +55,25 @@ function elapsedSince(iso: string | null | undefined, now: number): string {
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+/** A stage's detail line, with an internal error message kept out of the Arabic sentence.
+
+An old run can hold a Python error as its stored detail ("name 'X' is not defined"). That is a fault
+of the run, not something to print as Arabic prose, so the line says the stage failed and the exact
+message stays in the tooltip for whoever debugs it.
+*/
+function stageDetail(stage: any, locale: string): { text: string; raw: string } {
+  const raw = pickText(stage?.detail, stage?.detail_ar, locale) || ''
+  const looksInternal = /is not defined|Traceback|AttributeError|TypeError|KeyError|ValueError|NoneType/i.test(raw)
+  if (!looksInternal) return { text: raw, raw }
+  const cleaned = raw.replace(/^\s*(?:فشل|Failed|FAILED)\s*:\s*/i, '')
+  return {
+    text: locale === 'ar'
+      ? `تعذّر إكمال هذه المرحلة بسبب خطأ داخلي (${cleaned})`
+      : `This stage hit an internal error (${cleaned})`,
+    raw
+  }
+}
+
 export default function ResearchProgress() {
   const { runId = '' } = useParams()
   const { t, locale } = useI18n()
@@ -193,7 +212,7 @@ export default function ResearchProgress() {
                     {locale === 'ar'
                       ? `${run.counts?.sources ?? 0} مصدر و${run.counts?.claims ?? 0} معلومة حتى الآن`
                       : `${run.counts?.sources ?? 0} sources and ${run.counts?.claims ?? 0} claims so far`}
-                    {lastDetail ? <span className="block truncate pt-1 text-[10px] opacity-80">{pickText(lastDetail.detail, lastDetail.detail_ar, locale)}</span> : null}
+                    {lastDetail ? <span className="block truncate pt-1 text-[10px] opacity-80" title={stageDetail(lastDetail, locale).raw}>{stageDetail(lastDetail, locale).text}</span> : null}
                   </p>
                 )}
               </div>
@@ -212,7 +231,7 @@ export default function ResearchProgress() {
                     ? (stage.name === 'grounding' && SEARCH_STAGE_LABELS[run.search_provider]?.ar) || STAGE_LABELS[stage.name]?.ar
                     : (stage.name === 'grounding' && SEARCH_STAGE_LABELS[run.search_provider]?.en) || STAGE_LABELS[stage.name]?.en}
                 </p>
-                <p className="truncate text-[11px] text-muted">{pickText(stage.detail, stage.detail_ar, locale) || '—'}</p>
+                <p className="truncate text-[11px] text-muted" title={stageDetail(stage, locale).raw}>{stageDetail(stage, locale).text || '—'}</p>
               </div>
               <Badge tone={statusTone(stage.status)}>
                 {locale === 'ar' ? STATUS_LABELS[stage.status]?.ar : STATUS_LABELS[stage.status]?.en}

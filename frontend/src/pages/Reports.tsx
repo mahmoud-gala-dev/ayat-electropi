@@ -8,6 +8,7 @@ import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
 import { FileTypeIcon } from '../components/fileType'
 import { formatBytes, formatDateTime } from '../components/format'
+import { Check, FileJson, FileSpreadsheet, FileText, FileCode2 } from 'lucide-react'
 
 const FORMATS = ['html', 'pdf', 'xlsx', 'json']
 
@@ -161,30 +162,67 @@ export default function Reports() {
         <RightRail ar="إعدادات التصدير" en="Export settings">
           <Card>
             <SectionTitle ar="إعدادات التصدير" en="Export settings" />
-            <div className="space-y-2">
-              <select value={runId} onChange={(event) => setRunId(event.target.value)} className="min-h-11 w-full rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs font-semibold" aria-label={locale === 'ar' ? 'الشركة' : 'Company'}>
-                {runs.map((run) => <option key={run.id} value={run.id}>{run.company?.canonical_name || run.company?.name}</option>)}
-              </select>
-              <div className="grid grid-cols-2 gap-2">
-                {FORMATS.map((item) => (
-                  <button
-                    key={item}
-                    onClick={() => setFormat(item)}
-                    className={format === item ? 'rounded-xl border border-violet/60 bg-violet/15 px-3 py-3 text-[11px] font-bold' : 'rounded-xl border border-line bg-white/[0.02] px-3 py-3 text-[11px] font-semibold text-muted'}
-                    aria-pressed={format === item}
-                  >
-                    {item.toUpperCase()}
-                  </button>
-                ))}
+            <div className="space-y-3">
+              <div>
+                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'الشركة' : 'Company'}</p>
+                <select value={runId} onChange={(event) => setRunId(event.target.value)} className="min-h-11 w-full rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs font-semibold" aria-label={locale === 'ar' ? 'الشركة' : 'Company'}>
+                  {runs.map((run) => <option key={run.id} value={run.id}>{run.company?.canonical_name || run.company?.name}</option>)}
+                </select>
               </div>
-              <Select value={reportLocale} onChange={(event) => setReportLocale(event.target.value as 'ar' | 'en')}>
-                <option value="ar">العربية</option>
-                <option value="en">English</option>
-              </Select>
-              <label className="flex items-center gap-2 text-[11px] text-muted">
-                <input type="checkbox" checked={includeContacts} onChange={(event) => setIncludeContacts(event.target.checked)} />
-                {t('common.includeContacts')}
-              </label>
+              <div>
+                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'الصيغة' : 'Format'}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {FORMATS.map((item) => {
+                    const selected = format === item
+                    const Icon = item === 'pdf' ? FileText : item === 'xlsx' ? FileSpreadsheet : item === 'json' ? FileJson : FileCode2
+                    return (
+                      <button
+                        key={item}
+                        onClick={() => setFormat(item)}
+                        aria-pressed={selected}
+                        className={selected
+                          ? 'flex items-center justify-between gap-2 rounded-2xl border border-violet/70 bg-violet/20 px-3 py-3 text-[12px] font-bold text-ink shadow-glow'
+                          : 'flex items-center justify-between gap-2 rounded-2xl border border-line bg-white/[0.02] px-3 py-3 text-[12px] font-semibold text-muted hover:border-violet/40 hover:text-ink'}
+                      >
+                        <span className="flex items-center gap-2">
+                          <Icon size={17} className={selected ? 'text-cyan' : ''} />
+                          {item.toUpperCase()}
+                        </span>
+                        {selected ? <Check size={15} className="text-cyan" /> : null}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 items-end gap-2">
+                <div>
+                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'لغة التقرير' : 'Report language'}</p>
+                  <Select value={reportLocale} onChange={(event) => setReportLocale(event.target.value as 'ar' | 'en')}>
+                    <option value="ar">العربية</option>
+                    <option value="en">English</option>
+                  </Select>
+                </div>
+                <div>
+                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'بيانات الاتصال' : 'Contact data'}</p>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={includeContacts}
+                    onClick={() => setIncludeContacts(!includeContacts)}
+                    className={includeContacts
+                      ? 'flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-ok/50 bg-ok/15 px-3 text-[11px] font-bold text-ink'
+                      : 'flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-white/[0.02] px-3 text-[11px] font-semibold text-muted'}
+                  >
+                    <span>{includeContacts ? (locale === 'ar' ? 'مُضمَّنة' : 'Included') : (locale === 'ar' ? 'غير مُضمَّنة' : 'Left out')}</span>
+                    <span aria-hidden className={includeContacts ? 'flex h-5 w-9 items-center justify-end rounded-full bg-ok/70 p-0.5' : 'flex h-5 w-9 items-center rounded-full bg-white/15 p-0.5'}>
+                      <span className="h-4 w-4 rounded-full bg-white" />
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <p className="-mt-1 text-[10px] text-muted">
+                {locale === 'ar' ? 'إدراج بيانات الاتصال (وفق صلاحيات الاتصال)' : 'Include contact data (subject to contact permissions)'}
+              </p>
               {languages ? (
                 <div className="rounded-xl border border-line bg-white/[0.02] p-3 text-[11px]">
                   <p className="font-semibold">{locale === 'ar' ? 'النسخ الموجودة لهذا التشغيل' : 'Versions this run has'}</p>
@@ -232,7 +270,7 @@ export default function Reports() {
                   ) : null}
                 </div>
               ) : null}
-              <Button className="w-full" onClick={create} disabled={busy || !runId}>
+              <Button className="mt-1 min-h-12 w-full text-[13px] font-bold" onClick={create} disabled={busy || !runId}>
                 {busy
                   ? (locale === 'ar' ? 'جارٍ إنشاء الملف وحفظه…' : 'Building and saving the file…')
                   : t('reports.generate')}

@@ -38,7 +38,7 @@ def embedding_probe(request: Request, user: User = Depends(require_write_access)
     from ..config import settings as app_settings
     from ..services import settings_service
 
-    client = kb_service.build_client(db)
+    client = build_client(db)
     model = settings_service.get(db, "gemini_embedding_model", "") or app_settings.embedding_model_default
     out = {"model": model, "ok": False, "dimension": 0, "error": "", "calls": 1}
     try:
@@ -56,7 +56,7 @@ def reindex_all(request: Request, limit: int = 1000, skip: int = 0,
     """Re-embed every document with the configured embedder, and report what came back."""
     from ..services import settings_service
 
-    client = kb_service.build_client(db)
+    client = build_client(db)
     documents = (db.query(KbDocument).order_by(KbDocument.created_at)
                  .offset(max(skip, 0)).limit(max(1, min(limit, 1000))).all())
     done = 0

@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import type { ReactNode } from 'react'
+import { useI18n } from '../i18n'
 
 export function Card({ children, className, ...rest }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
@@ -200,6 +201,7 @@ export function PageHero({
 export function Chips({
   items, value, onChange
 }: { items: { id: string; ar: string; en: string }[]; value: string; onChange: (id: string) => void }) {
+  const { locale } = useI18n()
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {items.map((item) => {
@@ -214,7 +216,7 @@ export function Chips({
             )}
             aria-pressed={active}
           >
-            {item.ar}
+            {locale === 'ar' ? item.ar : item.en}
           </button>
         )
       })}

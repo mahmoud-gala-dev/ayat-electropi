@@ -171,7 +171,7 @@ export default function KnowledgeBase() {
                 {locale === 'ar' ? 'لا يوجد مصدر في هذا التصنيف.' : 'No source in this category.'}
               </div>
             ) : null}
-            <div className="grid gap-3 2xl:grid-cols-2">
+            <div className="grid gap-3 xl:grid-cols-2">
               {visible.map((document) => <DocumentRow key={document.id} document={document} onChange={load} />)}
             </div>
           </div>

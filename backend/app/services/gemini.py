@@ -133,7 +133,9 @@ def _extract_json(text: str) -> dict:
     start = cleaned.find("{")
     end = cleaned.rfind("}")
     if start == -1 or end == -1 or end <= start:
-        raise ProviderError("Model response was not valid JSON", code="provider_bad_json")
+        raise ProviderError(
+        f"Model response was not valid JSON; it began: {cleaned[:240]!r}",
+        code="provider_bad_json")
     candidate = cleaned[start:end + 1]
     for attempt in (candidate, re.sub(r",\s*([}\]])", r"\1", candidate)):
         try:
@@ -471,6 +473,10 @@ class GeminiClient:
         if not candidates:
             raise ProviderError("Gemini returned no candidates", code="provider_empty_response")
         candidate = candidates[0]
+        if str(candidate.get("finishReason") or "") == "MAX_TOKENS":
+            raise ProviderError(
+                "The model's answer was cut off at the token limit before the JSON closed",
+                code="provider_truncated")
         parts = (candidate.get("content") or {}).get("parts") or []
         text = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
         metadata = candidate.get("groundingMetadata") or {}
@@ -531,10 +537,25 @@ class GeminiClient:
             tokens_out += result["tokens_out"]
             try:
                 payload = _extract_json(result["text"])
-            except ProviderError:
-                if index == 0:
+            except ProviderError as parse_error:
+                if parse_error.code not in {"provider_bad_json", "provider_truncated"}:
                     raise
-                continue
+                # A grounded answer can run long or pick up a stray sentence. Ask once more with more
+                # room and the instruction repeated at the end, then let the run fail honestly.
+                retry_prompt = prompt + "\n\nReturn ONLY the JSON object. No prose before or after it."
+                result = self.generate(retry_prompt, tools=(search_provider != "tavily"),
+                                       max_tokens=int(max_tokens * 1.6))
+                tokens_in += result["tokens_in"]
+                tokens_out += result["tokens_out"]
+                if search_provider != "tavily":
+                    chunks.extend(result["grounding_chunks"])
+                    queries.extend(result["queries"])
+                try:
+                    payload = _extract_json(result["text"])
+                except ProviderError:
+                    if index == 0:
+                        raise
+                    continue
             company = payload.get("company") or {}
             for key, value in company.items():
                 if value and not profile.get(key):

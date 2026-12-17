@@ -229,6 +229,27 @@ def _import_member(db: Session, *, user: User, request: Request, data: bytes, fi
     existing = db.query(KbVersion).filter(KbVersion.checksum == checksum).first()
     if existing is not None:
         document = db.get(KbDocument, existing.document_id)
+        if document is not None and not (getattr(existing, "text", "") or "").strip():
+            # The same file is already recorded but its text was lost, so a plain "already there"
+            # would leave an empty document forever. Take this upload as the restore.
+            try:
+                restored = kb_service.extract_text(filename, "", data)
+            except Exception:  # noqa: BLE001 - fall through to the skip below
+                restored = ""
+            if len(restored.strip()) >= 20:
+                chunks = kb_service.reindex(db, document, text=restored)
+                log(db, "kb.document_restored", user=user, request=request, entity_type="kb_document",
+                    entity_id=document.id, meta={"filename": filename, "chunks": chunks})
+                return {
+                    "filename": filename,
+                    "path": source_ref or filename,
+                    "status": "imported",
+                    "reason": "restored the stored text of a document that had none",
+                    "document_id": document.id,
+                    "document_title": document.title,
+                    "chunks": chunks,
+                    "category": document.category,
+                }
         return {
             "filename": filename,
             "path": source_ref or filename,

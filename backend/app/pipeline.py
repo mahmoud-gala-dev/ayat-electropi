@@ -334,12 +334,14 @@ class ResearchPipeline:
                 run_id=self.run.id,
                 company_id=self.company.id,
                 role_title=role.get("role_title", ""),
+                role_title_ar=role.get("role_title_ar", "") or "",
                 department=role.get("department", ""),
                 seniority=role.get("seniority", ""),
                 company_page_url=role.get("source_url", ""),
                 source="public_web",
                 verification_status="simulated" if self.run.simulated else "unverified",
                 relevance_notes=role.get("why_relevant", ""),
+                relevance_notes_ar=role.get("why_relevant_ar", "") or "",
                 relevance_score=_role_relevance(role),
             ))
         self.db.commit()

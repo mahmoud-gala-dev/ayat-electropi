@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, RightRail, SectionTitle, Select, Skeleton, Textarea, Toast } from '../components/ui'
-import { useI18n } from '../i18n'
+import { useI18n, statusLabel } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { FileTypeIcon } from '../components/fileType'
 import { copyText, referenceFor } from '../components/clipboard'
@@ -517,7 +517,7 @@ function DocumentRow({ document, onChange, readOnly }: { document: any; onChange
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={document.text_state === 'missing_text' ? 'bad' : document.status === 'ready' ? 'ok' : 'warn'}>
-            {document.text_state === 'missing_text' ? (locale === 'ar' ? 'بدون نص' : 'no text') : document.status}
+            {document.text_state === 'missing_text' ? (locale === 'ar' ? 'بدون نص' : 'no text') : statusLabel(document.status, locale)}
           </Badge>
           <Button size="sm" variant="outline" onClick={() => { setOpen(!open); if (!open) api.kbChunks(document.id).then((payload) => setChunks(payload.chunks)) }}>{t('kb.chunks')}</Button>
           {readOnly ? null : (

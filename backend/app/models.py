@@ -221,6 +221,7 @@ class DecisionMaker(Base):
     company_id = Column(String(32), ForeignKey("companies.id"), nullable=False, index=True)
     full_name = Column(String(200), default="")
     role_title = Column(String(200), default="")
+    role_title_ar = Column(String(200), default="")
     department = Column(String(120), default="")
     seniority = Column(String(60), default="")
     company_page_url = Column(String(1000), default="")
@@ -229,6 +230,7 @@ class DecisionMaker(Base):
     verification_status = Column(String(30), default="unverified")  # verified|unverified|simulated
     relevance_score = Column(Float, default=0.0)
     relevance_notes = Column(Text, default="")
+    relevance_notes_ar = Column(Text, default="")
     created_at = Column(DateTime(timezone=True), default=utcnow)
 
 

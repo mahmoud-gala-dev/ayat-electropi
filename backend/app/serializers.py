@@ -139,6 +139,7 @@ def decision_maker(row, contacts: Optional[Iterable] = None) -> dict:
         "id": row.id,
         "full_name": row.full_name,
         "role_title": row.role_title,
+        "role_title_ar": getattr(row, "role_title_ar", "") or "",
         "department": row.department,
         "seniority": row.seniority,
         "company_page_url": row.company_page_url,
@@ -147,6 +148,7 @@ def decision_maker(row, contacts: Optional[Iterable] = None) -> dict:
         "verification_status": row.verification_status,
         "relevance_score": row.relevance_score,
         "relevance_notes": row.relevance_notes,
+        "relevance_notes_ar": getattr(row, "relevance_notes_ar", "") or "",
         "created_at": iso(row.created_at),
     }
     if contacts is not None:

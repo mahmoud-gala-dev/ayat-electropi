@@ -118,7 +118,8 @@ JSON SCHEMA
   },
   "decision_maker_roles": [
     {"role_title": string, "department": string, "seniority": string,
-     "why_relevant": string, "why_relevant_ar": string, "source_url": string}
+     "role_title_ar": string, "why_relevant": string, "why_relevant_ar": string,
+     "source_url": string}
   ],
   "unavailable": [{"category": string, "reason": string}]
 }
@@ -693,6 +694,7 @@ class GeminiClient:
                 if isinstance(role, dict) and role.get("role_title"):
                     roles.append({
                         "role_title": str(role.get("role_title")).strip(),
+                        "role_title_ar": str(role.get("role_title_ar") or "").strip(),
                         "department": str(role.get("department") or "").strip(),
                         "seniority": str(role.get("seniority") or "").strip(),
                         "why_relevant": str(role.get("why_relevant") or "").strip(),

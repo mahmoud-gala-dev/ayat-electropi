@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
-import { useI18n, statusLabel } from '../i18n'
+import { departmentLabel, pickText, statusLabel, useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
@@ -154,10 +154,11 @@ export default function Contacts() {
 }
 
 function MakerRow({ maker, onChange, labelDelete }: { maker: any; onChange: () => void; labelDelete: string }) {
+  const { locale } = useI18n()
   const canWrite = useCanWrite()
   const first = maker.contacts?.[0]
   const target = useContextTarget([
-    { id: 'copy-role', ar: 'نسخ الدور', en: 'Copy role', action: () => copyText(referenceFor([maker.role_title, maker.department])) },
+    { id: 'copy-role', ar: 'نسخ الدور', en: 'Copy role', action: () => copyText(referenceFor([pickText(maker.role_title, maker.role_title_ar, locale), maker.department])) },
     { id: 'copy-email', ar: 'نسخ البريد', en: 'Copy email', disabled: !maker.contacts?.some((c: any) => c.kind === 'email'), action: () => copyText(maker.contacts?.find((c: any) => c.kind === 'email')?.value || '') },
     { id: 'copy-phone', ar: 'نسخ الهاتف', en: 'Copy phone', disabled: !maker.contacts?.some((c: any) => c.kind === 'phone'), action: () => copyText(maker.contacts?.find((c: any) => c.kind === 'phone')?.value || '') },
     { id: 'open-company', ar: 'فتح الشركة', en: 'Open company', disabled: !first?.company_id, action: () => first?.company_id && (window.location.hash = `#/companies/${first.company_id}`) },
@@ -168,9 +169,9 @@ function MakerRow({ maker, onChange, labelDelete }: { maker: any; onChange: () =
     <Card {...target} data-row="contact">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold">{maker.role_title}{maker.full_name ? ` · ${maker.full_name}` : ''}</h2>
+          <h2 className="text-sm font-bold">{pickText(maker.role_title, maker.role_title_ar, locale)}{maker.full_name ? ` · ${maker.full_name}` : ''}</h2>
           <p className="text-[11px] text-muted">{maker.department} · {maker.seniority} · {maker.source}</p>
-          {maker.relevance_notes ? <p className="mt-1 text-[11px] text-muted">{maker.relevance_notes}</p> : null}
+          {maker.relevance_notes ? <p className="mt-1 text-[11px] text-muted">{pickText(maker.relevance_notes, maker.relevance_notes_ar, locale)}</p> : null}
         </div>
         <div className="text-end">
           <p className="text-lg font-extrabold text-cyan">{Math.round((maker.relevance_score || 0) * 100)}%</p>

@@ -173,6 +173,7 @@ def _looks_like_enum(text: str) -> bool:
 
 ARABIC_CHARS = re.compile(r"[\u0600-\u06FF]")
 LATIN_CHARS = re.compile(r"[A-Za-z]")
+URL_RE = re.compile(r"https?://\S+")
 
 
 def _fits(text, locale: str) -> bool:
@@ -187,8 +188,11 @@ def _fits(text, locale: str) -> bool:
     body = str(text or "").strip()
     if not body:
         return False
-    has_arabic = bool(ARABIC_CHARS.search(body))
-    has_latin = bool(LATIN_CHARS.search(body))
+    # A URL can carry Arabic in its path, which would make an English sentence look mixed. Measure the
+    # prose only.
+    prose = URL_RE.sub(" ", body)
+    has_arabic = bool(ARABIC_CHARS.search(prose))
+    has_latin = bool(LATIN_CHARS.search(prose))
     if locale == "ar":
         return has_arabic or not has_latin
     return not has_arabic or has_latin
@@ -407,6 +411,31 @@ def _service(value: str, locale: str) -> str:
     return base
 
 
+
+def _industry(value, locale: str) -> str:
+    """The industry as this language reads it.
+
+    The stored value sometimes holds both languages joined with a slash; each report takes its half.
+    """
+    text = str(value or "").strip()
+    if not text:
+        return "—"
+    if " / " in text:
+        first, second = text.split(" / ", 1)
+        if locale == "ar":
+            return first.strip() if ARABIC_CHARS.search(first) else second.strip()
+        return second.strip() if ARABIC_CHARS.search(first) else first.strip()
+    if locale == "ar" and not ARABIC_CHARS.search(text):
+        return INDUSTRY_AR.get(text.strip().lower(), text)
+    return text
+
+
+INDUSTRY_AR = {
+    "food and beverage manufacturing (dairy & juices)": "صناعة الأغذية والمشروبات (الألبان والعصائر)",
+    "food and beverage": "الأغذية والمشروبات",
+    "manufacturing": "التصنيع",
+}
+
 def _department(value: str, locale: str) -> str:
     key = str(value or "").strip().lower()
     if locale == "en" and ARABIC_CHARS.search(str(value or "")):
@@ -454,6 +483,11 @@ def _verification_word(value: str, locale: str) -> str:
         "verified": _t("verified", locale), "estimate": _t("estimate", locale),
         "inference": _t("inference", locale), "unavailable": _t("unavailable", locale),
         "unverified": "غير مؤكد" if locale == "ar" else "Unverified",
+        "validated": "موثّق" if locale == "ar" else "Validated",
+        "confirmed": "مؤكد" if locale == "ar" else "Confirmed",
+        "rejected": "مرفوض" if locale == "ar" else "Rejected",
+        "pending": "قيد التحقق" if locale == "ar" else "Pending",
+        "partially_validated": "موثّق جزئياً" if locale == "ar" else "Partially validated",
     }
     return table.get(key, key.replace("_", " ") or _t("unavailable", locale))
 
@@ -512,7 +546,7 @@ def render_report(data: dict, locale: str) -> str:
     # ---- summary strip
     parts.append("<section class='strip'>")
     parts.append(f"<div class='tile'><div class='label'>{esc(_t('company', locale))}</div><div class='value' style='font-size:17px'>{esc(company_name)}</div>"
-                 f"<div class='note'>{esc(company.get('country') or '—')} · {esc(company.get('industry') or '—')}</div></div>")
+                 f"<div class='note'>{esc(company.get('country') or '—')} · {esc(_industry(company.get('industry'), locale))}</div></div>")
     parts.append(f"<div class='tile'><div class='label'>{esc(_t('score', locale))}</div><div class='value'>{score:.1f}</div>"
                  f"<div class='note'>/100</div></div>")
     parts.append(f"<div class='tile'><div class='label'>{esc(_t('sources', locale))}</div><div class='value'>{len(sources)}</div>"

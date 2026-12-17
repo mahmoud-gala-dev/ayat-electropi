@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clsx } from 'clsx'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, PageHead, Toolbar } from '../components/ui'
@@ -66,7 +67,10 @@ export default function Opportunities() {
       <div className="grid gap-2 sm:grid-cols-3">
         <div className="rounded-2xl border border-line bg-white/[0.02] px-3 py-2.5">
           <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'الشركات المشمولة' : 'Companies covered'}</p>
-          <p className="mt-0.5 text-lg font-extrabold tabular-nums text-ink">{formatNumber(companies.length, locale)} <span className="text-[11px] font-semibold text-muted">{locale === 'ar' ? 'شركات' : 'companies'}</span></p>
+          <p className="mt-0.5 text-2xl font-extrabold leading-none tabular-nums text-ink">
+            {formatNumber(companies.length, locale)}
+            <span className="ms-1.5 text-[12px] font-semibold text-muted">{locale === 'ar' ? 'شركات' : 'companies'}</span>
+          </p>
         </div>
         <div className="rounded-2xl border border-line bg-white/[0.02] px-3 py-2.5">
           <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'أعلى درجة ملاءمة' : 'Top match score'}</p>
@@ -121,18 +125,19 @@ export default function Opportunities() {
       {rows && filtered.length === 0 ? <EmptyState title={t('common.empty')} body={locale === 'ar' ? 'شغّل بحثاً لشركة لتوليد الفرص المقيَّمة.' : 'Run research to generate scored opportunities.'} action={<Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>} /> : null}
 
       {grouped.map((group) => (
-        <section key={group.company} className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-white/[0.04] px-3 py-2.5">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet to-cyan text-[15px] font-black text-white">
+        <section key={group.company} className="overflow-hidden rounded-3xl border border-line bg-white/[0.03]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white/[0.02] px-4 py-3.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet to-cyan text-lg font-black text-white shadow-glow">
                 {group.company.slice(0, 1)}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[15px] font-extrabold text-ink">{group.company}</p>
-                <p className="text-[11px] text-muted">
-                  {locale === 'ar' ? `${formatNumber(group.rows.length, locale)} فرصة` : `${group.rows.length} opportunities`}
-                  {' · '}
-                  {locale === 'ar' ? 'أعلى درجة' : 'top score'} {formatNumber(group.top, locale, 1)}
+                <p className="truncate text-[19px] font-extrabold leading-tight text-ink">{group.company}</p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-muted">
+                  <span className="rounded-full border border-line bg-white/[0.04] px-2 py-0.5 font-bold text-ink">
+                    {locale === 'ar' ? `${formatNumber(group.rows.length, locale)} فرصة` : `${group.rows.length} opportunities`}
+                  </span>
+                  <span>{locale === 'ar' ? 'أعلى درجة' : 'top score'} <b className="tabular-nums text-violet">{formatNumber(group.top, locale, 1)}</b></span>
                 </p>
               </div>
             </div>
@@ -151,52 +156,75 @@ export default function Opportunities() {
               </button>
             </div>
           </div>
-          {group.rows.map((row: any) => (
-            <OpportunityRow key={`${row.runId}-${row.id}`} row={row} navigate={navigate} openLabel={t('common.open')} locale={locale} />
-          ))}
+          <ol className="relative space-y-3 px-4 py-4 ps-16">
+            <span aria-hidden className="absolute inset-y-6 start-[23px] w-px bg-gradient-to-b from-violet/70 via-line to-transparent" />
+            {group.rows.map((row: any) => (
+              <OpportunityRow key={`${row.runId}-${row.id}`} row={row} navigate={navigate} openLabel={t('common.open')} locale={locale} />
+            ))}
+          </ol>
         </section>
       ))}
     </div>
   )
 }
 
-/** One scored opportunity. Right click offers the same three things as the buttons. */
+/** One scored opportunity, as a step on the company's timeline. Right click keeps its three actions. */
 function OpportunityRow({ row, navigate, openLabel, locale }: { row: any; navigate: (path: string) => void; openLabel: string; locale: 'ar' | 'en' }) {
   const target = useContextTarget([
     { id: 'open', ar: 'فتح المطابقة', en: 'Open matching', action: () => navigate(`/matching?run=${row.runId}`) },
     { id: 'copy', ar: 'نسخ الدرجة', en: 'Copy score', action: () => copyText(referenceFor([row.service, row.company, row.score])) },
     { id: 'export', ar: 'تصدير تقرير', en: 'Export a report', action: () => navigate(`/reports?run=${row.runId}`) }
   ])
+  const tone = row.priority === 'high' ? 'ok' : row.priority === 'medium' ? 'warn' : 'neutral'
+  const ring = row.priority === 'high' ? 'border-ok/70' : row.priority === 'medium' ? 'border-warn/70' : 'border-line'
   return (
-    <Card {...target} data-row="opportunity" className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-[15px] font-extrabold text-ink">{serviceLabel(row.service, locale)}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted">
-          <span className="rounded-full border border-line px-2 py-0.5 font-semibold text-ink">{departmentLabel(row.department, locale)}</span>
-          {row.simulated ? <span className="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 font-semibold text-warn">{locale === 'ar' ? 'محاكاة' : 'Simulated'}</span> : null}
-        </p>
+    <li className="relative">
+      <span
+        className={clsx(
+          'absolute -start-16 top-3 grid h-12 w-12 place-items-center rounded-full border-2 bg-bg2 text-[13px] font-extrabold tabular-nums text-ink',
+          ring
+        )}
+        title={locale === 'ar' ? 'درجة الملاءمة' : 'Match score'}
+      >
+        {formatNumber(row.score, locale, 1)}
+      </span>
+      <div
+        {...target}
+        data-row="opportunity"
+        className="rounded-2xl border border-line bg-white/[0.03] p-3.5 transition hover:border-violet/40 hover:bg-white/[0.05]"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[16px] font-extrabold leading-snug text-ink">{serviceLabel(row.service, locale)}</p>
+            <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
+              <span className="rounded-full border border-line px-2 py-0.5 font-semibold text-ink">{departmentLabel(row.department, locale)}</span>
+              {row.simulated ? <span className="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 font-semibold text-warn">{locale === 'ar' ? 'محاكاة' : 'Simulated'}</span> : null}
+            </p>
+          </div>
+          <Badge tone={tone}>
+            {locale === 'ar'
+              ? ({ high: 'أولوية عالية', medium: 'أولوية متوسطة', low: 'أولوية منخفضة' } as Record<string, string>)[row.priority] || row.priority
+              : row.priority}
+          </Badge>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={() => navigate(`/reports?run=${row.runId}`)}>
+            {locale === 'ar' ? 'فتح التقرير' : 'Open report'}
+          </Button>
+          <button type="button" className="min-h-9 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-muted hover:text-ink" onClick={() => navigate(`/matching?run=${row.runId}`)}>
+            {locale === 'ar' ? 'المطابقة' : 'Matching'}
+          </button>
+          <button type="button" className="min-h-9 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-muted hover:text-ink" onClick={() => navigate(`/contacts?run=${row.runId}`)}>
+            {locale === 'ar' ? 'جهات الاتصال' : 'Contacts'}
+          </button>
+          <button type="button" className="min-h-9 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-muted hover:text-ink" onClick={() => navigate(`/strategist?run=${row.runId}`)}>
+            {locale === 'ar' ? 'الاستراتيجية' : 'Strategy'}
+          </button>
+          <button type="button" className="min-h-9 rounded-lg px-2.5 text-[11px] font-semibold text-muted hover:text-ink" onClick={() => navigate(`/matching?run=${row.runId}`)}>
+            {openLabel}
+          </button>
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="min-h-9 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-muted hover:text-ink" onClick={() => navigate(`/matching?run=${row.runId}`)}>
-          {locale === 'ar' ? 'المطابقة' : 'Matching'}
-        </button>
-        <button type="button" className="min-h-9 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-muted hover:text-ink" onClick={() => navigate(`/contacts?run=${row.runId}`)}>
-          {locale === 'ar' ? 'جهات الاتصال' : 'Contacts'}
-        </button>
-        <button type="button" className="min-h-9 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-muted hover:text-ink" onClick={() => navigate(`/strategist?run=${row.runId}`)}>
-          {locale === 'ar' ? 'الاستراتيجية' : 'Strategy'}
-        </button>
-        <button type="button" className="min-h-9 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-muted hover:text-ink" onClick={() => navigate(`/reports?run=${row.runId}`)}>
-          {locale === 'ar' ? 'التقرير' : 'Report'}
-        </button>
-        <Badge tone={row.priority === 'high' ? 'ok' : row.priority === 'medium' ? 'warn' : 'neutral'}>
-          {locale === 'ar'
-            ? ({ high: 'أولوية عالية', medium: 'أولوية متوسطة', low: 'أولوية منخفضة' } as Record<string, string>)[row.priority] || row.priority
-            : row.priority}
-        </Badge>
-        <span className="text-lg font-extrabold text-violet">{formatNumber(row.score, locale, 1)}</span>
-        <Button size="sm" variant="outline" onClick={() => navigate(`/matching?run=${row.runId}`)}>{openLabel}</Button>
-      </div>
-    </Card>
+    </li>
   )
 }

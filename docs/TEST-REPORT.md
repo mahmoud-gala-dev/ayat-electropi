@@ -1,13 +1,13 @@
 # Test report
 
-Updated 17 December 2026, 09:05 (Africa/Cairo). Every line below was run; nothing here is projected.
+Updated 17 December 2026, 11:30 (Africa/Cairo). Every line below was run; nothing here is projected.
 
 ## Backend (verified)
 
 Command: `cd backend && python -m pytest -q`
 
 ```
-83 passed
+113 passed
 ```
 
 Coverage of behaviour, not lines:
@@ -76,3 +76,54 @@ Coverage of behaviour, not lines:
   in the build image. The equivalent coverage above was run by hand against a local backend instead.
 * Electron packaging and the Windows installer: the installer builds and is published (v1.0.1), but
   the executable has not been run on Windows from this environment.
+
+## Added since the previous snapshot (all verified live)
+
+* **Search chain.** Google grounding first, Tavily as the automatic fallback. The fallback now covers
+  any failure of the Google step, not only a refusal: an unreadable answer, an answer cut off at the
+  token limit, an empty answer, or an answer that came back with no sources. A model quota or auth
+  failure is deliberately excluded, because the Tavily path asks the same model to write the answer.
+  Live evidence: the chain test reports `google.ok` with `chunks: 0` (grounding answers, cites
+  nothing), the run records `google_unusable` and continues on Tavily in the same run.
+* **Model grounding experiment.** One question that needs a live search, asked of the twelve text
+  models the key offers: `gemini-4-argon` returned 2 source URLs; every other model returned 0;
+  `gemini-flash-lite-latest` did not answer. One model of twelve can back a claim with a URL on this
+  key, and the default research model is not it.
+* **Reading the model's answer.** Prose around the object, a fenced block, a trailing comma, a list
+  instead of an object and an answer cut off before its last brace are all recovered. One repair
+  retry with more output budget comes first; only an answer with no usable object fails the stage.
+* **Thinking budget.** A thinking model spends part of its output budget before it writes anything,
+  which is what cut grounded answers off. The client asks for the smallest budget the key accepts and
+  reports which spelling it took.
+* **Embeddings.** `gemini-embedding-001` at 768 dimensions, read from Settings, with the code default
+  matching. The whole knowledge base was re-embedded: 53 documents, 316 chunks, 0 failures, every
+  chunk stamped with the model, and 200 chunks that the local hasher had made were replaced.
+  `/api/kb/search` returns `ranked_by` and `embedder`, so "pgvector answered" is checkable: live
+  answer `ranked_by: pgvector`, `embedder: gemini`.
+* **pgvector mirror.** The mirror used to write vectors onto whichever chunk ids happened to be
+  newest. It now writes each vector onto the chunk it was made for.
+* **Knowledge search survival.** A failed vector query rolls its transaction back before the portable
+  ranking runs. Before this, Postgres aborted the transaction, the next statement failed, and a run
+  stalled in `knowledge_retrieval` with nothing recorded.
+* **Bilingual content.** Every generated sentence exists in Arabic and English: claims, the strategist
+  report and its drafts (one row per language), the matching rationale, and every stage detail line.
+  The Arabic is written as Arabic, not the English line relabelled. Exports produce the language the
+  reader picked: the Arabic HTML export is RTL with the same claims and sources.
+* **Run page.** A thick progress bar with the percentage inside, stage segments, the run status in the
+  reader's language, and a live line with the current stage, its elapsed time, the source and claim
+  counts and the last thing that happened. A stopped run names the stage it stopped at and why.
+* **Stalled runs.** A run whose worker died with the process is marked blocked on boot and on read,
+  so the history list and the detail page agree.
+* **History cleanup.** `POST /api/cleanup/test-runs` with `scope: "blocked_only"` removed 20 blocked
+  and failed runs and kept all 12 completed ones, simulated demos included. Knowledge base unchanged
+  afterwards: 53 documents, 316 chunks.
+
+## Known limits, stated plainly
+
+* Google Search grounding answers but cites nothing through the default model on this key, so the
+  working search engine here is Tavily. The app says so on the run page instead of hiding it.
+* SignalHire paid enrichment is BLOCKED until an explicit approval; the stage is skipped with that
+  reason, not failed.
+* The Electron installer is built in CI and has not been run on a Windows machine here.
+* The Playwright suite in `e2e/` starts a real research run and was not executed in this pass.
+* Stage details that embed a provider error keep the provider's own English words, deliberately.

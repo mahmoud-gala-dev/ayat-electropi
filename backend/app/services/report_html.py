@@ -379,7 +379,7 @@ def _verification_word(value: str, locale: str) -> str:
     table = {
         "verified": _t("verified", locale), "estimate": _t("estimate", locale),
         "inference": _t("inference", locale), "unavailable": _t("unavailable", locale),
-        "unverified": _t("unverified", locale) if locale == "ar" else "Unverified",
+        "unverified": "غير مؤكد" if locale == "ar" else "Unverified",
     }
     return table.get(key, key.replace("_", " ") or _t("unavailable", locale))
 
@@ -453,10 +453,17 @@ def render_report(data: dict, locale: str) -> str:
         parts.append("<section class='card'>")
         parts.append(f"<h2>{esc(_t('summary', locale))}</h2>")
         parts.append(f"<p>{esc(summary)}</p>")
+        status_word = _identity_word(company.get("identity_status"), locale)
         notes = company.get("identity_notes") or ""
-        if locale == "ar" and notes and not any("\u0600" <= char <= "\u06FF" for char in notes):
-            notes = ""
-        identity = " · ".join(part for part in [_identity_word(company.get("identity_status"), locale), notes] if part)
+        if locale == "ar":
+            # The stored note is an English sentence about the identity check; an Arabic report says
+            # the state and leaves the English working note to the English version.
+            notes = "" if notes and not any("\u0600" <= char <= "\u06FF" for char in notes) else notes
+            # The stored note repeats the same machine word when there is no real note to show.
+            notes = "" if notes.strip().lower() in {
+                "ambiguous", "confirmed", "unconfirmed", "not_found", "verified", "unverified", "simulated",
+            } else notes
+        identity = " · ".join(part for part in [status_word, notes] if part)
         if identity:
             parts.append(f"<p class='small muted'>{esc(identity)}</p>")
         parts.append("</section>")

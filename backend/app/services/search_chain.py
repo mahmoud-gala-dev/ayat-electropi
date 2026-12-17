@@ -1,27 +1,15 @@
 """Which service finds a run's sources: Google Search grounding first, Tavily as the fallback.
 
-Google grounding needs a billed Google project. When the project refuses it (no billing, a quota
-refusal, a key or region refusal) the run continues on Tavily inside the same run instead of dying at
-the first stage. A Tavily failure is never turned into an answer from the model's own memory: the run
-blocks and says which step refused.
+Google grounding needs a billed Google project. When the project refuses the grounding call itself
+(no billing, the tool not enabled, a key or region refusal) the run continues on Tavily inside the
+same run. The trigger is narrow on purpose: only the grounded search call can set it, and only when
+the provider's own words name the search tool or the project's access to it. A quota refusal on the
+chat model is not read as "grounding is not enabled"; that run fails on its own terms. A Tavily
+failure is never turned into an answer from the model's own memory.
 """
 from __future__ import annotations
 
-from .gemini import ProviderAuthError, ProviderError, ProviderQuotaError
-
-# Refusals that mean "grounding is not available to this project", not "the app is broken".
-NOT_ENABLED_MARKERS = (
-    "billing",
-    "not enabled",
-    "not supported",
-    "unsupported",
-    "permission",
-    "free tier",
-    "quota",
-    "region",
-    "country",
-    "grounding",
-)
+from .gemini import ProviderError, _grounding_specific
 
 GOOGLE_NOT_ENABLED = "google_not_enabled"
 CHAIN_EXHAUSTED = "search_chain_exhausted"
@@ -36,15 +24,19 @@ def chain_for(preferred: str) -> list[str]:
 
 
 def is_not_enabled(exc: Exception) -> bool:
-    """True when the refusal is about the project's access to grounding, not about a bad request."""
-    if isinstance(exc, (ProviderAuthError, ProviderQuotaError)):
-        return True
+    """True only when the grounded search call was refused for lack of access to grounding.
+
+    The client sets `grounding_refused` when the call carried the search tool and the provider's
+    message named the tool or the project's access to it. Nothing else qualifies, so a plain rate
+    limit on the model blocks the run instead of quietly changing the search provider.
+    """
     if not isinstance(exc, ProviderError):
         return False
-    if exc.status in (400, 403, 404):
+    if getattr(exc, "grounding_refused", False):
         return True
-    text = str(exc).lower()
-    return any(marker in text for marker in NOT_ENABLED_MARKERS)
+    # A refusal that never reached the tool (the request itself was rejected) is still classified on
+    # its own words, but only when they are about the search tool or access to it.
+    return _grounding_specific(str(exc))
 
 
 def exhausted_message(google_error: Exception, tavily_error: Exception) -> str:

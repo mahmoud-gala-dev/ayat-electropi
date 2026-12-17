@@ -7,7 +7,7 @@ from app.services.gemini import ProviderError, ProviderQuotaError
 
 
 class RefusingGoogleThenTavily:
-    """Stands in for the Gemini client: grounding refused, the Tavily path answers."""
+    """Stands in for the Gemini client: the grounded call is refused, the Tavily path answers."""
 
     model = "fake-model"
     model_note = ""
@@ -19,7 +19,11 @@ class RefusingGoogleThenTavily:
                  search_provider="google", tavily_key="", tavily_max_results=8):
         self.calls.append(search_provider)
         if search_provider == "google":
-            raise ProviderQuotaError("Gemini quota or rate limit reached (model fake-model)")
+            refusal = ProviderQuotaError(
+                "Gemini quota or rate limit reached (model fake-model): "
+                "Google Search grounding requires a billing account")
+            refusal.grounding_refused = True
+            raise refusal
         return {
             "company": {"canonical_name": name, "industry": "Beverages"},
             "claims": [{"statement": f"{name} operates in Egypt.",
@@ -37,6 +41,23 @@ class RefusingGoogleThenTavily:
         }
 
 
+class RateLimitedChatModel:
+    """A plain model rate limit: the search provider must not change because of it."""
+
+    model = "fake-model"
+    model_note = ""
+
+    def __init__(self):
+        self.calls: list[str] = []
+
+    def research(self, name, country, website, depth="quick", preferences="", *,
+                 search_provider="google", tavily_key="", tavily_max_results=8):
+        self.calls.append(search_provider)
+        refusal = ProviderQuotaError("Gemini quota or rate limit reached (model fake-model)")
+        refusal.grounding_refused = False
+        raise refusal
+
+
 class RefusingBoth:
     model = "fake-model"
     model_note = ""
@@ -44,44 +65,49 @@ class RefusingBoth:
     def research(self, name, country, website, depth="quick", preferences="", *,
                  search_provider="google", tavily_key="", tavily_max_results=8):
         if search_provider == "google":
-            raise ProviderQuotaError("Gemini quota or rate limit reached")
+            refusal = ProviderQuotaError(
+                "Gemini quota or rate limit reached: Google Search grounding is not supported")
+            refusal.grounding_refused = True
+            raise refusal
         raise ProviderError(
             "No Tavily API key is stored. Add it in Settings, then run the research again.",
             code="missing_tavily_key")
 
 
-@pytest.fixture()
-def chain_client(monkeypatch):
-    fake = RefusingGoogleThenTavily()
-    monkeypatch.setattr("app.pipeline.build_client", lambda db: fake)
-    return fake
-
-
-def test_run_continues_on_tavily_when_google_grounding_is_refused(client, admin_headers, chain_client):
+def _start_run(client, admin_headers, name):
     from tests.helpers import wait_for_run
 
     created = client.post("/api/research",
-                          json={"company_name": "Fallback Beverages", "country": "Egypt",
+                          json={"company_name": name, "country": "Egypt",
                                 "website": "https://example.com", "depth": "quick"},
                           headers=admin_headers)
     assert created.status_code == 201, created.text
-    run = wait_for_run(client, admin_headers, created.json()["run"]["id"])
-    assert chain_client.calls[0] == "google"
-    assert chain_client.calls[1] == "tavily"
+    return wait_for_run(client, admin_headers, created.json()["run"]["id"])
+
+
+def test_run_continues_on_tavily_when_the_grounding_call_is_refused(client, admin_headers, monkeypatch):
+    fake = RefusingGoogleThenTavily()
+    monkeypatch.setattr("app.pipeline.build_client", lambda db: fake)
+    run = _start_run(client, admin_headers, "Fallback Beverages")
+    assert fake.calls[0] == "google"
+    assert fake.calls[1] == "tavily"
     assert run["search_provider"] == "tavily"
     assert run["search_fallback"] == "google_not_enabled"
 
 
-def test_both_refused_blocks_the_run_and_names_the_fix(client, admin_headers, monkeypatch):
-    from tests.helpers import wait_for_run
+def test_a_chat_model_rate_limit_does_not_switch_the_search_provider(client, admin_headers, monkeypatch):
+    fake = RateLimitedChatModel()
+    monkeypatch.setattr("app.pipeline.build_client", lambda db: fake)
+    run = _start_run(client, admin_headers, "Rate Limited Foods")
+    assert fake.calls == ["google"], "the fallback must not fire on a model rate limit"
+    assert run["status"] == "blocked"
+    assert run["search_fallback"] in ("", None)
+    assert "quota" in (run["error"] or "").lower()
 
+
+def test_both_refused_blocks_the_run_and_names_the_fix(client, admin_headers, monkeypatch):
     monkeypatch.setattr("app.pipeline.build_client", lambda db: RefusingBoth())
-    created = client.post("/api/research",
-                          json={"company_name": "Both Refused Ltd", "country": "Egypt",
-                                "website": "https://example.com", "depth": "quick"},
-                          headers=admin_headers)
-    assert created.status_code == 201, created.text
-    run = wait_for_run(client, admin_headers, created.json()["run"]["id"])
+    run = _start_run(client, admin_headers, "Both Refused Ltd")
     assert run["status"] == "blocked"
     assert "not enabled" in (run["error"] or "")
     assert "Tavily API key" in (run["error"] or "")

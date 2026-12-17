@@ -65,6 +65,28 @@ class ProviderQuotaError(ProviderError):
     status = 429
 
 
+# Words the provider uses when it refuses the grounding tool itself, rather than refusing the model.
+GROUNDING_REFUSAL_MARKERS = (
+    "grounding",
+    "google search",
+    "google_search",
+    "search tool",
+    "billing",
+    "permission",
+    "not enabled",
+    "not supported",
+    "unsupported",
+    "free tier",
+    "region",
+    "country",
+)
+
+
+def _grounding_specific(text: str) -> bool:
+    lowered = (text or "").lower()
+    return any(marker in lowered for marker in GROUNDING_REFUSAL_MARKERS)
+
+
 SYSTEM_INSTRUCTION = """You are a B2B company research analyst working for ElectroPi, an industrial
 technology and digital transformation company.
 
@@ -252,6 +274,19 @@ class GeminiClient:
             message = "Gemini quota or rate limit reached"
             if delay:
                 message += f"; the API asks to retry after {delay}"
+            detail = ""
+            try:
+                body = response.json()
+                error = body.get("error") or {}
+                detail = str(error.get("message") or "").strip()
+                for item in error.get("details") or []:
+                    reason = str(item.get("reason") or "").strip()
+                    if reason and reason not in detail:
+                        detail = f"{detail} [{reason}]".strip()
+            except Exception:  # noqa: BLE001 - the provider's detail is a bonus, not a requirement
+                detail = ""
+            if detail:
+                message += f": {detail[:400]}"
             raise ProviderQuotaError(message)
         if response.status_code >= 400:
             detail = ""
@@ -388,8 +423,11 @@ class GeminiClient:
                 data = self._request("POST", f"models/{self.model}:generateContent", payload)
                 break
             except ProviderQuotaError as exc:
-                raise ProviderQuotaError(f"{exc} (model {self.model})") from exc
+                raised = ProviderQuotaError(f"{exc} (model {self.model})")
+                raised.grounding_refused = bool(payload.get("tools")) and _grounding_specific(str(exc))
+                raise raised from exc
             except ProviderError as exc:
+                exc.grounding_refused = bool(payload.get("tools")) and _grounding_specific(str(exc))
                 message = str(exc).lower()
                 if not any(token in message for token in ("404", "no longer available", "not found", "not supported")):
                     raise

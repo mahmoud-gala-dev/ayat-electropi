@@ -17,6 +17,7 @@ export default function Reports() {
   const [runId, setRunId] = useState(params.get('run') || '')
   const [languages, setLanguages] = useState<any>(null)
   const [backfilling, setBackfilling] = useState(false)
+  const [saved, setSaved] = useState('')
   const [runs, setRuns] = useState<any[]>([])
   const [reports, setReports] = useState<any[] | null>(null)
   const [format, setFormat] = useState('html')
@@ -58,12 +59,21 @@ export default function Reports() {
     }
   }
 
+  // Export means download: the file lands in his downloads folder, no new tab and no second click.
   const create = async () => {
+    if (busy) return
     setBusy(true)
     setError('')
+    setSaved('')
     try {
-      await api.createExport(runId, { format, locale: reportLocale, include_contacts: includeContacts })
+      const created = await api.createExport(runId, { format, locale: reportLocale, include_contacts: includeContacts })
+      const report = created?.report ?? created
+      if (report?.id) {
+        await api.download(report.id, report.filename)
+        setSaved(report.filename)
+      }
       load()
+      api.exportLanguages(runId).then(setLanguages).catch(() => undefined)
     } catch (err: any) {
       setError(err.message)
     } finally {
@@ -172,6 +182,27 @@ export default function Reports() {
                     {locale === 'ar' ? 'إنجليزي: ' : 'English: '}
                     {languages.locales?.en ? (locale === 'ar' ? 'موجود' : 'available') : (locale === 'ar' ? 'غير موجود' : 'missing')}
                   </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {(['ar', 'en'] as const).filter((code) => languages.locales?.[code]).map((code) => {
+                      const newest = (reports || []).find((item) => item.locale === code && item.format === format)
+                      const fallback = (reports || []).find((item) => item.locale === code)
+                      const target = newest || fallback
+                      if (!target) return null
+                      return (
+                        <Button
+                          key={code}
+                          size="sm"
+                          variant="outline"
+                          className="min-h-11 flex-1"
+                          onClick={() => api.download(target.id, target.filename).catch((err: any) => setError(err.message))}
+                        >
+                          {locale === 'ar'
+                            ? `تنزيل النسخة ${code === 'ar' ? 'العربية' : 'الإنجليزية'} (${String(target.format).toUpperCase()})`
+                            : `Download ${code === 'ar' ? 'Arabic' : 'English'} (${String(target.format).toUpperCase()})`}
+                        </Button>
+                      )
+                    })}
+                  </div>
                   {!languages.locales?.ar ? (
                     <>
                       <p className="mt-1 text-muted">
@@ -188,7 +219,17 @@ export default function Reports() {
                   ) : null}
                 </div>
               ) : null}
-              <Button className="w-full" onClick={create} disabled={busy || !runId}>{busy ? t('common.loading') : t('reports.generate')}</Button>
+              <Button className="w-full" onClick={create} disabled={busy || !runId}>
+                {busy
+                  ? (locale === 'ar' ? 'جارٍ إنشاء الملف وحفظه…' : 'Building and saving the file…')
+                  : t('reports.generate')}
+              </Button>
+              {saved ? (
+                <p className="break-words rounded-xl border border-ok/40 bg-ok/10 px-3 py-2 text-[11px] text-ink">
+                  {locale === 'ar' ? 'تم حفظ الملف في جهازك: ' : 'Saved to your device: '}
+                  <span dir="ltr" className="font-semibold">{saved}</span>
+                </p>
+              ) : null}
             </div>
           </Card>
         </RightRail>

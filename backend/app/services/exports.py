@@ -259,8 +259,18 @@ def generate(
     settings.ensure_dirs()
     data = payload(db, run, include_contacts=include_contacts, locale=locale)
     company = db.get(Company, run.company_id)
-    filename = f"ayat-{_slug(company.name if company else 'company')}-{run.id[:8]}-{locale}.{fmt}"
-    path = settings.data_dir / "exports" / filename
+    # A file he saves has to be recognisable later: the company, the day the run finished, the language.
+    stamp = (run.finished_at or run.created_at or dt.datetime.utcnow()).strftime("%Y-%m-%d")
+    base = f"ayat-{_slug(company.name if company else 'company')}-{stamp}-{locale}"
+    filename = f"{base}.{fmt}"
+    folder = settings.data_dir / "exports"
+    if (folder / filename).exists():
+        filename = f"{base}-{dt.datetime.utcnow().strftime('%H%M')}.{fmt}"
+    suffix = 2
+    while (folder / filename).exists():
+        filename = f"{base}-{dt.datetime.utcnow().strftime('%H%M')}-{suffix}.{fmt}"
+        suffix += 1
+    path = folder / filename
     if fmt == "json":
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     elif fmt == "html":

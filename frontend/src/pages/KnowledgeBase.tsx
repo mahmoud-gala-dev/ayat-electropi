@@ -437,7 +437,11 @@ function DocumentRow({ document, onChange, readOnly }: { document: any; onChange
           <FileTypeIcon name={document.filename || document.title} mime={document.mime_type} />
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold" title={document.title}>{document.title}</h2>
-            <p className="text-[11px] text-muted">{document.category} · v{document.current_version} · {document.chunk_count} chunks · {document.embedding_model}</p>
+            <p className="text-[11px] text-muted">
+              {[document.category, `v${document.current_version}`, `${document.chunk_count} chunks`, document.embedding_model]
+                .filter((part) => Boolean(part))
+                .join(' · ')}
+            </p>
             {document.text_state === 'missing_text' ? (
               <p className="mt-1 text-[11px] font-bold text-bad">
                 {locale === 'ar'

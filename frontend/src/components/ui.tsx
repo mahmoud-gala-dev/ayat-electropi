@@ -198,6 +198,10 @@ const ERROR_TEXT: Record<string, { ar: string; en: string }> = {
     ar: 'هذا الحساب للقراءة فقط. سجّل الدخول بحساب المدير لتغيير الإعدادات أو المفاتيح أو الصلاحيات.',
     en: 'This account is read-only. Sign in with the admin account to change settings, keys or access.'
   },
+  server_unreachable: {
+    ar: 'تعذّر الوصول إلى خدمة البيانات. تأكد أن الخادم يعمل ثم أعد المحاولة.',
+    en: 'The data service could not be reached. Check that the server is running, then try again.'
+  },
   session_ended: {
     ar: 'انتهت الجلسة. سجّل الدخول من جديد للمتابعة.',
     en: 'Your session ended. Sign in again to continue.'

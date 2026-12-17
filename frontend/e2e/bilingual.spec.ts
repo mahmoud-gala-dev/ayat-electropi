@@ -9,7 +9,7 @@
  * It runs against the built app the same way the other e2e specs do, and reads every screen from the
  * sidebar so a new page is covered without touching this file.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import fs from 'node:fs'
 
 const TOKEN = process.env.AYAT_TOKEN || (fs.existsSync('/tmp/ayat_token.txt') ? fs.readFileSync('/tmp/ayat_token.txt', 'utf8').trim() : '')
@@ -27,17 +27,29 @@ const ROUTES = [
 const ARABIC_ALLOWED = [
   'AYAT', 'ELECTROPI', 'ElectroPi', 'HTML', 'PDF', 'XLSX', 'JSON', 'Word', 'DOCX', 'SIM',
   'Alt', 'EN', 'Esc', 'Cairo', 'Gemini', 'Tavily', 'SignalHire', 'OpenAI', 'Railway', 'Link', 'API',
-  'v1.0', 'B2B', 'AI', 'KPI', 'CSV', 'URL', 'RTL', 'MIME', 'KB', 'QA', 'OK', 'ID', 'ZIP'
+  'v1.0', 'B2B', 'AI', 'KPI', 'CSV', 'URL', 'RTL', 'MIME', 'KB', 'QA', 'OK', 'ID', 'ZIP',
+  'S.A.E.', 'S.A.E', 'ISO', 'FSSC', 'OEE', 'CMMS', 'ERP'
 ]
 
 const FILE_OR_URL = /^[\w./:@-]+\.(?:txt|pdf|xlsx|docx|json|html|md|png|jpg|csv|woff2)$|^https?:\/\//i
 const NUMERIC = /^[\d.,:%\-–—/]+$/
 
-function latinLeaks(text: string): string[] {
+/**
+ * Company names are data, not interface: the app prints the name a company actually has, so the words
+ * of the names on this screen are read from the page's own company picker and allowed. A real leak is
+ * still caught while "Juhayna Food Industries" does not fail the test.
+ */
+async function companyWords(page: Page): Promise<string[]> {
+  const texts = await page.locator('main select option, header select option').allInnerTexts().catch(() => [])
+  return texts.flatMap((text) => text.split(/[^\p{L}\p{N}]+/u)).filter((word) => word.length > 1)
+}
+
+function latinLeaks(text: string, extraAllowed: string[] = []): string[] {
   const tokens = text.match(/[A-Za-z][A-Za-z0-9_.\-/@:]{1,}/g) || []
   const leaks = new Set<string>()
   for (const token of tokens) {
     if (ARABIC_ALLOWED.includes(token)) continue
+    if (extraAllowed.includes(token)) continue
     if (FILE_OR_URL.test(token)) continue
     if (NUMERIC.test(token)) continue
     leaks.add(token)
@@ -71,7 +83,7 @@ test.describe('bilingual rule', () => {
       await page.goto('/?v=' + Date.now() + '#' + route)
       await page.waitForTimeout(2500)
       const text = await page.locator('main').innerText().catch(() => '')
-      const leaks = latinLeaks(text)
+      const leaks = latinLeaks(text, await companyWords(page))
       if (leaks.length) problems.push(`${route}: ${leaks.join(', ')}`)
     }
     expect(problems, `Latin leaks in the Arabic view:\n${problems.join('\n')}`).toEqual([])

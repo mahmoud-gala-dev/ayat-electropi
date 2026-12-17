@@ -1,7 +1,24 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, RightRail, SectionTitle, Select, Skeleton, Textarea, Toast } from '../components/ui'
-import { useI18n, statusLabel } from '../i18n'
+import { useI18n, providerLabel, statusLabel } from '../i18n'
+import { formatNumber } from '../components/format'
+
+/** Category keys the importer writes, in the reader's language, for the row line. */
+const CATEGORY_LABEL: Record<string, { ar: string; en: string }> = {
+  company_profile: { ar: 'ملف تعريفي للشركة', en: 'Company profile' },
+  service_offering: { ar: 'عرض خدمة', en: 'Service offering' },
+  case_study: { ar: 'دراسة حالة', en: 'Case study' },
+  pricing: { ar: 'التسعير', en: 'Pricing' },
+  other: { ar: 'أخرى', en: 'Other' }
+}
+
+function categoryLabel(key: string, locale: 'ar' | 'en'): string {
+  const entry = CATEGORY_LABEL[String(key || '').toLowerCase()]
+  if (entry) return locale === 'ar' ? entry.ar : entry.en
+  return String(key || '').replace(/_/g, ' ')
+}
+
 import { useContextTarget } from '../components/ContextMenu'
 import { FileTypeIcon } from '../components/fileType'
 import { copyText, referenceFor } from '../components/clipboard'
@@ -153,7 +170,7 @@ export default function KnowledgeBase() {
             const result = byName.get(row.name)
             if (!result) return updateRow(row.id, { state: 'failed', reason: 'no answer for this file' })
             updateRow(row.id, result.status === 'imported'
-              ? { state: 'done', reason: `${result.chunks ?? 0} chunks · ${result.category ?? ''}` }
+              ? { state: 'done', reason: locale === 'ar' ? `${formatNumber(result.chunks ?? 0, locale)} مقطع` : `${result.chunks ?? 0} chunks · ${result.category ?? ''}` }
               : result.status === 'skipped'
                 ? { state: 'skipped', reason: result.reason || 'skipped' }
                 : { state: 'failed', reason: result.reason || 'could not be imported' })
@@ -180,7 +197,9 @@ export default function KnowledgeBase() {
             state: summary.imported
               ? 'done'
               : (summary.failed ?? 0) > 0 ? 'failed' : (summary.skipped ?? 0) > 0 ? 'skipped' : 'done',
-            reason: `${summary.imported ?? 0} imported · ${summary.skipped ?? 0} skipped · ${summary.failed ?? 0} failed · ${summary.chunks ?? 0} chunks`
+            reason: locale === 'ar'
+              ? `تم استيراد ${formatNumber(summary.imported ?? 0, locale)} · تم تخطي ${formatNumber(summary.skipped ?? 0, locale)} · فشل ${formatNumber(summary.failed ?? 0, locale)} · ${formatNumber(summary.chunks ?? 0, locale)} مقطع`
+              : `${summary.imported ?? 0} imported · ${summary.skipped ?? 0} skipped · ${summary.failed ?? 0} failed · ${summary.chunks ?? 0} chunks`
           })
           setQueue((current) => [
             ...(payload.results || [])
@@ -502,7 +521,12 @@ function DocumentRow({ document, onChange, readOnly }: { document: any; onChange
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold" title={document.title}>{document.title}</h2>
             <p className="text-[11px] text-muted">
-              {[document.category, `v${document.current_version}`, `${document.chunk_count} chunks`, document.embedding_model]
+              {[
+                categoryLabel(document.category, locale),
+                `v${formatNumber(document.current_version, locale)}`,
+                locale === 'ar' ? `${formatNumber(document.chunk_count, locale)} مقطع` : `${document.chunk_count} chunks`,
+                locale === 'ar' ? providerLabel(String(document.embedding_model || '').split(':')[0], locale) : document.embedding_model
+              ]
                 .filter((part) => Boolean(part))
                 .join(' · ')}
             </p>

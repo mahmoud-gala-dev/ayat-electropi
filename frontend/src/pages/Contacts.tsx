@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
 import CompanyContext from '../components/CompanyContext'
-import { departmentLabel, pickText, statusLabel, useI18n } from '../i18n'
+import { departmentLabel, pickText, statusLabel, useI18n, roleLabel } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
@@ -188,7 +188,7 @@ function MakerRow({ maker, onChange, labelDelete }: { maker: any; onChange: () =
     <Card {...target} data-row="contact">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold">{pickText(maker.role_title, maker.role_title_ar, locale)}{maker.full_name ? ` · ${maker.full_name}` : ''}</h2>
+          <h2 className="text-sm font-bold">{roleLabel(pickText(maker.role_title, maker.role_title_ar, locale), locale)}{maker.full_name ? ` · ${maker.full_name}` : ''}</h2>
           <p className="text-[11px] text-muted">
             {departmentLabel(maker.department, locale)}
             {maker.seniority ? ` · ${locale === 'ar' ? (SENIORITY_TEXT[maker.seniority] || maker.seniority) : maker.seniority}` : ''}

@@ -201,8 +201,23 @@ export function label(value: { ar: string; en: string } | undefined, locale: Loc
 
 /** The generated content in the reader's language, falling back to the other one when missing. */
 export function pickText(english: any, arabic: any, locale: string): any {
-  if (locale === 'ar') return arabic || english
+  if (locale === 'ar') return stripForeignParens(arabic || english)
   return english || arabic
+}
+
+/**
+ * Arabic prose that carries the source's English title in brackets reads as a leak to an Arabic
+ * reader: «مدير المشتريات (Head of Procurement)». The Arabic part is kept and the bracketed English
+ * is dropped; a bracket that holds Arabic is left alone.
+ */
+export function stripForeignParens(value: any): any {
+  if (Array.isArray(value)) return value.map((item) => stripForeignParens(item))
+  if (value && typeof value === 'object') return value
+  if (typeof value !== 'string') return value
+  return value
+    .replace(/\s*\(([^)]*)\)/g, (match, inner) => (/[\u0600-\u06FF]/.test(inner) ? match : ''))
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim()
 }
 
 
@@ -394,4 +409,23 @@ export function industryLabel(value: string | null | undefined, locale: string):
   const mapped = key.split(/[^a-z]+/).filter(Boolean).map((word) => words[word]).filter(Boolean)
   if (mapped.length) return Array.from(new Set(mapped)).join(' و')
   return raw
+}
+
+
+/**
+ * A job title as the Arabic view shows it.
+ *
+ * The stored title often carries the source's own English title in brackets, e.g.
+ * "مدير المشتريات وسلاسل التوريد (Head of Procurement)". The Arabic reader gets the Arabic part; the
+ * English view keeps the full stored title.
+ */
+export function roleLabel(value: string | null | undefined, locale: string): string {
+  const raw = String(value || '').trim()
+  if (!raw) return '—'
+  if (locale !== 'ar') return raw
+  const stripped = raw
+    .replace(/\s*\(([^)]*)\)\s*/g, (match, inner) => (/[\u0600-\u06FF]/.test(inner) ? match : ' '))
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+  return stripped || raw
 }

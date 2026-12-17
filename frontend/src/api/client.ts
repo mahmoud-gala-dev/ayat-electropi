@@ -128,7 +128,14 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
     throw new ApiError(response.status, String(detail))
   }
   if (response.status === 204) return undefined as T
-  return (await response.json()) as T
+  const raw = await response.text()
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    // Something answered with a page instead of JSON: the app is pointed at the wrong server, or the
+    // server is still starting. Say that, rather than showing a JavaScript parse error to the reader.
+    throw new ApiError(response.status, 'server_unreachable')
+  }
 }
 
 async function download(reportId: string, filename: string): Promise<void> {

@@ -42,7 +42,7 @@ export default function CompanyContext({
                 {locale === 'ar' ? 'الدرجة' : 'score'} {formatNumber(score, locale, 1)}
               </span>
             ) : null}
-            <span className="tabular-nums text-[10px] text-muted/70" dir="ltr">{runId.slice(0, 8)}</span>
+
           </p>
         </div>
       </div>

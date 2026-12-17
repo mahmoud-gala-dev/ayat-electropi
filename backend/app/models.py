@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
 )
@@ -290,6 +291,9 @@ class Report(Base):
     locale = Column(String(5), default="en")
     filename = Column(String(300), default="")
     path = Column(String(600), default="")
+    # The file itself. The exports folder is on the container's ephemeral disk, so a redeploy used
+    # to leave every earlier report with a download that answered "no longer available".
+    data = Column(LargeBinary)
     size_bytes = Column(Integer, default=0)
     created_by = Column(String(32), ForeignKey("users.id"))
     created_at = Column(DateTime(timezone=True), default=utcnow)

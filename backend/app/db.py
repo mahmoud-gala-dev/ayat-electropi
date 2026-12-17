@@ -42,6 +42,7 @@ def init_db() -> None:
     settings.ensure_dirs()
     Base.metadata.create_all(bind=engine)
     ensure_kb_version_text()
+    ensure_report_data()
     clear_embedder_on_empty_documents()
     ensure_pgvector()
 
@@ -57,6 +58,20 @@ def ensure_kb_version_text() -> None:
             connection.execute(text("ALTER TABLE kb_versions ADD COLUMN text TEXT"))
     except Exception as exc:  # noqa: BLE001 - the column is already there on a fresh database
         logging.getLogger("ayat.db").debug("kb_versions.text already present: %s", exc)
+
+
+def ensure_report_data() -> None:
+    """Add reports.data to a database created before exports were kept in the row."""
+    import logging
+
+    from sqlalchemy import text
+
+    column_type = "BYTEA" if engine.dialect.name == "postgresql" else "BLOB"
+    try:
+        with engine.begin() as connection:
+            connection.execute(text(f"ALTER TABLE reports ADD COLUMN data {column_type}"))
+    except Exception as exc:  # noqa: BLE001 - already present on a fresh database
+        logging.getLogger("ayat.db").debug("reports.data already present: %s", exc)
 
 
 def clear_embedder_on_empty_documents() -> None:

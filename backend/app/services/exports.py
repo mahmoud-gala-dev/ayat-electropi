@@ -175,6 +175,39 @@ def payload(db: Session, run: ResearchRun, *, include_contacts: bool = False, lo
     }
 
 
+def _read_bytes(path: Path) -> Optional[bytes]:
+    try:
+        return path.read_bytes()
+    except OSError:
+        return None
+
+
+def render_bytes(db: Session, run: ResearchRun, *, fmt: str, locale: str = "en",
+                 include_contacts: bool = False) -> bytes:
+    """The same file generate() writes, returned as bytes.
+
+    Used when a stored report's file is gone: the export is a pure function of the run, so it can be
+    produced again instead of answering the download with an error.
+    """
+    if fmt not in FORMATS:
+        raise ValueError(f"Unsupported export format: {fmt}")
+    locale = locale if locale in LOCALES else "en"
+    data = payload(db, run, include_contacts=include_contacts, locale=locale)
+    if fmt == "json":
+        return json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+    if fmt == "html":
+        return _html_document(data, locale).encode("utf-8")
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / f"export.{fmt}"
+        if fmt == "xlsx":
+            _write_xlsx(data, path)
+        else:
+            _write_pdf(data, path, locale)
+        return path.read_bytes()
+
+
 def generate(
     db: Session,
     *,
@@ -207,6 +240,7 @@ def generate(
         locale=locale,
         filename=filename,
         path=str(path),
+        data=_read_bytes(path),
         size_bytes=path.stat().st_size,
         created_by=user_id or run.created_by,
     )

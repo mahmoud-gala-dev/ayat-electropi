@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
 from ..audit import log
@@ -52,16 +52,26 @@ def download_report(report_id: str, user: User = Depends(get_current_user), db: 
     report = db.get(Report, report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
-    path = Path(report.path or "")
-    if not path.exists():
-        raise HTTPException(status_code=410, detail="Report file is no longer available")
     media = {
         "html": "text/html; charset=utf-8",
         "pdf": "application/pdf",
         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "json": "application/json",
     }.get(report.format, "application/octet-stream")
-    return FileResponse(path, media_type=media, filename=report.filename)
+    headers = {"Content-Disposition": f'attachment; filename="{report.filename}"'}
+    if report.data:
+        return Response(content=report.data, media_type=media, headers=headers)
+    path = Path(report.path or "")
+    if path.exists():
+        return FileResponse(path, media_type=media, filename=report.filename)
+    # The container no longer has the file: build it again from the run it came from.
+    run = db.get(ResearchRun, report.run_id)
+    if run is None:
+        raise HTTPException(status_code=410, detail="Report file is no longer available")
+    blob = export_service.render_bytes(db, run, fmt=report.format, locale=report.locale)
+    report.data = blob
+    db.commit()
+    return Response(content=blob, media_type=media, headers=headers)
 
 
 @router.delete("/reports/{report_id}")

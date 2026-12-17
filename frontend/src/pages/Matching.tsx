@@ -74,45 +74,7 @@ export default function Matching() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-4">
       {visible.map((match) => (
-        <Card key={match.id}>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold">{match.service}</h2>
-              <p className="text-[11px] text-muted">{match.department} · {locale === 'ar' ? 'الأولوية' : 'priority'}: {match.priority}</p>
-            </div>
-            <div className="text-end">
-              <p className="text-2xl font-extrabold text-violet">{match.score}</p>
-              <Badge tone={match.priority === 'high' ? 'ok' : match.priority === 'medium' ? 'warn' : 'neutral'}>{match.priority}</Badge>
-            </div>
-          </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {Object.entries(match.breakdown).map(([key, value]) => (
-              <div key={key}>
-                <div className="flex items-center justify-between text-[10px] text-muted">
-                  <span>{key.replace(/_/g, ' ')} · {Math.round((weights[key] || 0) * 100)}%</span>
-                  <span>{Number(value).toFixed(2)}</span>
-                </div>
-                <ProgressBar value={Number(value) * 100} />
-              </div>
-            ))}
-          </div>
-          <details className="mt-3 rounded-xl border border-line p-3">
-            <summary className="cursor-pointer text-[11px] font-bold">{t('profile.evidence')} · evidence</summary>
-            <ul className="mt-2 space-y-1 text-[11px]">
-              {match.evidence.map((item: any) => (
-                <li key={item.claim_id} className="bidi-text text-muted">
-                  {item.statement}
-                  {item.source_url ? <a className="ms-1 text-cyan hover:underline" href={item.source_url} target="_blank" rel="noreferrer">source</a> : null}
-                  <Badge tone="neutral" className="ms-1">{item.type}</Badge>
-                </li>
-              ))}
-            </ul>
-            <ul className="mt-2 space-y-1 text-[11px] text-muted">
-              {match.kb_refs.map((ref: any) => <li key={ref.chunk_id}>{t('strategy.kbRefs')}: {ref.document_title} · chunk {ref.ordinal} · {ref.score}</li>)}
-            </ul>
-            {match.risks?.length ? <p className="mt-2 text-[11px] text-warn">{t('strategy.risks')}: {match.risks.join(' ')}</p> : null}
-          </details>
-        </Card>
+        <MatchCard key={match.id} match={match} weights={weights} locale={locale} t={t} />
       ))}
       </div>
 
@@ -148,5 +110,78 @@ export default function Matching() {
       </RightRail>
       </div>
     </div>
+  )
+}
+
+/** One scored service: the score and its priority lead, the weighted breakdown explains it. */
+function MatchCard({ match, weights, locale, t }: { match: any; weights: Record<string, number>; locale: 'ar' | 'en'; t: (key: string) => string }) {
+  const [open, setOpen] = useState(false)
+  const factors = Object.entries(match.breakdown || {})
+  const score = Number(match.score) || 0
+  const tone = match.priority === 'high' ? 'text-ok' : match.priority === 'medium' ? 'text-warn' : 'text-muted'
+  return (
+    <Card className="lift">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-sm font-bold" title={match.service}>{match.service}</h2>
+          <p className="text-[11px] text-muted">{match.department} · {locale === 'ar' ? 'الأولوية' : 'priority'}: {match.priority}</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="text-end">
+            <p className={`text-2xl font-extrabold tabular-nums ${tone}`}>{Math.round(score)}</p>
+            <p className="text-[9px] uppercase tracking-wide text-muted">/ 100</p>
+          </div>
+          <Badge tone={match.priority === 'high' ? 'ok' : match.priority === 'medium' ? 'warn' : 'neutral'}>{match.priority}</Badge>
+        </div>
+      </div>
+      <div className="mt-3 space-y-1.5">
+        {factors.slice(0, 4).map(([key, value]) => (
+          <div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center justify-between text-[10px] text-muted">
+                <span className="truncate">{key.replace(/_/g, ' ')}</span>
+                <span className="tabular-nums">{Math.round((weights[key] || 0) * 100)}% · {Number(value).toFixed(2)}</span>
+              </div>
+              <ProgressBar value={Number(value) * 100} />
+            </div>
+          </div>
+        ))}
+        {factors.length > 4 ? (
+          <button className="text-[10px] font-semibold text-cyan hover:underline" onClick={() => setOpen((value) => !value)}>
+            {open
+              ? (locale === 'ar' ? 'أقل' : 'Fewer factors')
+              : (locale === 'ar' ? `و${factors.length - 4} عوامل أخرى` : `${factors.length - 4} more factors`)}
+          </button>
+        ) : null}
+        {open ? factors.slice(4).map(([key, value]) => (
+          <div key={key}>
+            <div className="flex items-center justify-between text-[10px] text-muted">
+              <span>{key.replace(/_/g, ' ')} · {Math.round((weights[key] || 0) * 100)}%</span>
+              <span className="tabular-nums">{Number(value).toFixed(2)}</span>
+            </div>
+            <ProgressBar value={Number(value) * 100} />
+          </div>
+        )) : null}
+      </div>
+      <details className="mt-3 rounded-xl border border-line p-3">
+        <summary className="cursor-pointer text-[11px] font-bold">
+          {t('profile.evidence')} · {match.evidence?.length || 0} {locale === 'ar' ? 'دليل' : 'evidence'}
+          {match.kb_refs?.length ? ` · ${match.kb_refs.length} ${locale === 'ar' ? 'مرجع داخلي' : 'KB refs'}` : ''}
+        </summary>
+        <ul className="mt-2 space-y-1 text-[11px]">
+          {(match.evidence || []).map((item: any) => (
+            <li key={item.claim_id} className="bidi-text text-muted">
+              {item.statement}
+              {item.source_url ? <a className="ms-1 text-cyan hover:underline" href={item.source_url} target="_blank" rel="noreferrer">source</a> : null}
+              <Badge tone="neutral" className="ms-1">{item.type}</Badge>
+            </li>
+          ))}
+        </ul>
+        <ul className="mt-2 space-y-1 text-[11px] text-muted">
+          {(match.kb_refs || []).map((ref: any) => <li key={ref.chunk_id}>{t('strategy.kbRefs')}: {ref.document_title} · chunk {ref.ordinal} · {ref.score}</li>)}
+        </ul>
+        {match.risks?.length ? <p className="mt-2 text-[11px] text-warn">{t('strategy.risks')}: {match.risks.join(' ')}</p> : null}
+      </details>
+    </Card>
   )
 }

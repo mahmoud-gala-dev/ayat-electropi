@@ -170,26 +170,26 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen">
       <aside
         className={clsx(
-          'fixed inset-y-0 z-40 w-[272px] shrink-0 border-e border-line bg-bg2/95 p-3 backdrop-blur transition-transform lg:static lg:translate-x-0',
+          'fixed inset-y-0 z-40 w-[304px] shrink-0 border-e border-line bg-bg2/95 p-3.5 backdrop-blur transition-transform lg:static lg:translate-x-0 xl:w-[332px] xl:p-4',
           'start-0',
           drawer ? 'translate-x-0' : locale === 'ar' ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
         {...sidebarTarget}
         aria-label={t('nav.dashboard')}
       >
-        <div className="mb-4 flex items-center justify-between px-1">
+        <div className="mb-4 flex items-center justify-between px-1.5">
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-violet to-cyan text-lg font-black text-white shadow-glow">A</span>
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-violet to-cyan text-xl font-black text-white shadow-glow">A</span>
             <span className="min-w-0">
-              <span className="block text-[13px] font-extrabold leading-4 tracking-wide">AYAT</span>
-              <span className="block text-[10px] tracking-[0.2em] text-muted">ELECTROPI</span>
+              <span className="block text-sm font-extrabold leading-4 tracking-wide">AYAT</span>
+              <span className="block text-[11px] tracking-[0.2em] text-muted">ELECTROPI</span>
               <span className="mt-1 inline-block rounded-full border border-line px-1.5 py-px text-[8px] font-bold text-muted">v1.0</span>
             </span>
           </Link>
           <button className="lg:hidden" onClick={() => setDrawer(false)} aria-label="close menu"><X size={18} /></button>
         </div>
 
-        <nav className="scroll-thin max-h-[calc(100vh-190px)] space-y-1 overflow-y-auto">
+        <nav className="scroll-thin max-h-[calc(100vh-232px)] space-y-1.5 overflow-y-auto pe-1">
           {NAV.map((item) => {
             const Icon = item.icon
             return (
@@ -199,28 +199,28 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   clsx(
-                    'flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition',
+                    'flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-[13px] font-semibold transition xl:px-4 xl:py-3 xl:text-sm',
                     isActive ? 'btn-primary text-white shadow-glow' : 'text-muted hover:bg-white/5 hover:text-ink'
                   )
                 }
               >
-                <Icon size={16} />
+                <Icon size={19} className="shrink-0" />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate">{t(item.key)}</span>
-                  <span className="truncate text-[9px] font-medium uppercase tracking-[0.1em] opacity-70">{otherLabel(item.key, locale)}</span>
+                  <span className="truncate text-[10px] font-medium uppercase tracking-[0.1em] opacity-70">{otherLabel(item.key, locale)}</span>
                 </span>
               </NavLink>
             )
           })}
         </nav>
 
-        <div className="absolute bottom-3 start-3 end-3 rounded-xl border border-line bg-white/[0.03] p-3">
+        <div className="absolute bottom-3 start-3.5 end-3.5 rounded-2xl border border-line bg-white/[0.03] p-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet to-cyan text-[11px] font-black text-white">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet to-cyan text-[12px] font-black text-white">
               {(user?.full_name || user?.email || 'A').slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[11px] font-bold text-ink">{locale === 'ar' ? 'مسؤول تطوير الأعمال' : 'Business Development Lead'}</p>
+              <p className="truncate text-[12px] font-bold text-ink">{locale === 'ar' ? 'مسؤول تطوير الأعمال' : 'Business Development Lead'}</p>
               <p className="truncate text-[9px] uppercase tracking-[0.1em] text-muted">{locale === 'ar' ? 'مساحة عمل ذكاء المبيعات' : 'B2B Sales Intelligence Workspace'}</p>
             </div>
           </div>

@@ -110,3 +110,17 @@ jobs:
           name: ayat-api-log
           path: /tmp/api-tail.log
           retention-days: 7
+
+  api-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install backend
+        working-directory: backend
+        run: pip install -r requirements.txt
+      - name: API reference matches the code
+        working-directory: backend
+        run: python scripts/generate_api_reference.py --check

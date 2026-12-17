@@ -15,6 +15,7 @@ from ..ratelimit import rate_limit
 from ..schemas import LoginRequest, PasswordChange, ProfileUpdate, UserCreate, UserUpdate
 from ..services import settings_service
 from ..security import (
+    is_demo_account,
     create_access_token,
     get_current_user,
     hash_password,
@@ -47,6 +48,8 @@ def me(user: User = Depends(get_current_user)):
 @router.patch("/me")
 def update_me(payload: ProfileUpdate, request: Request, user: User = Depends(get_current_user),
               db: Session = Depends(get_db)):
+    if is_demo_account(db, user):
+        raise HTTPException(status_code=403, detail="The demo account is read-only. Sign in with an admin account to make changes.")
     for field, value in payload.model_dump(exclude_none=True).items():
         setattr(user, field, value)
     db.commit()
@@ -57,6 +60,9 @@ def update_me(payload: ProfileUpdate, request: Request, user: User = Depends(get
 @router.post("/change-password")
 def change_password(payload: PasswordChange, request: Request, user: User = Depends(get_current_user),
                     db: Session = Depends(get_db)):
+    if is_demo_account(db, user):
+        # Its password is published on the login screen; letting it be changed would lock everyone out.
+        raise HTTPException(status_code=403, detail="The demo account is read-only. Sign in with an admin account to make changes.")
     if not verify_password(user.password_hash, payload.current_password):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
     user.password_hash = hash_password(payload.new_password)
@@ -134,15 +140,15 @@ def provision_demo_account(request: Request, admin: User = Depends(require_admin
     password = _demo_password()
     user = db.query(User).filter(User.email == email).first()
     if user is None:
-        user = User(email=email, full_name="Demo Viewer", role="analyst", is_active=True,
+        user = User(email=email, full_name="Demo Viewer", role="viewer", is_active=True,
                     password_hash=hash_password(password))
         db.add(user)
     else:
-        user.role = "analyst"
+        user.role = "viewer"
         user.is_active = True
         user.password_hash = hash_password(password)
     settings_service.set_value(db, "demo_login_password", password)
     db.commit()
     log(db, "auth.demo_account_provisioned", user=admin, request=request, entity_type="user",
-        entity_id=user.id, meta={"email": email, "role": "analyst"})
-    return {"ok": True, "email": email, "role": "analyst", "rotated": True}
+        entity_id=user.id, meta={"email": email, "role": "viewer"})
+    return {"ok": True, "email": email, "role": "viewer", "rotated": True}

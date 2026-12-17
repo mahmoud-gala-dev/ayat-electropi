@@ -26,7 +26,7 @@ from ..models import (
     User,
 )
 from ..schemas import KeyUpdate, SettingsUpdate
-from ..security import get_current_user, require_admin, require_writer
+from ..security import get_current_user, require_admin, require_writer, require_write_access
 from ..serializers import audit as serialize_audit
 from ..serializers import usage as serialize_usage
 from ..services import gemini as gemini_service
@@ -226,7 +226,7 @@ def integrations_status(user: User = Depends(get_current_user), db: Session = De
 
 
 @router.post("/integrations/{provider}/test")
-def test_integration(provider: str, request: Request, user: User = Depends(require_writer),
+def test_integration(provider: str, request: Request, user: User = Depends(require_write_access),
                      db: Session = Depends(get_db)):
     if provider == "gemini":
         client = gemini_service.build_client(db)

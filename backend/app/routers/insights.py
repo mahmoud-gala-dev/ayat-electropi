@@ -23,7 +23,7 @@ from ..models import (
     User,
 )
 from ..schemas import EnrichmentCreate
-from ..security import get_current_user, require_writer
+from ..security import get_current_user, require_writer, require_write_access
 from ..serializers import (
     contact as serialize_contact,
     decision_maker as serialize_decision_maker,
@@ -61,7 +61,7 @@ def list_matches(run_id: str, user: User = Depends(get_current_user), db: Sessio
 
 
 @router.post("/runs/{run_id}/matching/rerun")
-def rerun_matching(run_id: str, request: Request, user: User = Depends(require_writer),
+def rerun_matching(run_id: str, request: Request, user: User = Depends(require_write_access),
                    db: Session = Depends(get_db)):
     run = _run_or_404(db, run_id)
     company = db.get(Company, run.company_id)
@@ -110,7 +110,7 @@ def list_contacts(run_id: str, user: User = Depends(get_current_user), db: Sessi
 
 @router.post("/runs/{run_id}/enrichment", status_code=201)
 def request_enrichment(run_id: str, payload: EnrichmentCreate, request: Request,
-                       user: User = Depends(require_writer), db: Session = Depends(get_db)):
+                       user: User = Depends(require_write_access), db: Session = Depends(get_db)):
     run = _run_or_404(db, run_id)
     maker_ids = payload.decision_maker_ids
     if not maker_ids:
@@ -152,7 +152,7 @@ def list_enrichment(run_id: str = "", user: User = Depends(get_current_user), db
 
 
 @router.post("/enrichment/{enrichment_id}/approve")
-def approve_enrichment(enrichment_id: str, request: Request, user: User = Depends(require_writer),
+def approve_enrichment(enrichment_id: str, request: Request, user: User = Depends(require_write_access),
                        db: Session = Depends(get_db)):
     enrichment = db.get(EnrichmentRequest, enrichment_id)
     if enrichment is None:
@@ -250,7 +250,7 @@ def _store_contact(db: Session, run_id: str, maker: DecisionMaker, kind: str, va
 
 
 @router.post("/enrichment/{enrichment_id}/reject")
-def reject_enrichment(enrichment_id: str, request: Request, user: User = Depends(require_writer),
+def reject_enrichment(enrichment_id: str, request: Request, user: User = Depends(require_write_access),
                       db: Session = Depends(get_db)):
     enrichment = db.get(EnrichmentRequest, enrichment_id)
     if enrichment is None:
@@ -264,7 +264,7 @@ def reject_enrichment(enrichment_id: str, request: Request, user: User = Depends
 
 
 @router.delete("/contacts/{contact_id}")
-def delete_contact(contact_id: str, request: Request, user: User = Depends(require_writer),
+def delete_contact(contact_id: str, request: Request, user: User = Depends(require_write_access),
                    db: Session = Depends(get_db)):
     contact = db.get(Contact, contact_id)
     if contact is None:
@@ -277,7 +277,7 @@ def delete_contact(contact_id: str, request: Request, user: User = Depends(requi
 
 
 @router.post("/contacts/{contact_id}/opt-out")
-def opt_out_contact(contact_id: str, request: Request, user: User = Depends(require_writer),
+def opt_out_contact(contact_id: str, request: Request, user: User = Depends(require_write_access),
                     db: Session = Depends(get_db)):
     contact = db.get(Contact, contact_id)
     if contact is None:
@@ -301,7 +301,7 @@ def get_strategy(run_id: str, user: User = Depends(get_current_user), db: Sessio
 
 
 @router.post("/runs/{run_id}/strategy/generate")
-def generate_strategy(run_id: str, request: Request, user: User = Depends(require_writer),
+def generate_strategy(run_id: str, request: Request, user: User = Depends(require_write_access),
                       db: Session = Depends(get_db)):
     run = _run_or_404(db, run_id)
     company = db.get(Company, run.company_id)
@@ -323,7 +323,7 @@ def generate_strategy(run_id: str, request: Request, user: User = Depends(requir
 
 
 @router.post("/email-drafts/{draft_id}/approve")
-def approve_email_draft(draft_id: str, request: Request, user: User = Depends(require_writer),
+def approve_email_draft(draft_id: str, request: Request, user: User = Depends(require_write_access),
                         db: Session = Depends(get_db)):
     draft = db.get(EmailDraft, draft_id)
     if draft is None:
@@ -338,7 +338,7 @@ def approve_email_draft(draft_id: str, request: Request, user: User = Depends(re
 
 
 @router.post("/email-drafts/{draft_id}/reject")
-def reject_email_draft(draft_id: str, request: Request, user: User = Depends(require_writer),
+def reject_email_draft(draft_id: str, request: Request, user: User = Depends(require_write_access),
                        db: Session = Depends(get_db)):
     draft = db.get(EmailDraft, draft_id)
     if draft is None:

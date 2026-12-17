@@ -13,7 +13,7 @@ from ..db import SessionLocal, get_db
 from ..models import Claim, Company, ResearchRun, ResearchStage, Source, User
 from ..pipeline import ResearchPipeline
 from ..schemas import ResearchCreate, RetryRequest
-from ..security import get_current_user, require_writer
+from ..security import get_current_user, require_writer, require_write_access
 from ..serializers import claim as serialize_claim
 from ..serializers import run as serialize_run
 from ..serializers import source as serialize_source
@@ -31,7 +31,7 @@ def _create_stage_rows(db: Session, run: ResearchRun) -> None:
 
 
 @router.post("", status_code=201)
-def create_research(payload: ResearchCreate, request: Request, user: User = Depends(require_writer),
+def create_research(payload: ResearchCreate, request: Request, user: User = Depends(require_write_access),
                     db: Session = Depends(get_db)):
     website = payload.website.strip()
     domain = domain_of(website) if website else ""
@@ -97,7 +97,7 @@ def get_run(run_id: str, user: User = Depends(get_current_user), db: Session = D
 
 
 @router.post("/runs/{run_id}/cancel")
-def cancel_run(run_id: str, request: Request, user: User = Depends(require_writer), db: Session = Depends(get_db)):
+def cancel_run(run_id: str, request: Request, user: User = Depends(require_write_access), db: Session = Depends(get_db)):
     run = db.get(ResearchRun, run_id)
     if run is None:
         raise HTTPException(status_code=404, detail="Research run not found")
@@ -110,7 +110,7 @@ def cancel_run(run_id: str, request: Request, user: User = Depends(require_write
 
 
 @router.post("/runs/{run_id}/retry")
-def retry_run(run_id: str, payload: RetryRequest, request: Request, user: User = Depends(require_writer),
+def retry_run(run_id: str, payload: RetryRequest, request: Request, user: User = Depends(require_write_access),
               db: Session = Depends(get_db)):
     run = db.get(ResearchRun, run_id)
     if run is None:

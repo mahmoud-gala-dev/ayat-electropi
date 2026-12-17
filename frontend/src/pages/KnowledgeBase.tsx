@@ -26,6 +26,7 @@ export default function KnowledgeBase() {
   const [filter, setFilter] = useState('all')
   const [queue, setQueue] = useState<QueueRow[]>([])
   const [dragging, setDragging] = useState(false)
+  const [readOnly, setReadOnly] = useState(false)
 
   const load = () => {
     setError('')
@@ -35,6 +36,9 @@ export default function KnowledgeBase() {
   useEffect(() => {
     load()
     api.kbTaxonomy().then((payload) => setCategories(payload.categories)).catch(() => undefined)
+    // A viewer (the public demo login) reads the base but cannot add to it, so say so instead of
+    // offering controls the server will refuse.
+    api.me().then((me) => setReadOnly(me?.role === 'viewer')).catch(() => undefined)
   }, [])
 
   const addText = async () => {
@@ -233,6 +237,16 @@ export default function KnowledgeBase() {
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
+          {readOnly ? (
+            <Card>
+              <SectionTitle ar="رفع مصدر جديد" en="Upload a source" />
+              <p className="text-[11px] text-muted" dir="auto">
+                {locale === 'ar'
+                  ? 'هذا حساب عرض للقراءة فقط. يمكنك البحث في القاعدة المعرفية وقراءة المصادر، ولا يمكن الإضافة أو التعديل أو الحذف.'
+                  : 'This is the read-only demo account. You can search and read every source here, but adding, editing and deleting are turned off.'}
+              </p>
+            </Card>
+          ) : (
           <Card>
             <SectionTitle ar="رفع مصدر جديد" en="Upload a source" />
             <div className="grid gap-2 sm:grid-cols-2">
@@ -288,6 +302,7 @@ export default function KnowledgeBase() {
               <Button variant="outline" onClick={importUrl} disabled={busy || !url}>{t('kb.importUrl')}</Button>
             </div>
           </Card>
+          )}
 
           <div>
             <div className="mb-2 flex items-center justify-between gap-2">

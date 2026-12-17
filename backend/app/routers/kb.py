@@ -11,7 +11,7 @@ from ..audit import log
 from ..db import get_db
 from ..models import KbDocument, KbVersion, User
 from ..schemas import KbTextCreate, KbUpdate, KbUrlImport
-from ..security import get_current_user, require_writer
+from ..security import get_current_user, require_writer, require_write_access
 from ..serializers import document as serialize_document
 from ..services import kb as kb_service
 from ..services import kb_archive
@@ -48,7 +48,7 @@ def list_documents(
 
 
 @router.post("/documents", status_code=201)
-def create_document(payload: KbTextCreate, request: Request, user: User = Depends(require_writer),
+def create_document(payload: KbTextCreate, request: Request, user: User = Depends(require_write_access),
                     db: Session = Depends(get_db)):
     if payload.category not in KB_CATEGORIES:
         raise HTTPException(status_code=422, detail=f"Unknown category. Valid: {', '.join(KB_CATEGORIES)}")
@@ -78,7 +78,7 @@ async def upload_document(
     description: str = Form(default=""),
     tags: str = Form(default=""),
     language: str = Form(default="en"),
-    user: User = Depends(require_writer),
+    user: User = Depends(require_write_access),
     db: Session = Depends(get_db),
 ):
     filename = file.filename or "upload"
@@ -181,7 +181,7 @@ async def upload_batch(
     request: Request,
     files: list[UploadFile] = File(...),
     category: str = Form(default="company_profile"),
-    user: User = Depends(require_writer),
+    user: User = Depends(require_write_access),
     db: Session = Depends(get_db),
 ):
     """Many files in one request, each reported separately so one bad file never sinks the batch."""
@@ -209,7 +209,7 @@ async def upload_archive(
     request: Request,
     file: UploadFile = File(...),
     category: str = Form(default="company_profile"),
-    user: User = Depends(require_writer),
+    user: User = Depends(require_write_access),
     db: Session = Depends(get_db),
 ):
     """A zip archive: extracted on the server inside hard limits, imported with its folder tree."""
@@ -259,7 +259,7 @@ def _summary(results: list[dict]) -> dict:
 
 
 @router.post("/import-url", status_code=201)
-def import_url(payload: KbUrlImport, request: Request, user: User = Depends(require_writer),
+def import_url(payload: KbUrlImport, request: Request, user: User = Depends(require_write_access),
                db: Session = Depends(get_db)):
     if not is_public_http(payload.url):
         raise HTTPException(status_code=422, detail="Only public http(s) URLs can be imported")
@@ -301,7 +301,7 @@ def get_document(document_id: str, user: User = Depends(get_current_user), db: S
 
 
 @router.patch("/documents/{document_id}")
-def update_document(document_id: str, payload: KbUpdate, request: Request, user: User = Depends(require_writer),
+def update_document(document_id: str, payload: KbUpdate, request: Request, user: User = Depends(require_write_access),
                     db: Session = Depends(get_db)):
     document = db.get(KbDocument, document_id)
     if document is None:
@@ -315,7 +315,7 @@ def update_document(document_id: str, payload: KbUpdate, request: Request, user:
 
 
 @router.delete("/documents/{document_id}")
-def delete_document(document_id: str, request: Request, user: User = Depends(require_writer),
+def delete_document(document_id: str, request: Request, user: User = Depends(require_write_access),
                     db: Session = Depends(get_db)):
     document = db.get(KbDocument, document_id)
     if document is None:
@@ -332,7 +332,7 @@ def delete_document(document_id: str, request: Request, user: User = Depends(req
 
 @router.post("/documents/{document_id}/versions", status_code=201)
 async def upload_version(document_id: str, request: Request, file: UploadFile = File(...),
-                        change_note: str = Form(default=""), user: User = Depends(require_writer),
+                        change_note: str = Form(default=""), user: User = Depends(require_write_access),
                         db: Session = Depends(get_db)):
     document = db.get(KbDocument, document_id)
     if document is None:
@@ -354,7 +354,7 @@ async def upload_version(document_id: str, request: Request, file: UploadFile = 
 
 
 @router.post("/documents/{document_id}/reindex")
-def reindex_document(document_id: str, request: Request, user: User = Depends(require_writer),
+def reindex_document(document_id: str, request: Request, user: User = Depends(require_write_access),
                      db: Session = Depends(get_db)):
     document = db.get(KbDocument, document_id)
     if document is None:

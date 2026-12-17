@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .db import SessionLocal, init_db
+from .security import enforce_demo_read_only
 from .routers import admin, auth, companies, exports, insights, kb, research
 from .pipeline import reconcile_runs
 from .seed import seed_all
@@ -24,6 +25,9 @@ async def lifespan(app: FastAPI):
     db = SessionLocal()
     try:
         seed_all(db)
+        enforced = enforce_demo_read_only(db)
+        if enforced:
+            logging.getLogger("ayat.startup").info("demo account set to the read-only viewer role")
         fixed = reconcile_runs(db)
         if fixed:
             logging.getLogger("ayat.startup").info("finalized %s interrupted research run(s)", fixed)

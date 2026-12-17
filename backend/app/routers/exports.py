@@ -11,7 +11,7 @@ from ..audit import log
 from ..db import get_db
 from ..models import Report, ResearchRun, User
 from ..schemas import ExportRequest
-from ..security import get_current_user, require_writer
+from ..security import get_current_user, require_writer, require_write_access
 from ..serializers import report as serialize_report
 from ..services import exports as export_service
 
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api", tags=["exports"])
 
 @router.post("/runs/{run_id}/exports", status_code=201)
 def create_export(run_id: str, payload: ExportRequest, request: Request,
-                  user: User = Depends(require_writer), db: Session = Depends(get_db)):
+                  user: User = Depends(require_write_access), db: Session = Depends(get_db)):
     run = db.get(ResearchRun, run_id)
     if run is None:
         raise HTTPException(status_code=404, detail="Research run not found")
@@ -65,7 +65,7 @@ def download_report(report_id: str, user: User = Depends(get_current_user), db: 
 
 
 @router.delete("/reports/{report_id}")
-def delete_report(report_id: str, request: Request, user: User = Depends(require_writer),
+def delete_report(report_id: str, request: Request, user: User = Depends(require_write_access),
                   db: Session = Depends(get_db)):
     report = db.get(Report, report_id)
     if report is None:

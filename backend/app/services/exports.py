@@ -402,6 +402,13 @@ def _label(label: dict, key: str = "ar") -> str:
 
 
 def _html_document(data: dict, locale: str) -> str:
+    """The designed report: embedded faces, card sections, inline SVG drawn from the run's numbers."""
+    from .report_html import render_report
+
+    return render_report(data, locale)
+
+
+def _html_document_legacy(data: dict, locale: str) -> str:
     meta = data["meta"]
     company = data["company"]
     validation = data.get("validation") or {}

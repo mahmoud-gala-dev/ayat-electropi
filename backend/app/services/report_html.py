@@ -207,7 +207,8 @@ a:hover{text-decoration:underline}
 .lead .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .lead h3{margin:0;font-size:17px;font-weight:800}
 .lead .why{margin-top:10px;font-size:14px;color:var(--muted)}
-.lead .charts{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:center;margin-top:14px}
+.lead .charts{display:grid;grid-template-columns:minmax(150px,190px) minmax(0,1fr);gap:20px;align-items:center;margin-top:14px;max-width:100%}
+.lead .charts figure{max-width:100%;text-align:center}
 @media (max-width:720px){.lead .charts{grid-template-columns:1fr}}
 .chart figcaption{font-size:12px;color:var(--muted);margin-top:6px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px;color:var(--muted)}
@@ -243,7 +244,7 @@ def score_gauge(score: float, label: str, size: int = 150) -> str:
     centre = size / 2
     return (
         f"<figure class='chart' style='margin:0'>"
-        f"<svg viewBox='0 0 {size} {size}' width='{size}' height='{size}' role='img' aria-label='{esc(label)} {value:.1f}'>"
+        f"<svg viewBox='0 0 {size} {size}' width='100%' style='max-width:{size}px;height:auto' role='img' aria-label='{esc(label)} {value:.1f}'>"
         f"<circle cx='{centre}' cy='{centre}' r='{radius}' fill='none' stroke='#e6e9f6' stroke-width='14'/>"
         f"<circle cx='{centre}' cy='{centre}' r='{radius}' fill='none' stroke='url(#gaugeGrad)' stroke-width='14'"
         f" stroke-linecap='round' stroke-dasharray='{filled:.1f} {circumference:.1f}'"
@@ -257,27 +258,31 @@ def score_gauge(score: float, label: str, size: int = 150) -> str:
 
 
 def bar_chart(items: list[tuple[str, float]], label: str, *, suffix: str = "") -> str:
-    """Horizontal bars with the value printed at the end of every bar."""
+    """Horizontal bars, each with its own caption line above it and its value printed at the end."""
     if not items:
         return f"<figure class='chart' style='margin:0'><figcaption>{esc(label)}</figcaption></figure>"
     peak = max((value for _, value in items), default=0) or 1
-    rows = []
     width = 420
-    for name, value in items:
-        length = max(6, width * float(value) / peak)
+    row_height = 46
+    rows = []
+    for index, (name, value) in enumerate(items):
+        length = max(6.0, width * float(value) / peak)
+        top = index * row_height
         rows.append(
-            f"<g><text x='0' y='0' font-size='12' fill='#101322'>{esc(name)}</text>"
-            f"<rect x='0' y='6' width='{width}' height='10' rx='5' fill='#e6e9f6'/>"
-            f"<rect x='0' y='6' width='{length:.0f}' height='10' rx='5' fill='url(#barGrad)'/>"
-            f"<text x='{length + 8:.0f}' y='15' font-size='11' font-weight='700' fill='#101322'>{value:g}{esc(suffix)}</text></g>"
+            f"<g transform='translate(0,{top})'>"
+            f"<text x='0' y='12' font-size='12' font-weight='600' fill='#101322'>{esc(name)}</text>"
+            f"<rect x='0' y='20' width='{width}' height='10' rx='5' fill='#e6e9f6'/>"
+            f"<rect x='0' y='20' width='{length:.0f}' height='10' rx='5' fill='url(#barGrad)'/>"
+            f"<text x='{width + 8}' y='29' font-size='11' font-weight='700' fill='#101322'>{value:g}{esc(suffix)}</text>"
+            f"</g>"
         )
-    height = 30 * len(items) + 10
+    height = row_height * len(items)
     return (
-        f"<figure class='chart' style='margin:0'>"
-        f"<svg viewBox='0 -14 {width + 90} {height}' width='100%' role='img' aria-label='{esc(label)}'>"
+        f"<figure class='chart' style='margin:0;max-width:100%'>"
+        f"<svg viewBox='0 0 {width + 80} {height}' width='100%' height='{height}' role='img' aria-label='{esc(label)}'>"
         f"<defs><linearGradient id='barGrad' x1='0' y1='0' x2='1' y2='0'>"
         f"<stop offset='0%' stop-color='#7c5cff'/><stop offset='100%' stop-color='#22d3ee'/></linearGradient></defs>"
-        + "".join(f"<g transform='translate(0,{index * 30 + 14})'>{row}</g>" for index, row in enumerate(rows))
+        + "".join(rows)
         + f"</svg><figcaption>{esc(label)}</figcaption></figure>"
     )
 
@@ -305,3 +310,280 @@ def severity_mix(counts: dict[str, int], labels: dict[str, str]) -> str:
         f"<svg viewBox='0 0 100 16' preserveAspectRatio='none' width='100%' height='16' role='img' aria-label='severity'>{''.join(pieces)}</svg>"
         f"<div class='legend'>{legend}</div></figure>"
     )
+
+BREAKDOWN = [
+    ("requirement_fit", {"ar": "ملاءمة الاحتياج", "en": "Requirement fit"}),
+    ("capability_evidence", {"ar": "إثبات القدرة", "en": "Capability evidence"}),
+    ("department_reachability", {"ar": "الوصول إلى الإدارة", "en": "Department reachability"}),
+    ("commercial_signals", {"ar": "المؤشرات التجارية", "en": "Commercial signals"}),
+    ("data_confidence", {"ar": "ثقة البيانات", "en": "Data confidence"}),
+    ("strategic_fit", {"ar": "الملاءمة الاستراتيجية", "en": "Strategic fit"}),
+]
+
+
+def _t(key: str, locale: str) -> str:
+    return TEXT["ar" if locale == "ar" else "en"].get(key, key)
+
+
+def _service(value: str, locale: str) -> str:
+    base = str(value or "")
+    for marker in ("(starter content)", "(starter)", "(sample)", "(demo)"):
+        base = base.replace(marker, "")
+    base = base.strip()
+    if locale == "ar":
+        return SERVICES_AR.get(base) or "عرض"
+    return base
+
+
+def _department(value: str, locale: str) -> str:
+    key = str(value or "").strip().lower()
+    if locale == "ar":
+        return DEPARTMENTS_AR.get(key) or "قسم غير محدد"
+    return key.replace("_", " ") or "unspecified"
+
+
+def _priority(value: str, locale: str) -> tuple[str, str]:
+    key = str(value or "").lower()
+    tone = {"high": "ok", "medium": "warn", "low": ""}.get(key, "")
+    word = TEXT["ar" if locale == "ar" else "en"].get(key, key)
+    return tone, word
+
+
+def _status_word(value: str, locale: str) -> str:
+    key = str(value or "").lower()
+    return STATUS["ar" if locale == "ar" else "en"].get(key, key.replace("_", " "))
+
+
+def _verification_word(value: str, locale: str) -> str:
+    key = str(value or "").lower()
+    table = {
+        "verified": _t("verified", locale), "estimate": _t("estimate", locale),
+        "inference": _t("inference", locale), "unavailable": _t("unavailable", locale),
+        "unverified": _t("unverified", locale) if locale == "ar" else "Unverified",
+    }
+    return table.get(key, key.replace("_", " ") or _t("unavailable", locale))
+
+
+def _counts(values: list[str]) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for value in values:
+        key = str(value or "unavailable").lower()
+        out[key] = out.get(key, 0) + 1
+    return out
+
+
+def render_report(data: dict, locale: str) -> str:
+    """The whole report as one self-contained page."""
+    meta = data.get("meta") or {}
+    company = data.get("company") or {}
+    validation = data.get("validation") or {}
+    matches = data.get("matches") or []
+    claims = data.get("claims") or []
+    sources = data.get("sources") or []
+    people = data.get("decision_makers") or []
+    strategy = data.get("strategy") or None
+    score = float(meta.get("score") or 0)
+    company_name = company.get("canonical_name") or company.get("name") or "—"
+    run_day = str(meta.get("generated_at") or "")[:10]
+    labels = {"verified": _t("verified", locale), "estimate": _t("estimate", locale),
+              "inference": _t("inference", locale), "unavailable": _t("unavailable", locale)}
+
+    parts: list[str] = []
+    parts.append("<!DOCTYPE html>")
+    parts.append(f'<html lang="{locale}" dir="{"rtl" if locale == "ar" else "ltr"}">')
+    parts.append("<head><meta charset='utf-8'>")
+    parts.append("<meta name='viewport' content='width=device-width,initial-scale=1'>")
+    parts.append(f"<title>{esc(company_name)} · {esc(_t('report', locale))}</title>")
+    parts.append(f"<style>{font_css()}{CSS}</style>")
+    parts.append("</head><body><div class='sheet'>")
+
+    # ---- header: who this is about, when it ran, what it scored
+    parts.append("<header class='top'>")
+    parts.append("<div class='brand'><div class='mark'>A</div><div>")
+    parts.append(f"<h1>{esc(_t('brand', locale))}</h1>")
+    parts.append(f"<div class='tag'>{esc(_t('tagline', locale))}</div></div></div>")
+    parts.append("<div class='facts'>")
+    parts.append(f"<div class='fact'><span>{esc(_t('company', locale))}</span><b>{esc(company_name)}</b></div>")
+    parts.append(f"<div class='fact'><span>{esc(_t('run_date', locale))}</span><b>{esc(run_day)}</b></div>")
+    parts.append(f"<div class='fact'><span>{esc(_t('status', locale))}</span><b>{esc(_status_word(meta.get('status'), locale))}</b></div>")
+    parts.append(f"<div class='fact'><span>{esc(_t('score', locale))}</span><b>{score:.1f}/100</b></div>")
+    parts.append("</div></header>")
+
+    if meta.get("simulated"):
+        parts.append(
+            f"<div class='card' style='border-color:rgba(180,121,26,.4);background:rgba(180,121,26,.06)'>"
+            f"<p class='small'>{esc('هذا التقرير ناتج عن المحاكي بدون مفتاح Gemini، وكل معلومة فيه مُعلَّمة كمحاكاة.' if locale == 'ar' else 'This report came from the offline simulator with no Gemini key; every claim is labelled simulated.')}</p></div>"
+        )
+
+    # ---- summary strip
+    parts.append("<section class='strip'>")
+    parts.append(f"<div class='tile'><div class='label'>{esc(_t('company', locale))}</div><div class='value' style='font-size:17px'>{esc(company_name)}</div>"
+                 f"<div class='note'>{esc(company.get('country') or '—')} · {esc(company.get('industry') or '—')}</div></div>")
+    parts.append(f"<div class='tile'><div class='label'>{esc(_t('score', locale))}</div><div class='value'>{score:.1f}</div>"
+                 f"<div class='note'>/100</div></div>")
+    parts.append(f"<div class='tile'><div class='label'>{esc(_t('sources', locale))}</div><div class='value'>{len(sources)}</div>"
+                 f"<div class='note'>{validation.get('validated', 0)} {esc(_t('verified', locale))} · {validation.get('unverified', 0)} {esc(_verification_word('unverified', locale))}</div></div>")
+    parts.append(f"<div class='tile'><div class='label'>{esc(_t('claims', locale))}</div><div class='value'>{sum(len(group.get('items') or []) for group in claims)}</div>"
+                 f"<div class='note'>{len(claims)} {esc(_t('departments', locale)) if False else ('أقسام' if locale == 'ar' else 'categories')}</div></div>")
+    parts.append("</section>")
+
+    # ---- executive summary
+    summary = company.get("summary") or ""
+    if summary:
+        parts.append("<section class='card'>")
+        parts.append(f"<h2>{esc(_t('summary', locale))}</h2>")
+        parts.append(f"<p>{esc(summary)}</p>")
+        notes = company.get("identity_notes") or ""
+        if locale == "ar" and notes and not any("\u0600" <= char <= "\u06FF" for char in notes):
+            notes = ""
+        identity = " · ".join(part for part in [company.get("identity_status"), notes] if part)
+        if identity:
+            parts.append(f"<p class='small muted'>{esc(identity)}</p>")
+        parts.append("</section>")
+
+    # ---- leads, each with its gauge and its axis breakdown
+    if matches:
+        parts.append("<section class='card'>")
+        parts.append(f"<h2>{esc(_t('opportunities', locale))}</h2>")
+        for match in matches:
+            tone, priority_word = _priority(match.get("priority"), locale)
+            breakdown = match.get("breakdown") or {}
+            axes = [(label[locale], float(breakdown.get(key) or 0) * 100) for key, label in BREAKDOWN if breakdown]
+            parts.append("<div class='lead'>")
+            parts.append("<div class='head'>")
+            parts.append(f"<h3>{esc(_service(match.get('service'), locale))}</h3>")
+            parts.append("<div>"
+                         f"<span class='badge {tone}'>{esc(priority_word)}</span> "
+                         f"<span class='badge violet'>{esc(_department(match.get('department'), locale))}</span> "
+                         f"<span class='badge'>{float(match.get('score') or 0):.1f}/100</span></div>")
+            parts.append("</div>")
+            if match.get("rationale"):
+                parts.append(f"<p class='why'>{esc(match.get('rationale'))}</p>")
+            parts.append("<div class='charts'>")
+            parts.append(score_gauge(float(match.get("score") or 0), _t("score", locale)))
+            parts.append(bar_chart(axes, _t("score", locale) + " · " + ("محاور التقييم" if locale == "ar" else "score axes")))
+            parts.append("</div>")
+            # A risk or a gap the model wrote in English has no place inside an Arabic report; those
+            # fields get their Arabic twin from the backfill, and until they have one they are left out.
+            def usable(values):
+                if locale != "ar":
+                    return list(values or [])
+                return [value for value in (values or []) if any("\u0600" <= char <= "\u06FF" for char in str(value))]
+
+            risks = usable(match.get("risks"))
+            missing = usable(match.get("missing_info"))
+            if risks or missing:
+                parts.append("<div class='kpis'>")
+                for risk in risks[:4]:
+                    parts.append(f"<div class='k'><span>{esc('خطر' if locale == 'ar' else 'Risk')}</span><b style='font-size:13px;font-weight:600'>{esc(risk)}</b></div>")
+                for gap in missing[:4]:
+                    parts.append(f"<div class='k'><span>{esc('معلومة ناقصة' if locale == 'ar' else 'Missing')}</span><b style='font-size:13px;font-weight:600'>{esc(gap)}</b></div>")
+                parts.append("</div>")
+            parts.append("</div>")
+        parts.append("</section>")
+
+    # ---- departments chart, drawn from this run's own matches
+    if matches:
+        per_department: dict[str, int] = {}
+        for match in matches:
+            name = _department(match.get("department"), locale)
+            per_department[name] = per_department.get(name, 0) + 1
+        items = sorted(per_department.items(), key=lambda pair: pair[1], reverse=True)
+        parts.append("<section class='card'>")
+        parts.append(f"<h2>{esc(_t('departments', locale))}</h2>")
+        parts.append(bar_chart([(name, float(count)) for name, count in items], _t("per_department", locale)))
+        parts.append("</section>")
+
+    # ---- verification mix from the stored sources and claims
+    verification_values = [source.get("validation_status") for source in sources] or                           [item.get("validation_status") for group in claims for item in (group.get("items") or [])]
+    if verification_values:
+        parts.append("<section class='card'>")
+        parts.append(f"<h2>{esc(_t('severity', locale))}</h2>")
+        parts.append(severity_mix(_counts(verification_values), labels))
+        parts.append("</section>")
+
+    # ---- claims, grouped by category
+    if claims:
+        parts.append("<section class='card'>")
+        parts.append(f"<h2>{esc(_t('evidence', locale))}</h2>")
+        for group in claims:
+            label = group.get("label") or {}
+            heading = label.get(locale) or label.get("en") or ""
+            parts.append(f"<h3 style='font-size:15px;margin:18px 0 0'>{esc(heading)}</h3>")
+            parts.append(f"<table><thead><tr><th>{esc(_t('statement', locale))}</th><th>{esc(_t('verification', locale))}</th>"
+                         f"<th>{esc(_t('confidence', locale))}</th><th>{esc(_t('link', locale))}</th></tr></thead><tbody>")
+            for item in group.get("items") or []:
+                link = item.get("source_url") or ""
+                link_cell = ('<a href="%s">%s</a>' % (esc(link), esc(link))) if link else "—"
+                parts.append(
+                    "<tr>"
+                    f"<td>{esc(item.get('statement'))}</td>"
+                    f"<td>{esc(_verification_word(item.get('validation_status'), locale))}</td>"
+                    f"<td class='num'>{esc(item.get('confidence'))}</td>"
+                    f"<td class='small'>{link_cell}</td>"
+                    "</tr>"
+                )
+            parts.append("</tbody></table>")
+        parts.append("</section>")
+
+    # ---- sources
+    if sources:
+        parts.append("<section class='card'>")
+        parts.append(f"<h2>{esc(_t('sources', locale))}</h2>")
+        parts.append(f"<table><thead><tr><th>{esc(_t('link', locale))}</th><th>{esc(_t('domain', locale))}</th>"
+                     f"<th>{esc(_t('verification', locale))}</th></tr></thead><tbody>")
+        for source in sources:
+            url = source.get("url") or ""
+            title = source.get("title") or url
+            link_cell = ('<a href="%s">%s</a>' % (esc(url), esc(title))) if url else "—"
+            parts.append(
+                "<tr>"
+                f"<td class='small'>{link_cell}</td>"
+                f"<td>{esc(source.get('domain') or '')}</td>"
+                f"<td>{esc(_verification_word(source.get('validation_status'), locale))}</td>"
+                "</tr>"
+            )
+        parts.append("</tbody></table></section>")
+
+    # ---- decision makers
+    if people:
+        parts.append("<section class='card'>")
+        parts.append(f"<h2>{esc(_t('people', locale))}</h2>")
+        parts.append(f"<table><thead><tr><th>{esc(_t('role', locale))}</th><th>{esc(_t('department', locale))}</th>"
+                     f"<th>{esc(_t('seniority', locale))}</th><th>{esc(_t('relevance', locale))}</th>"
+                     f"<th>{esc(_t('verification', locale))}</th></tr></thead><tbody>")
+        for person in people:
+            parts.append(
+                "<tr>"
+                f"<td>{esc(person.get('role_title') or person.get('full_name') or '')}</td>"
+                f"<td>{esc(_department(person.get('department'), locale))}</td>"
+                f"<td>{esc(person.get('seniority') or '')}</td>"
+                f"<td class='num'>{float(person.get('relevance_score') or 0):.2f}</td>"
+                f"<td>{esc(_verification_word(person.get('verification_status'), locale))}</td>"
+                "</tr>"
+            )
+        parts.append("</tbody></table></section>")
+
+    # ---- strategy
+    if strategy:
+        content = strategy.get("content") or {}
+        parts.append("<section class='card'>")
+        parts.append(f"<h2>{esc(_t('strategy', locale))}</h2>")
+        for key, value in content.items():
+            if locale == "ar" and str(key).endswith("_ar"):
+                continue
+            label = str(key).replace("_ar", "").replace("_", " ")
+            if isinstance(value, str) and value.strip():
+                parts.append(f"<p><b>{esc(label)}</b></p><p>{esc(value)}</p>")
+            elif isinstance(value, list) and value:
+                parts.append(f"<p><b>{esc(label)}</b></p><ul>")
+                for entry in value:
+                    text = entry if isinstance(entry, str) else (entry.get("title") or entry.get("name") or entry.get("text") or "")
+                    if text:
+                        parts.append(f"<li>{esc(text)}</li>")
+                parts.append("</ul>")
+        parts.append("</section>")
+
+    parts.append(f"<footer>{esc(_t('footer', locale))} · {esc(_t('generated', locale))}: {esc(str(meta.get('generated_at') or '')[:19])}</footer>")
+    parts.append("</div></body></html>")
+    return "\n".join(parts)

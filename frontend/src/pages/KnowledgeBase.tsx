@@ -370,7 +370,7 @@ function DocumentRow({ document, onChange, readOnly }: { document: any; onChange
     ])
   ])
   return (
-    <Card {...target}>
+    <Card {...target} data-row="document">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-3">
           <FileTypeIcon name={document.filename || document.title} mime={document.mime_type} />

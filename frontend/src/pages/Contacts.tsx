@@ -165,7 +165,7 @@ function MakerRow({ maker, onChange, labelDelete }: { maker: any; onChange: () =
     ...(canWrite ? [{ id: 'delete', ar: 'حذف جهة الاتصال', en: 'Delete contacts', danger: true, action: () => Promise.all((maker.contacts || []).map((contact: any) => api.deleteContact(contact.id))).then(onChange) }] : [])
   ])
   return (
-    <Card {...target}>
+    <Card {...target} data-row="contact">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold">{maker.role_title}{maker.full_name ? ` · ${maker.full_name}` : ''}</h2>

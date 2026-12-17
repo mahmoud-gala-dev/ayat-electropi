@@ -387,6 +387,69 @@ def cleanup_test_runs(request: Request, payload: dict | None = None, admin: User
         db.query(EnrichmentRequest).filter(EnrichmentRequest.run_id.in_(ids)).delete(synchronize_session=False)
         db.query(ResearchRun).filter(ResearchRun.id.in_(ids)).delete(synchronize_session=False)
         db.commit()
+    # Simulated runs leave two kinds of residue outside their run rows: usage events marked
+    # simulated, and contacts whose addresses came from the simulated enrichment provider.
+    simulated_usage = db.query(UsageEvent).filter(UsageEvent.simulated.is_(True)).delete(synchronize_session=False)
+    fake_contacts = db.query(Contact).filter(Contact.value.ilike("%simulation.local%")).delete(synchronize_session=False)
+    db.commit()
     log(db, "research.test_runs_cleared", user=admin, request=request, entity_type="research_run",
-        meta={"deleted": len(ids), "ids": ids[:40]})
-    return {"dry_run": False, "deleted": len(ids), "kept": len(runs) - len(ids), "runs": preview}
+        meta={"deleted": len(ids), "ids": ids[:40], "usage_events": simulated_usage, "contacts": fake_contacts})
+    return {"dry_run": False, "deleted": len(ids), "kept": len(runs) - len(ids), "runs": preview,
+            "usage_events_removed": simulated_usage, "contacts_removed": fake_contacts,
+            "residue": _simulation_residue(db)}
+
+
+def _simulation_residue(db) -> dict:
+    """How many stored rows still carry a simulation.local address anywhere we can see it."""
+    from sqlalchemy import or_
+
+    from ..models import Claim, Contact, Source, UsageEvent
+
+    return {
+        "sources": db.query(Source).filter(Source.url.ilike("%simulation.local%")).count(),
+        "claims": db.query(Claim).filter(Claim.source_url.ilike("%simulation.local%")).count(),
+        "contacts": db.query(Contact).filter(Contact.value.ilike("%simulation.local%")).count(),
+        "usage_events": db.query(UsageEvent).filter(UsageEvent.simulated.is_(True)).count(),
+    }
+
+
+@router.get("/cleanup/simulation-residue")
+def simulation_residue(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Proof for the owner that no simulated provenance is left in stored data."""
+    residue = _simulation_residue(db)
+    return {"clean": sum(residue.values()) == 0, "residue": residue}
+
+
+@router.get("/db/vector-plan")
+def vector_plan(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """The real query plan for a knowledge-base similarity search, on this database."""
+    from sqlalchemy import text as sql_text
+
+    dialect = db.bind.dialect.name if db.bind is not None else "unknown"
+    if dialect != "postgresql":
+        return {"database": dialect, "supported": False,
+                "message": "This database is not Postgres, so there is no pgvector index to plan against."}
+    probe = db.execute(sql_text("SELECT embedding_vec FROM kb_chunks WHERE embedding_vec IS NOT NULL LIMIT 1")).first()
+    if probe is None:
+        return {"database": dialect, "supported": True, "plan": [], "uses_index": False,
+                "message": "No chunk has a vector yet, so a similarity search has nothing to scan."}
+    vector = probe[0]
+    statement = (
+        "EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) "
+        "SELECT c.id, 1 - (c.embedding_vec <=> CAST(:vec AS vector)) AS score "
+        "FROM kb_chunks c JOIN kb_documents d ON d.id = c.document_id "
+        "WHERE c.version = d.current_version AND c.embedding_vec IS NOT NULL "
+        "ORDER BY c.embedding_vec <=> CAST(:vec AS vector) LIMIT 8"
+    )
+    rows = db.execute(sql_text(statement), {"vec": vector}).all()
+    plan = [row[0] for row in rows]
+    joined = "\n".join(plan)
+    return {
+        "database": dialect,
+        "supported": True,
+        "plan": plan,
+        "uses_index": "Index Scan" in joined or "Index Only Scan" in joined,
+        "sequential_scan": "Seq Scan" in joined,
+        "indexes": [row[0] for row in db.execute(sql_text(
+            "SELECT indexname FROM pg_indexes WHERE tablename = 'kb_chunks' ORDER BY indexname")).all()],
+    }

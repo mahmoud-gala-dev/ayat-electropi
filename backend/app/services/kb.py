@@ -292,10 +292,13 @@ def _index_version(db: Session, document: KbDocument, version: Optional[KbVersio
     document.embedding_model = model
     document.status = "ready"
     db.flush()
-    _persist_pg_vectors(db, chunks, vectors)
+    created = (db.query(KbChunk)
+               .filter(KbChunk.document_id == document.id, KbChunk.version == document.current_version)
+               .order_by(KbChunk.ordinal).all())
+    _persist_pg_vectors(db, [chunk.id for chunk in created], vectors)
 
 
-def _persist_pg_vectors(db: Session, chunks: list[str], vectors: list[list[float]]) -> None:
+def _persist_pg_vectors(db: Session, chunk_ids: list[str], vectors: list[list[float]]) -> None:
     """Mirror embeddings into the pgvector column when the database supports it.
 
     A failed statement aborts the whole Postgres transaction, so the mirror runs inside its own
@@ -305,8 +308,9 @@ def _persist_pg_vectors(db: Session, chunks: list[str], vectors: list[list[float
         return
     try:
         with db.begin_nested():
-            rows = db.execute(select(KbChunk.id).order_by(KbChunk.id.desc()).limit(len(chunks))).scalars().all()
-            for chunk_id, vector in zip(reversed(rows), vectors):
+            # The ids have to be the chunks that were just embedded, in the same order: picking the
+            # newest rows by id silently wrote vectors onto the wrong chunks.
+            for chunk_id, vector in zip(chunk_ids, vectors):
                 db.execute(
                     text("UPDATE kb_chunks SET embedding_vec = CAST(:vec AS vector) WHERE id = :id"),
                     {"vec": "[" + ",".join(f"{v:.6f}" for v in vector) + "]", "id": chunk_id},

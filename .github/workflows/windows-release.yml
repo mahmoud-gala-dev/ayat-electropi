@@ -5,6 +5,10 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+# The default token is read-only, which made the release upload fail with 403 after a good build.
+permissions:
+  contents: write
+
 jobs:
   windows:
     runs-on: windows-latest

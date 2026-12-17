@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { FileTypeIcon } from '../components/fileType'
 import { copyText, referenceFor } from '../components/clipboard'
+import { useIsAdmin } from '../components/useViewer'
 
 type QueueRow = {
   id: string
@@ -32,6 +33,10 @@ export default function KnowledgeBase() {
   const [shown, setShown] = useState(24)
   const [reindex, setReindex] = useState<any>(null)
   const [reindexing, setReindexing] = useState(false)
+  const [wipeOpen, setWipeOpen] = useState(false)
+  const [wipeWord, setWipeWord] = useState('')
+  const [wiping, setWiping] = useState(false)
+  const isAdmin = useIsAdmin()
 
   const load = () => {
     setError('')
@@ -238,6 +243,11 @@ export default function KnowledgeBase() {
             placeholder={locale === 'ar' ? 'ابحث في القاعدة المعرفية…' : 'Search the knowledge base…'}
           />
           <Button onClick={search}>{t('common.search')}</Button>
+          {isAdmin && (documents?.length ?? 0) > 0 ? (
+            <Button variant="outline" onClick={() => { setWipeWord(''); setWipeOpen(true) }}>
+              {locale === 'ar' ? 'حذف الكل' : 'Delete all'}
+            </Button>
+          ) : null}
         </div>
         <Chips
           value={filter}
@@ -412,6 +422,60 @@ export default function KnowledgeBase() {
         </RightRail>
       </div>
 
+      {wipeOpen ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-panel p-4">
+            <h2 className="text-sm font-bold text-ink">
+              {locale === 'ar' ? 'حذف كل مستندات القاعدة المعرفية' : 'Delete every knowledge base document'}
+            </h2>
+            <p className="mt-2 text-[11px] text-muted">
+              {locale === 'ar'
+                ? `سيُحذف ${documents?.length ?? 0} مستندًا مع نصّها المحفوظ ومتجهاتها ومقاطعها. لن يعود شيء منها، وستحتاج إلى رفعها من جديد.`
+                : `${documents?.length ?? 0} documents will go, with their stored text, vectors and chunks. Nothing comes back, and you will upload them again.`}
+            </p>
+            <p className="mt-2 text-[11px] text-muted">
+              {locale === 'ar'
+                ? 'لا يمس هذا سجل الأبحاث ولا الشركات ولا التقارير ولا جهات الاتصال ولا الإعدادات.'
+                : 'Research runs, companies, reports, contacts and settings are not touched.'}
+            </p>
+            <label className="mt-3 block text-[11px] font-semibold">
+              {locale === 'ar' ? 'اكتب DELETE للتأكيد' : 'Type DELETE to confirm'}
+              <input
+                value={wipeWord}
+                onChange={(event) => setWipeWord(event.target.value)}
+                className="mt-1 min-h-11 w-full rounded-xl border border-line bg-white/[0.03] px-3 text-sm text-ink"
+                dir="ltr"
+                autoFocus
+              />
+            </label>
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <Button variant="outline" onClick={() => setWipeOpen(false)} disabled={wiping}>
+                {locale === 'ar' ? 'إلغاء' : 'Cancel'}
+              </Button>
+              <Button
+                disabled={wiping || wipeWord.trim().toUpperCase() !== 'DELETE'}
+                onClick={async () => {
+                  setWiping(true)
+                  try {
+                    const result = await api.kbDeleteAll('DELETE')
+                    setWipeOpen(false)
+                    setToast(locale === 'ar'
+                      ? `حُذف ${result.removed?.documents ?? 0} مستندًا. القاعدة فارغة الآن.`
+                      : `Deleted ${result.removed?.documents ?? 0} documents. The base is empty now.`)
+                    load()
+                  } catch (err: any) {
+                    setToast(err.message)
+                  } finally {
+                    setWiping(false)
+                  }
+                }}
+              >
+                {wiping ? (locale === 'ar' ? 'جارٍ الحذف…' : 'Deleting…') : (locale === 'ar' ? 'حذف نهائي' : 'Delete for good')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {toast ? <Toast message={toast} onClose={() => setToast('')} /> : null}
     </div>
   )

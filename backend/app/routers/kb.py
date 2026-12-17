@@ -11,7 +11,7 @@ from ..audit import log
 from ..db import get_db
 from ..models import KbChunk, KbDocument, KbVersion, User
 from ..schemas import KbTextCreate, KbUpdate, KbUrlImport
-from ..security import get_current_user, require_writer, require_write_access
+from ..security import get_current_user, require_admin, require_writer, require_write_access
 from ..serializers import document as serialize_document
 from ..services import kb as kb_service
 from ..services import kb_archive
@@ -296,6 +296,56 @@ def _import_member(db: Session, *, user: User, request: Request, data: bytes, fi
     return {"filename": filename, "path": source_ref or filename, "status": "imported",
             "reason": "", "document_id": document.id, "document_title": document.title,
             "chunks": document.chunk_count, "category": document.category}
+
+
+@router.post("/delete-all")
+def delete_all_documents(payload: dict | None = None, request: Request = None,
+                         user: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Remove every knowledge base document, its stored text and its vectors.
+
+    Destructive on purpose and guarded twice: admin only, and the caller must send the word DELETE.
+    A call without it reports what would go and changes nothing. Research runs, companies, reports,
+    contacts, strategies and settings are not touched.
+    """
+    from ..config import settings
+
+    documents = db.query(KbDocument).all()
+    counts = {
+        "documents": len(documents),
+        "versions": db.query(KbVersion).count(),
+        "chunks": db.query(KbChunk).count(),
+    }
+    if str((payload or {}).get("confirm") or "").strip().upper() != "DELETE":
+        return {
+            "deleted": False,
+            "requires_confirmation": True,
+            "word": "DELETE",
+            "will_remove": counts,
+            "message": "Type DELETE to remove every knowledge base document.",
+        }
+    document_ids = [document.id for document in documents]
+    db.query(KbChunk).delete(synchronize_session=False)
+    db.query(KbVersion).delete(synchronize_session=False)
+    db.query(KbDocument).delete(synchronize_session=False)
+    db.commit()
+    # The uploads folder is a convenience copy; clear it too, and never fail on a missing file.
+    for document_id in document_ids:
+        for path in (settings.data_dir / "uploads").glob(f"{document_id}-v*.txt"):
+            try:
+                path.unlink()
+            except OSError:
+                pass
+    log(db, "kb.deleted_all", user=user, request=request, entity_type="kb_document",
+        meta=counts)
+    return {
+        "deleted": True,
+        "removed": counts,
+        "remaining": {
+            "documents": db.query(KbDocument).count(),
+            "versions": db.query(KbVersion).count(),
+            "chunks": db.query(KbChunk).count(),
+        },
+    }
 
 
 @router.post("/upload-batch", status_code=201)

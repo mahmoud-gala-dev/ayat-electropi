@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
+import { useContextTarget } from '../components/ContextMenu'
+import { copyText, referenceFor } from '../components/clipboard'
 
 export default function Opportunities() {
   const { t } = useI18n()
@@ -48,18 +50,30 @@ export default function Opportunities() {
       {rows && filtered.length === 0 ? <EmptyState title={t('common.empty')} body="Run research to generate scored opportunities." action={<Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>} /> : null}
 
       {filtered.map((row) => (
-        <Card key={`${row.runId}-${row.id}`} className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-bold">{row.service}</p>
-            <p className="text-[11px] text-muted">{row.company} · {row.department} {row.simulated ? '· SIMULATED' : ''}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Badge tone={row.priority === 'high' ? 'ok' : row.priority === 'medium' ? 'warn' : 'neutral'}>{row.priority}</Badge>
-            <span className="text-lg font-extrabold text-violet">{row.score}</span>
-            <Button size="sm" variant="outline" onClick={() => navigate(`/matching?run=${row.runId}`)}>{t('common.open')}</Button>
-          </div>
-        </Card>
+        <OpportunityRow key={`${row.runId}-${row.id}`} row={row} navigate={navigate} openLabel={t('common.open')} />
       ))}
     </div>
+  )
+}
+
+/** One scored opportunity. Right click offers the same three things as the buttons. */
+function OpportunityRow({ row, navigate, openLabel }: { row: any; navigate: (path: string) => void; openLabel: string }) {
+  const target = useContextTarget([
+    { id: 'open', ar: 'فتح المطابقة', en: 'Open matching', action: () => navigate(`/matching?run=${row.runId}`) },
+    { id: 'copy', ar: 'نسخ الدرجة', en: 'Copy score', action: () => copyText(referenceFor([row.service, row.company, row.score])) },
+    { id: 'export', ar: 'تصدير تقرير', en: 'Export a report', action: () => navigate(`/reports?run=${row.runId}`) }
+  ])
+  return (
+    <Card {...target} data-row="opportunity" className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-sm font-bold">{row.service}</p>
+        <p className="text-[11px] text-muted">{row.company} · {row.department}{row.simulated ? ' · SIMULATED' : ''}</p>
+      </div>
+      <div className="flex items-center gap-3">
+        <Badge tone={row.priority === 'high' ? 'ok' : row.priority === 'medium' ? 'warn' : 'neutral'}>{row.priority}</Badge>
+        <span className="text-lg font-extrabold text-violet">{row.score}</span>
+        <Button size="sm" variant="outline" onClick={() => navigate(`/matching?run=${row.runId}`)}>{openLabel}</Button>
+      </div>
+    </Card>
   )
 }

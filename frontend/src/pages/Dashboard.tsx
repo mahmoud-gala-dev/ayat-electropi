@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Input, ProgressBar, SectionTitle, Skeleton, Stat, statusTone, useNarrow } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextMenu, useContextTarget } from '../components/ContextMenu'
+import { useCanWrite } from '../components/useViewer'
 
 const WORKFLOW = [
   { ar: 'البحث وجمع المعلومات', en: 'Research & Data Collection' },
@@ -98,6 +99,8 @@ export default function Dashboard() {
               </span>
             ))}
           </div>
+
+          <ExampleCompanies />
 
           <div className="flex w-full max-w-3xl flex-col gap-2 sm:flex-row">
             <div className="flex flex-1 items-center gap-2 rounded-xl border border-white/20 bg-[#0b1030]/55 px-3 py-2 backdrop-blur">
@@ -220,6 +223,57 @@ export default function Dashboard() {
           ) : null}
         </>
       ) : null}
+    </div>
+  )
+}
+
+/**
+ * One-click example companies for a demo. A click starts a real research run with live sources;
+ * nothing here is stored or canned, and a failed run says why instead of showing anything pre-baked.
+ */
+const EXAMPLES = [
+  { name: 'Lipton Tea Company', ar: 'ليبتون للشاي', country: 'Egypt' },
+  { name: 'Vezeeta', ar: 'فيزيتا', country: 'Egypt' },
+  { name: 'ElectroPi', ar: 'إلكتروبي', country: 'Egypt' },
+]
+
+function ExampleCompanies() {
+  const { locale } = useI18n()
+  const canWrite = useCanWrite()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState('')
+  const [failure, setFailure] = useState('')
+  if (!canWrite) return null
+
+  const run = async (example: { name: string; country: string }) => {
+    setBusy(example.name)
+    setFailure('')
+    try {
+      const result = await api.createResearch({ company_name: example.name, country: example.country, website: '', depth: 'quick' })
+      navigate(`/research/${result.run.id}`)
+    } catch (err: any) {
+      setFailure(err?.message || (locale === 'ar' ? 'تعذر بدء البحث' : 'Could not start the research'))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  return (
+    <div className="flex w-full max-w-3xl flex-wrap items-center gap-2">
+      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/60">
+        {locale === 'ar' ? 'أمثلة جاهزة' : 'Try one'}
+      </span>
+      {EXAMPLES.map((example) => (
+        <button
+          key={example.name}
+          onClick={() => run(example)}
+          disabled={!!busy}
+          className="min-h-9 rounded-full border border-white/25 bg-white/10 px-3 text-[11px] font-semibold text-white backdrop-blur transition hover:border-white/45 hover:bg-white/20 disabled:opacity-50"
+        >
+          {busy === example.name ? (locale === 'ar' ? 'جارٍ البدء…' : 'Starting…') : (locale === 'ar' ? example.ar : example.name)}
+        </button>
+      ))}
+      {failure ? <span className="text-[11px] font-semibold text-amber-300">{failure}</span> : null}
     </div>
   )
 }

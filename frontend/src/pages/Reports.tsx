@@ -3,6 +3,9 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, RightRail, SectionTitle, Select, Skeleton } from '../components/ui'
 import { useI18n } from '../i18n'
+import { useContextTarget } from '../components/ContextMenu'
+import { copyText, referenceFor } from '../components/clipboard'
+import { useCanWrite } from '../components/useViewer'
 
 const FORMATS = ['html', 'pdf', 'xlsx', 'json']
 
@@ -99,21 +102,12 @@ export default function Reports() {
           {visibleReports.length ? (
             <Card className="hidden overflow-x-auto p-0 lg:block">
               <table className="w-full min-w-[560px] text-xs">
-                <thead className="text-[10px] uppercase tracking-wide text-muted">
+                <thead className="sticky top-0 z-10 bg-panelSolid text-[10px] uppercase tracking-wide text-muted">
                   <tr><th className="p-3 text-start">{t('col.file')}</th><th className="p-3 text-start">{t('col.format')}</th><th className="p-3 text-start">{t('col.locale')}</th><th className="p-3 text-start">{t('col.size')}</th><th className="p-3" /></tr>
                 </thead>
                 <tbody>
                   {visibleReports.map((report) => (
-                    <tr key={report.id} className="border-t border-line">
-                      <td className="p-3 font-semibold">{report.filename}</td>
-                      <td className="p-3"><Badge tone="violet">{report.format}</Badge></td>
-                      <td className="p-3">{report.locale}</td>
-                      <td className="p-3 text-muted">{Math.round(report.size_bytes / 1024)} KB</td>
-                      <td className="p-3 text-end">
-                        <Button size="sm" variant="outline" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
-                        <Button size="sm" variant="danger" className="ms-2" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button>
-                      </td>
-                    </tr>
+                    <ReportRow key={report.id} report={report} load={load} />
                   ))}
                 </tbody>
               </table>
@@ -161,5 +155,28 @@ export default function Reports() {
         </div>
       ) : null}
     </div>
+  )
+}
+
+/** One report, with the same commands on right click as on the row itself. */
+function ReportRow({ report, load }: { report: any; load: () => void }) {
+  const { t } = useI18n()
+  const canWrite = useCanWrite()
+  const target = useContextTarget([
+    { id: 'download', ar: 'تنزيل', en: 'Download', action: () => api.download(report.id, report.filename) },
+    { id: 'copy', ar: 'نسخ المرجع', en: 'Copy reference', action: () => copyText(referenceFor([report.filename, report.format, report.locale])) },
+    ...(canWrite ? [{ id: 'delete', ar: 'حذف التقرير', en: 'Delete report', danger: true, action: () => api.deleteReport(report.id).then(load) }] : [])
+  ])
+  return (
+    <tr {...target} data-row="report" className="border-t border-line hover:bg-white/[0.03]">
+      <td className="p-3 font-semibold">{report.filename}</td>
+      <td className="p-3"><Badge tone="violet">{report.format}</Badge></td>
+      <td className="p-3">{report.locale}</td>
+      <td className="p-3 text-muted">{Math.round(report.size_bytes / 1024)} KB</td>
+      <td className="p-3 text-end">
+        <Button size="sm" variant="outline" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
+        {canWrite ? <Button size="sm" variant="danger" className="ms-2" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button> : null}
+      </td>
+    </tr>
   )
 }

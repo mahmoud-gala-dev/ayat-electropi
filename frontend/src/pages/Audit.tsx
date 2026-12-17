@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { Badge, Card, ErrorState, Input, Skeleton, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
+import { useContextTarget } from '../components/ContextMenu'
+import { copyText, referenceFor } from '../components/clipboard'
 
 export default function Audit() {
   const { t } = useI18n()
@@ -29,14 +31,7 @@ export default function Audit() {
       {logs?.length ? (
         <div className="grid gap-2 lg:hidden">
           {logs.map((log) => (
-            <div key={log.id} className="glass rounded-2xl p-3">
-              <div className="flex items-start justify-between gap-2">
-                <p className="min-w-0 break-words text-[12px] font-semibold">{log.action}</p>
-                <Badge tone={log.status === 'ok' ? 'ok' : 'warn'}>{log.status}</Badge>
-              </div>
-              <p className="mt-1 text-[10px] text-muted">{log.ts?.slice(0, 19).replace('T', ' ')} · {log.user_email || '—'}</p>
-              <p className="mt-1 break-words text-[10px] text-muted">{log.entity_type} {log.entity_id?.slice(0, 8)}</p>
-            </div>
+            <AuditCard key={log.id} log={log} />
           ))}
         </div>
       ) : null}
@@ -61,6 +56,24 @@ export default function Audit() {
           </table>
         </Card>
       ) : null}
+    </div>
+  )
+}
+
+/** One audit entry on a phone, with the same copy commands a right click gives on desktop. */
+function AuditCard({ log }: { log: any }) {
+  const target = useContextTarget([
+    { id: 'copy-row', ar: 'نسخ السطر', en: 'Copy row', action: () => copyText(referenceFor([log.ts, log.action, log.user_email, log.entity_type, log.entity_id])) },
+    { id: 'copy-action', ar: 'نسخ الإجراء', en: 'Copy action', action: () => copyText(log.action) }
+  ])
+  return (
+    <div {...target} data-row="audit" className="glass rounded-2xl p-3">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 break-words text-[12px] font-semibold">{log.action}</p>
+        <Badge tone={log.status === 'ok' ? 'ok' : 'warn'}>{log.status}</Badge>
+      </div>
+      <p className="mt-1 text-[10px] text-muted">{log.ts?.slice(0, 19).replace('T', ' ')} · {log.user_email || '—'}</p>
+      <p className="mt-1 break-words text-[10px] text-muted">{log.entity_type} {log.entity_id?.slice(0, 8)}</p>
     </div>
   )
 }

@@ -4,6 +4,8 @@ import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, statusTone, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
+import { copyText, referenceFor } from '../components/clipboard'
+import { useCanWrite } from '../components/useViewer'
 
 export default function History() {
   const { t } = useI18n()
@@ -69,10 +71,15 @@ export default function History() {
 }
 
 function useRunMenu(run: any, navigate: (path: string) => void) {
+  const canWrite = useCanWrite()
+  const name = run.company?.canonical_name || run.company?.name || ''
   return useContextTarget([
     { id: 'open', ar: 'فتح البحث', en: 'Open research', action: () => navigate(`/research/${run.id}`) },
     { id: 'company', ar: 'ملف الشركة', en: 'Company profile', action: () => navigate(`/companies/${run.company_id}`) },
-    { id: 'retry', ar: 'إعادة التحليل', en: 'Re-run research', action: () => api.retryRun(run.id) }
+    { id: 'copy', ar: 'نسخ اسم الشركة', en: 'Copy company name', action: () => copyText(referenceFor([name, run.company?.country])) },
+    { id: 'export', ar: 'تصدير تقرير', en: 'Export a report', action: () => navigate(`/reports?run=${run.id}`) },
+    // Only a writer can start work; the demo sees the reading commands alone.
+    ...(canWrite ? [{ id: 'retry', ar: 'إعادة التحليل', en: 'Re-run research', action: () => api.retryRun(run.id) }] : [])
   ])
 }
 

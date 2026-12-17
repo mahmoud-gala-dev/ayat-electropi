@@ -3,6 +3,8 @@ import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, RightRail, SectionTitle, Select, Skeleton, Textarea, Toast } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
+import { FileTypeIcon } from '../components/fileType'
+import { copyText, referenceFor } from '../components/clipboard'
 
 type QueueRow = {
   id: string
@@ -282,6 +284,7 @@ export default function KnowledgeBase() {
               <div className="mt-3 space-y-1">
                 {queue.map((row) => (
                   <div key={row.id} className="flex items-center justify-between gap-2 rounded-lg border border-line px-2 py-1 text-[11px]">
+                    <FileTypeIcon name={row.name} mime={(row as any).mime} size="sm" />
                     <span className="min-w-0 flex-1 truncate" dir="auto">{row.name}</span>
                     <span className={row.state === 'done' ? 'text-ok' : row.state === 'failed' ? 'text-bad' : row.state === 'skipped' ? 'text-warn' : 'text-muted'}>
                       {row.state === 'queued' ? (locale === 'ar' ? 'في الانتظار' : 'queued')
@@ -359,6 +362,7 @@ function DocumentRow({ document, onChange, readOnly }: { document: any; onChange
   const [chunks, setChunks] = useState<any[]>([])
   const target = useContextTarget([
     { id: 'open', ar: 'عرض المقاطع', en: 'View chunks', action: () => { setOpen(true); api.kbChunks(document.id).then((payload) => setChunks(payload.chunks)) } },
+    { id: 'copy', ar: 'نسخ المرجع', en: 'Copy reference', action: () => copyText(referenceFor([document.title, document.category, `v${document.current_version}`, `${document.chunk_count} chunks`, document.id])) },
     // A read-only visitor sees only what it can actually do.
     ...(readOnly ? [] : [
       { id: 'reindex', ar: 'إعادة الفهرسة', en: 'Re-index', action: () => api.kbReindex(document.id).then(onChange) },
@@ -368,9 +372,12 @@ function DocumentRow({ document, onChange, readOnly }: { document: any; onChange
   return (
     <Card {...target}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-bold">{document.title}</h2>
-          <p className="text-[11px] text-muted">{document.category} · v{document.current_version} · {document.chunk_count} chunks · {document.embedding_model}</p>
+        <div className="flex min-w-0 items-start gap-3">
+          <FileTypeIcon name={document.filename || document.title} mime={document.mime_type} />
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-bold" title={document.title}>{document.title}</h2>
+            <p className="text-[11px] text-muted">{document.category} · v{document.current_version} · {document.chunk_count} chunks · {document.embedding_model}</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={document.status === 'ready' ? 'ok' : 'warn'}>{document.status}</Badge>

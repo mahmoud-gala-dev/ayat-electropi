@@ -4,6 +4,8 @@ import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
+import { copyText, referenceFor } from '../components/clipboard'
+import { useCanWrite } from '../components/useViewer'
 
 export default function Contacts() {
   const { t, locale } = useI18n()
@@ -152,9 +154,15 @@ export default function Contacts() {
 }
 
 function MakerRow({ maker, onChange, labelDelete }: { maker: any; onChange: () => void; labelDelete: string }) {
+  const canWrite = useCanWrite()
+  const first = maker.contacts?.[0]
   const target = useContextTarget([
-    { id: 'copy', ar: 'نسخ الدور', en: 'Copy role', action: () => navigator.clipboard?.writeText(maker.role_title) },
-    { id: 'delete', ar: 'حذف جهة الاتصال', en: 'Delete contacts', danger: true, action: () => Promise.all((maker.contacts || []).map((contact: any) => api.deleteContact(contact.id))).then(onChange) }
+    { id: 'copy-role', ar: 'نسخ الدور', en: 'Copy role', action: () => copyText(referenceFor([maker.role_title, maker.department])) },
+    { id: 'copy-email', ar: 'نسخ البريد', en: 'Copy email', disabled: !maker.contacts?.some((c: any) => c.kind === 'email'), action: () => copyText(maker.contacts?.find((c: any) => c.kind === 'email')?.value || '') },
+    { id: 'copy-phone', ar: 'نسخ الهاتف', en: 'Copy phone', disabled: !maker.contacts?.some((c: any) => c.kind === 'phone'), action: () => copyText(maker.contacts?.find((c: any) => c.kind === 'phone')?.value || '') },
+    { id: 'open-company', ar: 'فتح الشركة', en: 'Open company', disabled: !first?.company_id, action: () => first?.company_id && (window.location.hash = `#/companies/${first.company_id}`) },
+    // Deleting and opting out change records, so the read-only demo never sees them.
+    ...(canWrite ? [{ id: 'delete', ar: 'حذف جهة الاتصال', en: 'Delete contacts', danger: true, action: () => Promise.all((maker.contacts || []).map((contact: any) => api.deleteContact(contact.id))).then(onChange) }] : [])
   ])
   return (
     <Card {...target}>
@@ -175,8 +183,12 @@ function MakerRow({ maker, onChange, labelDelete }: { maker: any; onChange: () =
             <li key={contact.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-2 py-1">
               <span>{contact.kind}: <b>{contact.value}</b> · {contact.verification_status}{contact.opted_out ? ' · opted out' : ''}</span>
               <span className="flex gap-2">
-                <button className="text-muted hover:text-ink" onClick={() => api.optOutContact(contact.id).then(onChange)}>Opt-out</button>
-                <button className="text-bad" onClick={() => api.deleteContact(contact.id).then(onChange)}>{labelDelete}</button>
+                {canWrite ? (
+                  <>
+                    <button className="text-muted hover:text-ink" onClick={() => api.optOutContact(contact.id).then(onChange)}>Opt-out</button>
+                    <button className="text-bad" onClick={() => api.deleteContact(contact.id).then(onChange)}>{labelDelete}</button>
+                  </>
+                ) : null}
               </span>
             </li>
           ))}

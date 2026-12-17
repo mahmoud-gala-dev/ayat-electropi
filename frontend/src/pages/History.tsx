@@ -6,7 +6,7 @@ import { useI18n, statusLabel, depthLabel } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
-import { formatDate, formatDateTime, formatRelative, formatScore } from '../components/format'
+import { formatDate, formatDateTime, formatRelative, formatScore, shortDate } from '../components/format'
 
 const STATUSES = ['queued', 'running', 'completed', 'completed_with_warnings', 'blocked', 'failed', 'canceled']
 
@@ -72,8 +72,8 @@ export default function History() {
   const activeFilters = [
     company ? { key: 'company', label: company, clear: () => setCompany('') } : null,
     status ? { key: 'status', label: statusLabel(status, locale), clear: () => setStatus('') } : null,
-    fromDate ? { key: 'from', label: `${locale === 'ar' ? 'من' : 'from'} ${formatDate(fromDate, locale)}`, clear: () => setFromDate('') } : null,
-    toDate ? { key: 'to', label: `${locale === 'ar' ? 'إلى' : 'to'} ${formatDate(toDate, locale)}`, clear: () => setToDate('') } : null,
+    fromDate ? { key: 'from', label: `${locale === 'ar' ? 'من' : 'from'} ${shortDate(fromDate, locale)}`, clear: () => setFromDate('') } : null,
+    toDate ? { key: 'to', label: `${locale === 'ar' ? 'إلى' : 'to'} ${shortDate(toDate, locale)}`, clear: () => setToDate('') } : null,
     query.trim() ? { key: 'q', label: `«${query.trim()}»`, clear: () => setQuery('') } : null
   ].filter(Boolean) as { key: string; label: string; clear: () => void }[]
 

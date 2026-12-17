@@ -67,3 +67,12 @@ export function formatBytes(value: number | null | undefined, locale: 'ar' | 'en
   }
   return `${formatNumber(size, locale, unit === 0 ? 0 : 1)} ${units[unit]}`
 }
+
+
+/** The numeric day the date fields and their filter chips both print, so the two can never differ. */
+export function shortDate(value: string | null | undefined, locale: 'ar' | 'en'): string {
+  if (!value) return ''
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date)
+}

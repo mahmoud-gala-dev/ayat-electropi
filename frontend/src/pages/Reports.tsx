@@ -7,7 +7,7 @@ import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
 import { FileTypeIcon } from '../components/fileType'
-import { formatBytes, formatDate, formatDateTime } from '../components/format'
+import { formatBytes, formatDate, formatDateTime, shortDate } from '../components/format'
 import { Check, ChevronLeft, FileCode2, FileJson, FileSpreadsheet, FileText, FileType, Folder, FolderOpen } from 'lucide-react'
 
 const FORMATS = ['html', 'pdf', 'xlsx', 'docx', 'json']
@@ -183,8 +183,8 @@ export default function Reports() {
     companyFilter ? { key: 'company', label: companyFilter, clear: () => setCompanyFilter('') } : null,
     localeFilter ? { key: 'locale', label: localeFilter === 'ar' ? (locale === 'ar' ? 'العربية' : 'Arabic') : (locale === 'ar' ? 'الإنجليزية' : 'English'), clear: () => setLocaleFilter('') } : null,
     formatFilter ? { key: 'format', label: FORMAT_WORD[formatFilter] ? (locale === 'ar' ? FORMAT_WORD[formatFilter].ar : FORMAT_WORD[formatFilter].en) : formatFilter, clear: () => setFormatFilter('') } : null,
-    fromDate ? { key: 'from', label: `${locale === 'ar' ? 'من' : 'from'} ${formatDate(fromDate, locale)}`, clear: () => setFromDate('') } : null,
-    toDate ? { key: 'to', label: `${locale === 'ar' ? 'إلى' : 'to'} ${formatDate(toDate, locale)}`, clear: () => setToDate('') } : null,
+    fromDate ? { key: 'from', label: `${locale === 'ar' ? 'من' : 'from'} ${shortDate(fromDate, locale)}`, clear: () => setFromDate('') } : null,
+    toDate ? { key: 'to', label: `${locale === 'ar' ? 'إلى' : 'to'} ${shortDate(toDate, locale)}`, clear: () => setToDate('') } : null,
     query.trim() ? { key: 'q', label: `«${query.trim()}»`, clear: () => setQuery('') } : null
   ].filter(Boolean) as { key: string; label: string; clear: () => void }[]
 

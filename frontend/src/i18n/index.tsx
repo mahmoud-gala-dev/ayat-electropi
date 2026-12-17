@@ -284,6 +284,20 @@ export function serviceLabel(title: string | null | undefined, locale: string, a
   return base
 }
 
+/** A knowledge-base document title as the reader should see it.
+
+The five offerings the app seeds ship with English titles and a "(starter content)" marker. In Arabic
+they are named in Arabic, and the marker is dropped in both languages because it only described where
+the document came from. A document the user uploaded keeps its own title exactly as it is.
+*/
+export function documentLabel(title: string | null | undefined, locale: string): string {
+  const raw = String(title || '')
+  const starter = /\(\s*(?:starter content|starter|sample|demo)\s*\)\s*$/i.test(raw)
+  const base = raw.replace(/\s*\((?:starter content|starter|sample|demo)\)\s*$/i, '').trim()
+  if (!starter) return base || raw
+  return locale === 'ar' ? SERVICE_NAMES_AR[base] || base : base
+}
+
 const PROVIDER_NAMES_AR: Record<string, string> = {
   gemini: 'جيميناي', tavily: 'تافلي', signalhire: 'سيجنال هاير', openai: 'أوبن إيه آي',
   railway: 'ريلواي', system: 'النظام', internal: 'داخلي', local: 'محلي', hash: 'محلي'

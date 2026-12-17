@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, RightRail, SectionTitle, Select, Skeleton, Textarea, Toast } from '../components/ui'
-import { useI18n, providerLabel, statusLabel } from '../i18n'
+import { useI18n, providerLabel, statusLabel, documentLabel } from '../i18n'
 import { formatNumber } from '../components/format'
 
 /** Category keys the importer writes, in the reader's language, for the row line. */
@@ -307,7 +307,7 @@ export default function KnowledgeBase() {
           <ul className="space-y-2 text-[11px]">
             {results.map((result) => (
               <li key={result.chunk_id} className="rounded-xl border border-line px-3 py-2">
-                <p className="font-bold">{result.document_title} <span className="text-muted">· {result.score}</span></p>
+                <p className="font-bold">{documentLabel(result.document_title, locale)} <span className="text-muted">· {result.score}</span></p>
                 <p className="text-muted">{result.text.slice(0, 220)}…</p>
               </li>
             ))}
@@ -506,7 +506,7 @@ function DocumentRow({ document, onChange, readOnly }: { document: any; onChange
   const [chunks, setChunks] = useState<any[]>([])
   const target = useContextTarget([
     { id: 'open', ar: 'عرض المقاطع', en: 'View chunks', action: () => { setOpen(true); api.kbChunks(document.id).then((payload) => setChunks(payload.chunks)) } },
-    { id: 'copy', ar: 'نسخ المرجع', en: 'Copy reference', action: () => copyText(referenceFor([document.title, document.category, `v${document.current_version}`, `${document.chunk_count} chunks`, document.id])) },
+    { id: 'copy', ar: 'نسخ المرجع', en: 'Copy reference', action: () => copyText(referenceFor([documentLabel(document.title, locale), document.category, `v${document.current_version}`, `${document.chunk_count} chunks`, document.id])) },
     // A read-only visitor sees only what it can actually do.
     ...(readOnly ? [] : [
       { id: 'reindex', ar: 'إعادة الفهرسة', en: 'Re-index', action: () => api.kbReindex(document.id).then(onChange) },
@@ -519,7 +519,7 @@ function DocumentRow({ document, onChange, readOnly }: { document: any; onChange
         <div className="flex min-w-0 items-start gap-3">
           <FileTypeIcon name={document.filename || document.title} mime={document.mime_type} />
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-bold" title={document.title}>{document.title}</h2>
+            <h2 className="truncate text-sm font-bold" title={documentLabel(document.title, locale)}>{documentLabel(document.title, locale)}</h2>
             <p className="text-[11px] text-muted">
               {[
                 categoryLabel(document.category, locale),

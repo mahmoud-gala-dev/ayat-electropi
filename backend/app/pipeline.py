@@ -261,6 +261,8 @@ class ResearchPipeline:
                 self.company.industry = merged["industry"]
             if merged.get("canonical_name"):
                 self.company.canonical_name = merged["canonical_name"]
+            if merged.get("city"):
+                self.company.city = str(merged["city"])[:120]
             self.db.commit()
 
         grounded = sources_service.dedupe_sources(
@@ -405,6 +407,7 @@ class ResearchPipeline:
         canonical = profile_company.get("canonical_name") or self.company.name
         self.company.canonical_name = canonical
         self.company.industry = profile_company.get("industry") or self.company.industry
+        self.company.city = str(profile_company.get("city") or self.company.city or "")[:120]
         by_category: dict[str, int] = {}
         by_type: dict[str, int] = {}
         for claim in claims:

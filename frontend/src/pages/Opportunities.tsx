@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, PageHead, Toolbar } from '../components/ui'
 import { departmentLabel, PRIORITY_TEXT, serviceLabel, statusLabel, useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
+import EgyptMap from '../components/EgyptMap'
 import { copyText, referenceFor } from '../components/clipboard'
 import { formatNumber } from '../components/format'
 
@@ -15,6 +16,7 @@ export default function Opportunities() {
   const [error, setError] = useState('')
   const [priority, setPriority] = useState('')
   const [company, setCompany] = useState('')
+  const [mapSelected, setMapSelected] = useState<string | null>(null)
 
   useEffect(() => {
     api.runs({ limit: 40 })
@@ -24,7 +26,7 @@ export default function Opportunities() {
           try {
             const matches = await api.matches(run.id)
             for (const match of matches.matches) {
-              collected.push({ ...match, company: run.company?.canonical_name || run.company?.name, runId: run.id, simulated: run.simulated })
+              collected.push({ ...match, company: run.company?.canonical_name || run.company?.name, city: run.company?.city || '', runId: run.id, simulated: run.simulated })
             }
           } catch { /* skip runs without matches */ }
         }
@@ -50,6 +52,14 @@ export default function Opportunities() {
     }
     return [...map.values()].sort((a, b) => b.top - a.top)
   })()
+  const mapCompanies = grouped.map((group) => ({
+    company: group.company,
+    city: group.rows[0]?.city || '',
+    score: group.top,
+    opportunities: group.rows.length,
+    runId: group.runId,
+    topService: group.rows[0]?.service
+  }))
   const activeFilters = [
     company ? { key: 'company', label: company, clear: () => setCompany('') } : null,
     priority ? { key: 'priority', label: locale === 'ar' ? PRIORITY_TEXT[priority]?.ar : PRIORITY_TEXT[priority]?.en, clear: () => setPriority('') } : null
@@ -123,6 +133,53 @@ export default function Opportunities() {
       {error ? <ErrorState message={error} /> : null}
       {!rows ? <div className="space-y-2">{[0, 1, 2].map((index) => <Skeleton key={index} className="h-16" />)}</div> : null}
       {rows && filtered.length === 0 ? <EmptyState title={t('common.empty')} body={locale === 'ar' ? 'شغّل بحثاً لشركة لتوليد الفرص المقيَّمة.' : 'Run research to generate scored opportunities.'} action={<Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>} /> : null}
+
+      {rows && filtered.length ? (
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <EgyptMap companies={mapCompanies} selected={mapSelected} onSelect={setMapSelected} />
+          <div className="rounded-3xl border border-line bg-white/[0.02] p-4">
+            {(() => {
+              const entry = mapCompanies.find((item) => item.company === mapSelected) || mapCompanies[0]
+              if (!entry) return null
+              return (
+                <div className="space-y-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                    {mapSelected ? (locale === 'ar' ? 'الشركة المحددة' : 'Selected company') : (locale === 'ar' ? 'أعلى شركة' : 'Top company')}
+                  </p>
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-violet to-cyan text-base font-black text-white">
+                      {entry.company.slice(0, 1)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-extrabold text-ink">{entry.company}</p>
+                      <p className="text-[11px] text-muted">{entry.city || (locale === 'ar' ? 'مدينة غير معروفة' : 'City unknown')}</p>
+                    </div>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-2 text-[12px]">
+                    <div className="rounded-xl border border-line px-2.5 py-2">
+                      <dt className="text-[10px] text-muted">{locale === 'ar' ? 'أعلى درجة' : 'Top score'}</dt>
+                      <dd className="text-base font-extrabold tabular-nums text-violet">{formatNumber(entry.score, locale, 1)}</dd>
+                    </div>
+                    <div className="rounded-xl border border-line px-2.5 py-2">
+                      <dt className="text-[10px] text-muted">{locale === 'ar' ? 'الفرص' : 'Opportunities'}</dt>
+                      <dd className="text-base font-extrabold tabular-nums text-ink">{formatNumber(entry.opportunities, locale)}</dd>
+                    </div>
+                  </dl>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button size="sm" onClick={() => navigate(`/reports?run=${entry.runId}`)}>{locale === 'ar' ? 'فتح التقرير' : 'Open report'}</Button>
+                    <button type="button" className="min-h-9 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-muted hover:text-ink" onClick={() => navigate(`/contacts?run=${entry.runId}`)}>
+                      {locale === 'ar' ? 'جهات الاتصال' : 'Contacts'}
+                    </button>
+                    <button type="button" className="min-h-9 rounded-lg border border-line px-2.5 text-[11px] font-semibold text-muted hover:text-ink" onClick={() => navigate(`/strategist?run=${entry.runId}`)}>
+                      {locale === 'ar' ? 'الاستراتيجية' : 'Strategy'}
+                    </button>
+                  </div>
+                </div>
+              )
+            })()}
+          </div>
+        </div>
+      ) : null}
 
       {grouped.map((group) => (
         <section key={group.company} className="overflow-hidden rounded-3xl border border-line bg-white/[0.03]">

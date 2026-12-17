@@ -64,6 +64,7 @@ class Company(Base, TimestampMixin):
     website = Column(String(500), default="")
     domain = Column(String(255), default="", index=True)
     industry = Column(String(200), default="")
+    city = Column(String(120), default="")
     identity_status = Column(String(30), default="unresolved")  # confirmed|probable|ambiguous|unresolved
     identity_notes = Column(Text, default="")
     created_by = Column(String(32), ForeignKey("users.id"))

@@ -104,12 +104,15 @@ HARD RULES
 6. Write every human-readable string TWICE: once in English, once in Arabic. The Arabic field is
    the same fact for an Arabic business reader, written as native Arabic prose, not a word-for-word
    translation of the English line. Facts, figures, dates and URLs are identical in both.
-7. Output ONLY the JSON object described by the schema. No markdown, no commentary.
+7. "city" is the company's headquarters city as the cited sources state it, in English, and an
+   empty string when no source names one. Never guess a city from the country or the name.
+8. Output ONLY the JSON object described by the schema. No markdown, no commentary.
 
 JSON SCHEMA
 {
   "company": {"canonical_name": string, "website": string, "country": string,
-               "industry": string, "summary": string},
+               "industry": string, "summary": string,
+               "city": string},
   "sections": {
     "<category>": [
       {"statement": string, "statement_ar": string, "source_url": string, "source_title": string,

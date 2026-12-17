@@ -104,6 +104,23 @@ def backfill_all(request: Request, user: User = Depends(require_write_access),
             "failed": failed, "runs": done}
 
 
+@router.post("/backfill-city/all")
+def backfill_city_all(request: Request, user: User = Depends(require_write_access),
+                      db: Session = Depends(get_db)):
+    """Place each company on the map from its own cited claims, and never from a guess."""
+    from ..models import Company
+    from ..services import city_backfill
+
+    written = []
+    for company in db.query(Company).all():
+        value = city_backfill.backfill_company_city(db, company)
+        if value:
+            written.append({"company_id": company.id, "name": company.name, "city": value})
+    log(db, "company.city_backfill", user=user, request=request, entity_type="company",
+        entity_id="all", meta={"written": len(written)})
+    return {"companies": db.query(Company).count(), "placed": len(written), "written": written}
+
+
 @router.get("/reports")
 def list_reports(run_id: str = "", user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     query = db.query(Report)

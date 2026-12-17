@@ -31,6 +31,7 @@ def company(row) -> dict:
         "website": row.website,
         "domain": row.domain,
         "industry": row.industry,
+        "city": getattr(row, "city", "") or "",
         "identity_status": row.identity_status,
         "identity_notes": row.identity_notes,
         "created_at": iso(row.created_at),

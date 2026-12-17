@@ -384,8 +384,12 @@ class GeminiClient:
 
     def grounding_probe(self) -> dict:
         """One tiny grounded call: does this project actually allow Google Search grounding?"""
-        result = self.generate("Name the official website of ElectroPi in one short sentence.",
-                               tools=True, max_tokens=2048)
+        # The question has to need a search: one the model can answer from memory comes back with no
+        # grounding metadata even when the project allows grounding.
+        result = self.generate(
+            "Search the web for one recent news headline about the food company Domty in Egypt, "
+            "then answer with that headline and the page it came from.",
+            tools=True, max_tokens=2048)
         return {"ok": True, "chunks": len(result.get("grounding_chunks") or []),
                 "queries": result.get("queries") or []}
 

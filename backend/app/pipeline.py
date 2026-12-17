@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import datetime as dt
+
+from .config import settings
 import logging
 from typing import Optional
 
@@ -227,7 +229,9 @@ class ResearchPipeline:
         self.run.simulated = bool(result.get("simulated"))
         self.run.model = result.get("model") or getattr(client, "model", "")
         self.model_note = result.get("model_note") or ""
-        self.run.grounding_used = bool(result.get("grounding_chunks"))
+        # Only Google's own grounding metadata counts as grounding. Tavily sources are real pages
+        # too, but they are a search result set, not a grounded answer.
+        self.run.grounding_used = self.search_provider != "tavily" and bool(result.get("grounding_chunks"))
         usage = result.get("usage") or {}
         tokens_in = int(usage.get("tokens_in") or 0)
         tokens_out = int(usage.get("tokens_out") or 0)
@@ -550,6 +554,23 @@ def reconcile_runs(db: Session) -> int:
         try:
             if finalize_run(db, run) != before:
                 fixed += 1
+                continue
+            if settings.redis_url:
+                # A Redis-backed worker service outlives this web process and will pick the run up.
+                continue
+            # The inline worker does not survive a restart, so a run still open at boot has no
+            # worker left. Say that plainly instead of leaving it at "running" for ever.
+            stages = db.query(ResearchStage).filter(ResearchStage.run_id == run.id).all()
+            for stage in stages:
+                if stage.status in ("pending", "running"):
+                    stage.status = "skipped"
+                    stage.detail = stage.detail or "stopped when the server restarted"
+            run.status = "blocked"
+            run.error = ("The server restarted while this run was working, so it stopped. "
+                         "Start it again from the research page.")
+            run.finished_at = run.finished_at or dt.datetime.now(dt.timezone.utc)
+            db.commit()
+            fixed += 1
         except Exception:  # noqa: BLE001 - reconciliation must never stop the app from booting
             db.rollback()
             logger.exception("could not reconcile run %s", run.id)

@@ -256,6 +256,8 @@ def test_search_chain(request: Request, admin: User = Depends(require_admin), db
               else "No Tavily API key is stored, so the fallback cannot run yet"}
     log(db, "integrations.search_tested", user=admin, request=request, entity_type="settings",
         meta={"google_ok": google["ok"], "google_code": google["code"], "tavily": bool(tavily_key)})
+    google["thinking_setting"] = getattr(client, "thinking_setting", "")
+    google["thinking_note"] = getattr(client, "thinking_note", "")
     return {"chain": search_chain.chain_for(
                 settings_service.get(db, "research_search_provider", "google") or "google"),
             "google": google, "tavily": tavily}

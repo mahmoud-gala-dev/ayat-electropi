@@ -379,13 +379,13 @@ class GeminiClient:
         grounding, or the model itself being out of quota. True means the model is fine, so the
         refusal was about the grounded call.
         """
-        self.generate("Reply with the single word: ok", tools=False, max_tokens=8)
+        self.generate("Reply with the single word: ok", tools=False, max_tokens=512)
         return True
 
     def grounding_probe(self) -> dict:
         """One tiny grounded call: does this project actually allow Google Search grounding?"""
         result = self.generate("Name the official website of ElectroPi in one short sentence.",
-                               tools=True, max_tokens=128)
+                               tools=True, max_tokens=2048)
         return {"ok": True, "chunks": len(result.get("grounding_chunks") or []),
                 "queries": result.get("queries") or []}
 
@@ -558,6 +558,7 @@ class GeminiClient:
             try:
                 data = self._post(payload)
                 self._thinking_style = style
+                self.thinking_setting = style
                 break
             except ProviderError as exc:
                 if not self._thinking_rejection(exc):
@@ -565,6 +566,7 @@ class GeminiClient:
                 nxt = next((candidate for candidate in ("level_low", "none") if candidate not in tried), None)
                 if not nxt:
                     raise
+                self.thinking_note = f"{style} rejected: {exc}"
                 tried.add(nxt)
                 style = nxt
         candidates = data.get("candidates") or []

@@ -87,9 +87,9 @@ DEPARTMENTS = [
 ]
 
 DEPTHS = {
-    "quick": {"calls": 1, "max_tokens": 6000, "label": {"ar": "سريع", "en": "Quick"}},
-    "deep": {"calls": 2, "max_tokens": 7000, "label": {"ar": "عميق", "en": "Deep"}},
-    "advanced": {"calls": 3, "max_tokens": 8000, "label": {"ar": "متقدم", "en": "Advanced"}},
+    "quick": {"calls": 1, "max_tokens": 24000, "label": {"ar": "سريع", "en": "Quick"}},
+    "deep": {"calls": 2, "max_tokens": 16000, "label": {"ar": "عميق", "en": "Deep"}},
+    "advanced": {"calls": 3, "max_tokens": 16000, "label": {"ar": "متقدم", "en": "Advanced"}},
 }
 
 STAGES = [

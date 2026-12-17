@@ -4,7 +4,7 @@ Status vocabulary: **DONE** (implemented and verified by a test or an inspected 
 **PARTIAL** (implemented, not yet verified end to end), **BLOCKED** (needs a credential or a service
 that is not available here), **MISSING** (not built yet).
 
-Last updated: 2026-12-17, after commit `ae47c3a` (the public demo login made read-only).
+Last updated: 2026-12-17 evening, after the report/PDF, language and settings work (commit `869b7e0`).
 
 ## 2. Company research engine
 | Requirement | Status | Evidence |
@@ -71,7 +71,8 @@ Last updated: 2026-12-17, after commit `ae47c3a` (the public demo login made rea
 | Requirement | Status | Evidence |
 | --- | --- | --- |
 | Interactive standalone HTML | DONE | generated and inspected in `test_exports_are_real_files` |
-| Professional PDF with Arabic support | DONE | ReportLab + Amiri shaping; `%PDF` header and page count asserted |
+| Professional PDF with Arabic support | DONE | The PDF is the same HTML report printed by the headless Chromium that ships in the container, so the two files are one document. Verified 2026-12-17 by calling the renderer directly on a completed run: A4 594.96 x 841.92 pts, 9 pages for the sample run and 11 for a live run, every font face embedded (`pdffonts` reports emb=yes for all 25 faces), so it prints on a machine with no Arabic font installed. A stored PDF is re-rendered on download, so an older layout can never be served. |
+| One language per file | DONE | The Arabic report prints only Arabic (an English word inside brackets is dropped; acronyms and proper names stay) and the English report prints only English. A stored value that holds both languages is split, and a value in the wrong language is left out rather than printed. Scanned page by page: 273 text lines, the only Latin left is the company name, its brands and URL slugs. |
 | Multi-sheet Excel | DONE | openpyxl; sheets Overview/Claims/Sources/Matches/... asserted |
 | Structured JSON | DONE | parsed and asserted |
 | Sources preserved, contact permissions respected | DONE | contacts only with `include_contacts` + role check |
@@ -83,6 +84,8 @@ Last updated: 2026-12-17, after commit `ae47c3a` (the public demo login made rea
 | SignalHire key, test, credits, approval, usage logs | DONE | endpoints tested; Decision Makers screen built and captured; the live call itself is BLOCKED until a key is entered |
 | Keys never exposed in responses, logs or exports | DONE | `test_settings_never_return_secrets` (stored encrypted, snapshot returns booleans only) |
 | Language, theme, branding, export template, retention | DONE | settings store + UI controls |
+| Editable research prompt, with restore to default | DONE | `research_prompt` setting, written into every run's prompt as "Analyst instructions" while the JSON contract stays fixed; «حفظ التعليمات» and «استعادة الافتراضي» in Settings; `tests/test_research_prompt.py` (4 tests) covers storage, restore, rejection of an unknown key and the text reaching the model prompt |
+| Settings screen reads in one language | DONE | a blocked integration says «يحتاج مفتاحاً: GEMINI_API_KEY» instead of the backend's English reason; connection result and save toast localized |
 
 ## 12–15. Stack, pipeline, UI, security
 | Requirement | Status | Evidence |
@@ -149,8 +152,9 @@ Last updated: 2026-12-17, after commit `ae47c3a` (the public demo login made rea
 | Electron desktop application | DONE | `frontend/electron/main.cjs` + preload with context isolation; the `desktop` CI job boots the real main process under xvfb, loads the built renderer, waits for React to paint and asserts the shell mounted (green on `f27ad15`) |
 | Animated startup screen with real progress, skippable | DONE | `frontend/src/components/Splash.tsx` drives steps from real startup work; Skip control; `prefers-reduced-motion` honoured |
 | Right-click context menu | DONE | `frontend/src/components/ContextMenu.tsx`; Playwright test `context menu opens on a table row` |
-| PWA install and auto-update | DONE | `vite-plugin-pwa`, maskable icons, update prompt; the scene art is in the precache list |
+| PWA install and auto-update | DONE | `vite-plugin-pwa`, maskable icons, update prompt; the app shell is in the precache list |
 | Responsive layouts down to 390 px | DONE | Playwright runs desktop, tablet and Pixel 7; mobile bottom nav and card tables |
+| Language rule enforced by a test | DONE | `frontend/e2e/bilingual.spec.ts` walks every screen in both languages and fails on an English word in the Arabic view (except names, acronyms, file names and the interface words the app prints in English) and on an Arabic word in the English view. Green in both directions on 2026-12-17. |
 | Design refinement of the six workspace screens to the supplied exports | DONE | Company Research, Knowledge Base, AI Matching, Contacts, Reports and Settings share the page hero, filter chips, count badges and agent rail in Arabic and English; captures in `docs/screenshots/` and `/downloads/six-final` |
 | Gemini and SignalHire live calls | BLOCKED – the owner enters the key in Settings, presses Save key, then Test connection |
 | Working Windows download link | DONE – signed-out download of `v1.0.1` returns 200 (see the installer row) |

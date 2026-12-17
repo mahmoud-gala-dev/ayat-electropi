@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, PageHead } from '../components/ui'
-import { departmentLabel, serviceLabel, useI18n } from '../i18n'
+import { departmentLabel, PRIORITY_TEXT, serviceLabel, useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 
@@ -41,7 +41,9 @@ export default function Opportunities() {
         </div>
         <select value={priority} onChange={(event) => setPriority(event.target.value)} className="rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs">
           <option value="">{t('common.all')}</option>
-          {['high', 'medium', 'low'].map((value) => <option key={value} value={value}>{value}</option>)}
+          {['high', 'medium', 'low'].map((value) => (
+            <option key={value} value={value}>{locale === 'ar' ? PRIORITY_TEXT[value]?.ar : PRIORITY_TEXT[value]?.en}</option>
+          ))}
         </select>
       </div>
 

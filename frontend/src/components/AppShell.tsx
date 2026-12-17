@@ -25,11 +25,14 @@ const NAV = [
   { to: '/settings', key: 'nav.settings', icon: Settings }
 ]
 
-/** The second line of every nav item is the same label in the other language. */
+/**
+ * The second line of a nav item repeats the label in the other language. An Arabic screen keeps it
+ * Arabic, so the second line only appears for an English reader.
+ */
 function otherLabel(key: string, locale: 'ar' | 'en'): string {
+  if (locale === 'ar') return ''
   const entry = LABELS[key]
-  if (!entry) return ''
-  return locale === 'ar' ? entry[1] : entry[0]
+  return entry ? entry[0] : ''
 }
 
 const LABELS: Record<string, [string, string]> = {

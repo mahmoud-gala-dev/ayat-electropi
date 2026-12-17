@@ -95,7 +95,7 @@ export default function Contacts() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold">{locale === 'ar' ? 'أدوار الشركة' : 'Company roles'}</h2>
-              <p className="text-[10px] uppercase tracking-[0.12em] text-muted">Company roles</p>
+              <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'أدوار الشركة' : 'Company roles'}</p>
             </div>
             <Badge tone="cyan">{visible.length}</Badge>
           </div>

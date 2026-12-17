@@ -35,7 +35,7 @@ export default function CompanyProfile() {
             <Badge tone={company.identity_status === 'confirmed' ? 'ok' : company.identity_status === 'ambiguous' ? 'warn' : 'neutral'}>
               {t('profile.identity')}: {company.identity_status}
             </Badge>
-            {run?.simulated ? <Badge tone="warn">SIMULATED</Badge> : null}
+            {run?.simulated ? <Badge tone="warn">{locale === 'ar' ? 'محاكاة' : 'SIMULATED'}</Badge> : null}
             {run ? <Badge tone={statusTone(run.status)}>{statusLabel(run.status, locale)}</Badge> : null}
           </>
         }

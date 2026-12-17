@@ -536,6 +536,11 @@ class ResearchPipeline:
                      detail_ar=f"تم توليد تقرير HTML ({report.size_bytes} بايت)")
 
 
+# Arabic wording for two values that are stored as machine names.
+DEPTH_LABELS_AR = {"quick": "سريعة", "deep": "عميقة", "advanced": "متقدمة"}
+IDENTITY_LABELS_AR = {"resolved": "مؤكدة", "ambiguous": "غير مؤكدة", "unresolved": "غير محددة"}
+
+
 def _role_relevance(role: dict) -> float:
     department = (role.get("department") or "").lower()
     title = (role.get("role_title") or "").lower()

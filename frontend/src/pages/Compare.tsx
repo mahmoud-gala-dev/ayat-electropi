@@ -4,7 +4,7 @@ import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, PageHead } from 
 import { useI18n } from '../i18n'
 
 export default function Compare() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [companies, setCompanies] = useState<any[]>([])
   const [selected, setSelected] = useState<string[]>([])
   const [rows, setRows] = useState<any[] | null>(null)
@@ -47,7 +47,7 @@ export default function Compare() {
       </Card>
 
       {!rows ? <Skeleton className="h-40" /> : null}
-      {rows && rows.length === 0 ? <EmptyState title={t('common.empty')} body="Select at least two researched companies." /> : null}
+      {rows && rows.length === 0 ? <EmptyState title={t('common.empty')} body={locale === 'ar' ? 'اختر شركتين تم بحثهما على الأقل.' : 'Select at least two researched companies.'} /> : null}
       {rows?.length ? (
         <div className="grid gap-3 lg:grid-cols-3">
           {rows.map((row) => (

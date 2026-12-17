@@ -370,7 +370,7 @@ export default function KnowledgeBase() {
             <div className="mb-2 flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold">{locale === 'ar' ? 'المصادر المحفوظة' : 'Saved sources'}</h2>
-                <p className="text-[10px] uppercase tracking-[0.12em] text-muted">Saved sources</p>
+                <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'المصادر المحفوظة' : 'Saved sources'}</p>
               </div>
               <Badge tone="cyan">{visible.length}</Badge>
             </div>

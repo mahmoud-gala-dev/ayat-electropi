@@ -86,7 +86,7 @@ export default function Reports() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold">{locale === 'ar' ? 'التقارير المُنشأة' : 'Generated reports'}</h2>
-              <p className="text-[10px] uppercase tracking-[0.12em] text-muted">Generated reports</p>
+              <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'التقارير المُنشأة' : 'Generated reports'}</p>
             </div>
             <Badge tone="cyan">{visibleReports.length}</Badge>
           </div>

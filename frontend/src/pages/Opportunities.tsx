@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, PageHead } from '../components/ui'
-import { useI18n } from '../i18n'
+import { departmentLabel, serviceLabel, useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 
 export default function Opportunities() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const navigate = useNavigate()
   const [rows, setRows] = useState<any[] | null>(null)
   const [error, setError] = useState('')
@@ -47,17 +47,17 @@ export default function Opportunities() {
 
       {error ? <ErrorState message={error} /> : null}
       {!rows ? <div className="space-y-2">{[0, 1, 2].map((index) => <Skeleton key={index} className="h-16" />)}</div> : null}
-      {rows && filtered.length === 0 ? <EmptyState title={t('common.empty')} body="Run research to generate scored opportunities." action={<Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>} /> : null}
+      {rows && filtered.length === 0 ? <EmptyState title={t('common.empty')} body={locale === 'ar' ? 'شغّل بحثاً لشركة لتوليد الفرص المقيَّمة.' : 'Run research to generate scored opportunities.'} action={<Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>} /> : null}
 
       {filtered.map((row) => (
-        <OpportunityRow key={`${row.runId}-${row.id}`} row={row} navigate={navigate} openLabel={t('common.open')} />
+        <OpportunityRow key={`${row.runId}-${row.id}`} row={row} navigate={navigate} openLabel={t('common.open')} locale={locale} />
       ))}
     </div>
   )
 }
 
 /** One scored opportunity. Right click offers the same three things as the buttons. */
-function OpportunityRow({ row, navigate, openLabel }: { row: any; navigate: (path: string) => void; openLabel: string }) {
+function OpportunityRow({ row, navigate, openLabel, locale }: { row: any; navigate: (path: string) => void; openLabel: string; locale: string }) {
   const target = useContextTarget([
     { id: 'open', ar: 'فتح المطابقة', en: 'Open matching', action: () => navigate(`/matching?run=${row.runId}`) },
     { id: 'copy', ar: 'نسخ الدرجة', en: 'Copy score', action: () => copyText(referenceFor([row.service, row.company, row.score])) },
@@ -66,11 +66,15 @@ function OpportunityRow({ row, navigate, openLabel }: { row: any; navigate: (pat
   return (
     <Card {...target} data-row="opportunity" className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-sm font-bold">{row.service}</p>
-        <p className="text-[11px] text-muted">{row.company} · {row.department}{row.simulated ? ' · SIMULATED' : ''}</p>
+        <p className="text-sm font-bold">{serviceLabel(row.service, locale)}</p>
+        <p className="text-[11px] text-muted">{row.company} · {departmentLabel(row.department, locale)}{row.simulated ? (locale === 'ar' ? ' · محاكاة' : ' · SIMULATED') : ''}</p>
       </div>
       <div className="flex items-center gap-3">
-        <Badge tone={row.priority === 'high' ? 'ok' : row.priority === 'medium' ? 'warn' : 'neutral'}>{row.priority}</Badge>
+        <Badge tone={row.priority === 'high' ? 'ok' : row.priority === 'medium' ? 'warn' : 'neutral'}>
+          {locale === 'ar'
+            ? ({ high: 'أولوية عالية', medium: 'أولوية متوسطة', low: 'أولوية منخفضة' } as Record<string, string>)[row.priority] || row.priority
+            : row.priority}
+        </Badge>
         <span className="text-lg font-extrabold text-violet">{row.score}</span>
         <Button size="sm" variant="outline" onClick={() => navigate(`/matching?run=${row.runId}`)}>{openLabel}</Button>
       </div>

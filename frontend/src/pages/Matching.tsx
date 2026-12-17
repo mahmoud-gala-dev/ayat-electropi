@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, ProgressBar, RightRail, SectionTitle, Skeleton } from '../components/ui'
-import { useI18n, pickText } from '../i18n'
+import { departmentLabel, pickText, PRIORITY_TEXT, serviceLabel, statusLabel, useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
 export default function Matching() {
@@ -69,7 +69,7 @@ export default function Matching() {
 
       {error ? <ErrorState message={error} /> : null}
       {!matches ? <div className="space-y-2">{[0, 1, 2].map((index) => <Skeleton key={index} className="h-24" />)}</div> : null}
-      {matches && matches.length === 0 ? <EmptyState title={t('common.empty')} body="Run research and add knowledge base documents to generate matches." action={<Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>} /> : null}
+      {matches && matches.length === 0 ? <EmptyState title={t('common.empty')} body={locale === 'ar' ? 'شغّل بحثاً وأضف مستندات للقاعدة المعرفية لتوليد المطابقات.' : 'Run research and add knowledge base documents to generate matches.'} action={<Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>} /> : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-4">
@@ -84,7 +84,7 @@ export default function Matching() {
           <dl className="space-y-2 text-[11px]">
             <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'المطابقات' : 'Matches'}</dt><dd className="font-bold">{matches ? matches.length : '—'}</dd></div>
             <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'متوسط الدرجة' : 'Average score'}</dt><dd className="font-bold">{averageScore ?? '—'}</dd></div>
-            <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'أعلى خدمة' : 'Top service'}</dt><dd className="max-w-[60%] truncate font-bold">{topMatch?.service || '—'}</dd></div>
+            <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'أعلى خدمة' : 'Top service'}</dt><dd className="max-w-[60%] truncate font-bold">{topMatch ? serviceLabel(topMatch.service, locale, topMatch.service_ar) : '—'}</dd></div>
           </dl>
         </Card>
         {criteria.length ? (
@@ -107,8 +107,8 @@ export default function Matching() {
         <AgentCard
           ar="آية · المطابقة"
           en="Aya · Matching"
-          statusAr={topMatch ? `أعلى تطابق: ${topMatch.service}` : 'لا توجد مطابقات بعد'}
-          statusEn={topMatch ? `Best fit: ${topMatch.service}` : 'No matches yet'}
+          statusAr={topMatch ? `أعلى تطابق: ${serviceLabel(topMatch.service, 'ar', topMatch.service_ar)}` : 'لا توجد مطابقات بعد'}
+          statusEn={topMatch ? `Best fit: ${serviceLabel(topMatch.service, 'en')}` : 'No matches yet'}
         />
       </RightRail>
       </div>
@@ -124,6 +124,39 @@ const FACTOR_LABELS: Record<string, { ar: string; en: string }> = {
   commercial_signals: { ar: 'المؤشرات التجارية', en: 'Commercial signals' },
   data_confidence: { ar: 'ثقة البيانات', en: 'Data confidence' },
   strategic_fit: { ar: 'الملاءمة الاستراتيجية', en: 'Strategic fit' }
+}
+
+/** The seeded starter offerings, named in Arabic. A document of his keeps its own title. */
+const SERVICE_LABELS: Record<string, { ar: string }> = {
+  'Competitive advantages': { ar: 'المزايا التنافسية' },
+  'Technical capabilities': { ar: 'القدرات التقنية' },
+  'Case study: multi-site maintenance programme': { ar: 'دراسة حالة: برنامج صيانة لعدة مواقع' },
+  'ElectroPi products and services': { ar: 'منتجات وخدمات ElectroPi' },
+  'ElectroPi company profile': { ar: 'الملف التعريفي لشركة ElectroPi' }
+}
+
+const DEPARTMENT_LABELS: Record<string, { ar: string; en: string }> = {
+  operations: { ar: 'العمليات', en: 'operations' },
+  maintenance: { ar: 'الصيانة', en: 'maintenance' },
+  engineering: { ar: 'الهندسة', en: 'engineering' },
+  quality: { ar: 'الجودة', en: 'quality' },
+  technology: { ar: 'التقنية', en: 'technology' },
+  digital_transformation: { ar: 'التحول الرقمي', en: 'digital transformation' },
+  procurement: { ar: 'المشتريات', en: 'procurement' },
+  executive: { ar: 'الإدارة العليا', en: 'executive' },
+  finance: { ar: 'المالية', en: 'finance' },
+  hr: { ar: 'الموارد البشرية', en: 'HR' }
+}
+
+function serviceName(match: any, locale: string): string {
+  const base = String(match?.service || '').replace(/\s*\((?:starter content|starter|sample|demo)\)\s*$/i, '').trim()
+  if (locale === 'ar') return match?.service_ar || SERVICE_LABELS[base]?.ar || base
+  return base
+}
+
+function departmentName(value: string, locale: string): string {
+  const entry = DEPARTMENT_LABELS[String(value || '').toLowerCase()]
+  return entry ? (locale === 'ar' ? entry.ar : entry.en) : String(value || '')
 }
 
 const PRIORITY_LABELS: Record<string, { ar: string; en: string }> = {
@@ -142,16 +175,17 @@ function MatchCard({ match, weights, locale, t }: { match: any; weights: Record<
     <Card className="lift">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-sm font-bold" title={match.service}>{match.service}</h2>
-          <p className="text-[11px] text-muted">{match.department} · {locale === 'ar' ? 'الأولوية' : 'priority'}: {locale === 'ar' ? PRIORITY_LABELS[match.priority]?.ar : PRIORITY_LABELS[match.priority]?.en}</p>
+          <h2 className="truncate text-sm font-bold" title={match.service}>{serviceLabel(match.service, locale, match.service_ar)}</h2>
+          <p className="text-[11px] text-muted">{departmentLabel(match.department, locale)} · {locale === 'ar' ? 'الأولوية' : 'priority'}: {locale === 'ar' ? PRIORITY_TEXT[match.priority]?.ar : PRIORITY_TEXT[match.priority]?.en}</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="text-end">
             <p className={`text-2xl font-extrabold tabular-nums ${tone}`}>{Math.round(score)}</p>
+            <p className="text-[9px] font-semibold text-muted">{locale === 'ar' ? PRIORITY_TEXT[match.priority]?.ar : PRIORITY_TEXT[match.priority]?.en}</p>
             <p className="text-[9px] uppercase tracking-wide text-muted">/ 100</p>
           </div>
           <Badge tone={match.priority === 'high' ? 'ok' : match.priority === 'medium' ? 'warn' : 'neutral'}>
-            {locale === 'ar' ? PRIORITY_LABELS[match.priority]?.ar : PRIORITY_LABELS[match.priority]?.en}
+            {locale === 'ar' ? PRIORITY_TEXT[match.priority]?.ar : PRIORITY_TEXT[match.priority]?.en}
           </Badge>
         </div>
       </div>
@@ -171,7 +205,7 @@ function MatchCard({ match, weights, locale, t }: { match: any; weights: Record<
           <button className="text-[10px] font-semibold text-cyan hover:underline" onClick={() => setOpen((value) => !value)}>
             {open
               ? (locale === 'ar' ? 'أقل' : 'Fewer factors')
-              : (locale === 'ar' ? `و${factors.length - 4} عوامل أخرى` : `${factors.length - 4} more factors`)}
+              : (locale === 'ar' ? `عوامل أخرى (${factors.length - 4})` : `${factors.length - 4} more factors`)}
           </button>
         ) : null}
         {open ? factors.slice(4).map(([key, value]) => (

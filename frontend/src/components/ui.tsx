@@ -12,11 +12,13 @@ export function Card({ children, className, ...rest }: { children: ReactNode; cl
 }
 
 export function SectionTitle({ ar, en, action }: { ar: string; en: string; action?: ReactNode }) {
+  const { locale } = useI18n()
   return (
     <div className="mb-3 flex items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 className="truncate text-[15px] font-bold leading-tight">{ar}</h2>
-        <p className="truncate text-[10px] uppercase tracking-[0.1em] text-muted">{en}</p>
+        {/* The English eyebrow is a second line only for English readers: an Arabic screen stays Arabic. */}
+        {locale === 'en' ? <p className="truncate text-[10px] uppercase tracking-[0.1em] text-muted">{en}</p> : null}
       </div>
       <div className="shrink-0">{action}</div>
     </div>
@@ -24,11 +26,12 @@ export function SectionTitle({ ar, en, action }: { ar: string; en: string; actio
 }
 
 export function PageHead({ ar, en, hint, action }: { ar: string; en: string; hint?: string; action?: ReactNode }) {
+  const { locale } = useI18n()
   return (
     <div className="page-head rise flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
         <h1 className="display-face truncate text-lg font-extrabold leading-tight sm:text-xl">{ar}</h1>
-        <p className="truncate text-[10px] uppercase tracking-[0.16em] text-muted">{en}</p>
+        {locale === 'en' ? <p className="truncate text-[10px] uppercase tracking-[0.16em] text-muted">{en}</p> : null}
         {hint ? <p className="mt-1 text-[11px] text-muted">{hint}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -111,11 +114,12 @@ export function Badge({ children, tone = 'neutral', className }: { children: Rea
 }
 
 export function Stat({ labelAr, labelEn, value, suffix, tone = 'violet' }: { labelAr: string; labelEn: string; value: ReactNode; suffix?: string; tone?: 'violet' | 'cyan' | 'pink' | 'ok' }) {
+  const { locale } = useI18n()
   const colors = { violet: 'text-violet', cyan: 'text-cyan', pink: 'text-pink', ok: 'text-ok' }
   return (
     <Card className="min-w-0">
       <p className="truncate text-xs font-semibold">{labelAr}</p>
-      <p className="truncate text-[10px] uppercase tracking-[0.1em] text-muted">{labelEn}</p>
+      {locale === 'en' ? <p className="truncate text-[10px] uppercase tracking-[0.1em] text-muted">{labelEn}</p> : null}
       <p className={clsx('mt-2 text-2xl font-extrabold sm:text-3xl', colors[tone])}>
         {value}
         {suffix ? <span className="ms-1 text-xs font-medium text-muted">{suffix}</span> : null}
@@ -198,12 +202,13 @@ export function statusTone(status: string): 'ok' | 'warn' | 'bad' | 'neutral' | 
 export function PageHero({
   ar, en, hint, action, children
 }: { ar: string; en: string; hint?: string; action?: ReactNode; children?: ReactNode }) {
+  const { locale } = useI18n()
   return (
     <section className="glass rise rounded-2xl p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="display-face text-xl font-extrabold leading-tight sm:text-2xl">{ar}</h1>
-          <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{en}</p>
+          {locale === 'en' ? <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{en}</p> : null}
           {hint ? <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-muted">{hint}</p> : null}
         </div>
         {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
@@ -242,18 +247,19 @@ export function Chips({
 
 /** The Aya agent card that sits in the right rail of the research, knowledge and matching screens. */
 export function AgentCard({ ar, en, statusAr, statusEn }: { ar: string; en: string; statusAr: string; statusEn: string }) {
+  const { locale } = useI18n()
   return (
     <div className="glass rounded-2xl p-4">
       <div className="flex items-center gap-3">
         <img src="./characters/aya-content.webp" alt="" className="h-12 w-12 rounded-xl object-cover object-top" draggable={false} />
         <div className="min-w-0">
           <p className="truncate text-[13px] font-extrabold">{ar}</p>
-          <p className="truncate text-[10px] uppercase tracking-[0.12em] text-muted">{en}</p>
+          {locale === 'en' ? <p className="truncate text-[10px] uppercase tracking-[0.12em] text-muted">{en}</p> : null}
         </div>
       </div>
       <div className="mt-3 rounded-xl border border-line bg-white/[0.02] px-3 py-2">
         <p className="text-[11px] font-semibold">{statusAr}</p>
-        <p className="text-[10px] text-muted">{statusEn}</p>
+        {locale === 'en' ? <p className="text-[10px] text-muted">{statusEn}</p> : null}
       </div>
     </div>
   )
@@ -265,6 +271,7 @@ export function AgentCard({ ar, en, statusAr, statusEn }: { ar: string; en: stri
  * under summary cards. One render, two presentations.
  */
 export function RightRail({ children, ar = 'التفاصيل', en = 'Details' }: { children: ReactNode; ar?: string; en?: string }) {
+  const { locale } = useI18n()
   const [open, setOpen] = useState(false)
   return (
     <div className="min-w-0">
@@ -276,7 +283,7 @@ export function RightRail({ children, ar = 'التفاصيل', en = 'Details' }:
       >
         <span className="text-start">
           {ar}
-          <span className="ms-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted">{en}</span>
+          {locale === 'en' ? <span className="ms-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted">{en}</span> : null}
         </span>
         <span aria-hidden className="text-base leading-none">{open ? '\u2212' : '+'}</span>
       </button>

@@ -230,3 +230,45 @@ export function statusLabel(status: string | null | undefined, locale: string): 
   if (!entry) return String(status || '')
   return locale === 'ar' ? entry.ar : entry.en
 }
+
+
+/** Offering names and departments are stored as machine values; the screen shows them in Arabic. */
+const SERVICE_NAMES_AR: Record<string, string> = {
+  'Competitive advantages': 'المزايا التنافسية',
+  'Technical capabilities': 'القدرات التقنية',
+  'Case study: multi-site maintenance programme': 'دراسة حالة: برنامج صيانة لعدة مواقع',
+  'ElectroPi products and services': 'منتجات وخدمات ElectroPi',
+  'ElectroPi company profile': 'الملف التعريفي لشركة ElectroPi'
+}
+
+const DEPARTMENT_NAMES: Record<string, { ar: string; en: string }> = {
+  operations: { ar: 'العمليات', en: 'operations' },
+  maintenance: { ar: 'الصيانة', en: 'maintenance' },
+  engineering: { ar: 'الهندسة', en: 'engineering' },
+  quality: { ar: 'الجودة', en: 'quality' },
+  technology: { ar: 'التقنية', en: 'technology' },
+  digital_transformation: { ar: 'التحول الرقمي', en: 'digital transformation' },
+  procurement: { ar: 'المشتريات', en: 'procurement' },
+  executive: { ar: 'الإدارة العليا', en: 'executive' },
+  finance: { ar: 'المالية', en: 'finance' },
+  hr: { ar: 'الموارد البشرية', en: 'HR' }
+}
+
+/** An offering's name without the marker that only made sense inside the document list. */
+export function serviceLabel(title: string | null | undefined, locale: string, arabic?: string): string {
+  const base = String(title || '').replace(/\s*\((?:starter content|starter|sample|demo)\)\s*$/i, '').trim()
+  if (locale === 'ar') return arabic || SERVICE_NAMES_AR[base] || base
+  return base
+}
+
+export function departmentLabel(value: string | null | undefined, locale: string): string {
+  const entry = DEPARTMENT_NAMES[String(value || '').toLowerCase()]
+  if (!entry) return String(value || '')
+  return locale === 'ar' ? entry.ar : entry.en
+}
+
+export const PRIORITY_TEXT: Record<string, { ar: string; en: string }> = {
+  high: { ar: 'أولوية عالية', en: 'high' },
+  medium: { ar: 'أولوية متوسطة', en: 'medium' },
+  low: { ar: 'أولوية منخفضة', en: 'low' }
+}

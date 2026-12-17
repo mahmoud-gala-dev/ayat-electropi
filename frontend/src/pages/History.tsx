@@ -42,7 +42,7 @@ export default function History() {
       {error ? <ErrorState message={error} onRetry={load} /> : null}
       {!runs ? <div className="space-y-2">{[0, 1, 2].map((index) => <Skeleton key={index} className="h-16" />)}</div> : null}
 
-      {runs && runs.length === 0 ? <EmptyState title={t('common.empty')} body="Run a company research to see it here." action={<Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>} /> : null}
+      {runs && runs.length === 0 ? <EmptyState title={t('common.empty')} body={locale === 'ar' ? 'شغّل بحثاً لشركة ليظهر هنا.' : 'Run a company research to see it here.'} action={<Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>} /> : null}
 
       {runs && runs.length > 0 ? (
         <div className="grid gap-2 lg:hidden">

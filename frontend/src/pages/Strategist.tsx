@@ -63,7 +63,7 @@ export default function Strategist() {
 
       {error ? <ErrorState message={error} /> : null}
       {loading ? <Skeleton className="h-40" /> : null}
-      {!loading && !strategy ? <EmptyState title={t('common.empty')} body="Generate a strategy after a research run completes." action={<Button onClick={generate} disabled={!runId}>{t('strategy.generate')}</Button>} /> : null}
+      {!loading && !strategy ? <EmptyState title={t('common.empty')} body={locale === 'ar' ? 'ولّد استراتيجية بعد اكتمال تشغيل بحث.' : 'Generate a strategy after a research run completes.'} action={<Button onClick={generate} disabled={!runId}>{t('strategy.generate')}</Button>} /> : null}
 
       {strategy ? (
         <>

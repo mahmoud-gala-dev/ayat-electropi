@@ -328,7 +328,7 @@ export default function Settings() {
             <Select className="mt-1" value={theme} onChange={(event) => setTheme(event.target.value as any)}>
               <option value="dark">Dark</option>
               <option value="light">Light</option>
-              <option value="system">System</option>
+              <option value="system">{locale === 'ar' ? 'النظام' : 'System'}</option>
             </Select>
           </label>
           <label className="text-xs font-semibold">

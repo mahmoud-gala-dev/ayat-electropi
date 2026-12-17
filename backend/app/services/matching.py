@@ -133,6 +133,12 @@ def _tokens(text: str) -> set[str]:
     return {t for t in re.findall(r"[\w\u0600-\u06FF]+", (text or "").lower()) if len(t) > 3}
 
 
+def _service_name(title: str) -> str:
+    """The offering's name without a marker that only made sense inside the document list."""
+    cleaned = re.sub(r"\s*\((?:starter content|starter|sample|demo)\)\s*$", "", title or "", flags=re.I)
+    return (cleaned or title or "").strip()
+
+
 def _departments_in(text: str) -> set[str]:
     lowered = f" {(text or '').lower()} "
     found = set()
@@ -247,7 +253,7 @@ def build_matches(
         match = Match(
             run_id=run_id,
             company_id=company_id,
-            service=document.title,
+            service=_service_name(document.title),
             document_id=document.id,
             score=score,
             breakdown=components,

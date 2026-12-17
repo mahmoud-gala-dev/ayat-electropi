@@ -237,7 +237,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <p className="truncate text-[11px] font-semibold tracking-[0.06em] text-ink">
               {locale === 'ar' ? 'مساحة عمل ذكاء المبيعات' : 'B2B Sales Intelligence Workspace'}
             </p>
-            <p className="hidden truncate text-[10px] uppercase tracking-[0.12em] text-muted xl:block">AI-Powered Company Intelligence &amp; Sales Opportunities</p>
+            <p className="hidden truncate text-[10px] uppercase tracking-[0.12em] text-muted xl:block">{locale === 'ar' ? 'ذكاء الشركات وفرص البيع' : 'AI-Powered Company Intelligence & Sales Opportunities'}</p>
           </div>
           <div className="flex items-center gap-1 rounded-xl border border-line p-0.5 text-[11px]">
             <button onClick={() => setLocale('en')} className={clsx('min-h-11 min-w-11 rounded-lg px-2', locale === 'en' ? 'btn-primary' : 'text-muted')}>EN</button>

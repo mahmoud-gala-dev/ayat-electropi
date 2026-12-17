@@ -125,7 +125,7 @@ export default function NewResearch() {
           <SectionTitle ar={locale === 'ar' ? 'بيانات الشركة' : 'Company details'} en="Company details" />
           <form className="space-y-4" onSubmit={submit}>
             <label className="block text-xs font-semibold">
-              {t('common.company')} · Company name
+              {locale === 'ar' ? 'اسم الشركة' : 'Company name'}
               <div className="mt-1 flex items-center gap-2">
                 <Building2 size={16} className="text-muted" />
                 <Input required minLength={2} value={name} onChange={(event) => setName(event.target.value)} placeholder={narrow ? (locale === 'ar' ? 'اسم الشركة' : 'Company name') : t('dash.placeholder')} />
@@ -137,7 +137,7 @@ export default function NewResearch() {
                 <Input className="mt-1" value={country} onChange={(event) => setCountry(event.target.value)} />
               </label>
               <label className="block text-xs font-semibold">
-                {t('common.website')} (optional)
+                {t('common.website')} {locale === 'ar' ? '(اختياري)' : '(optional)'}
                 <Input className="mt-1" value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="https://" />
               </label>
             </div>

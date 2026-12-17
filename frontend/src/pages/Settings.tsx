@@ -7,7 +7,7 @@ import { useTheme } from '../theme'
 type TestResult = { ok?: boolean; message?: string; status?: string; models?: string[]; credits?: number; simulated?: boolean } | null
 
 function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provider: 'gemini' | 'signalhire' | 'tavily'; title: string; subtitle: string; status: any; onChanged: () => void }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<TestResult>(null)
@@ -54,18 +54,22 @@ function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provi
 
   return (
     <Card>
-      <SectionTitle ar={title} en={subtitle} action={<Badge tone={status?.configured ? 'ok' : 'bad'}>{status?.configured ? 'configured' : 'BLOCKED'}</Badge>} />
+      <SectionTitle ar={title} en={subtitle} action={<Badge tone={status?.configured ? 'ok' : 'bad'}>
+          {status?.configured ? (locale === 'ar' ? 'مُهيّأ' : 'configured') : (locale === 'ar' ? 'غير مُهيّأ' : 'BLOCKED')}
+        </Badge>} />
       <p className="mb-2 text-[11px] text-muted">
         {status?.configured
           ? (provider === 'tavily'
             ? (status.message || 'Tavily is ready')
             : provider === 'gemini'
-              ? `Model: ${status.model || status.provider} · grounding: ${String(status.grounding ?? true)}`
-              : `Provider: ${status.provider || provider}`)
+              ? (locale === 'ar'
+                  ? `الموديل: ${status.model || status.provider} · البحث المُسنَد: ${(status.grounding ?? true) ? 'مُفعّل' : 'غير مُفعّل'}`
+                  : `Model: ${status.model || status.provider} · grounding: ${String(status.grounding ?? true)}`)
+              : (locale === 'ar' ? `المزوّد: ${status.provider || provider}` : `Provider: ${status.provider || provider}`))
           : (status?.blocked_reason || status?.message || '')}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Input type="password" value={key} onChange={(event) => setKey(event.target.value)} placeholder={status?.configured ? '•••••••• (saved, encrypted)' : 'API key'} aria-label={`${title} API key`} />
+        <Input type="password" value={key} onChange={(event) => setKey(event.target.value)} placeholder={status?.configured ? (locale === 'ar' ? '•••••••• (محفوظ ومشفّر)' : '•••••••• (saved, encrypted)') : (locale === 'ar' ? 'مفتاح الواجهة' : 'API key')} aria-label={`${title} API key`} />
         <Button className="whitespace-nowrap" onClick={save} disabled={busy || key.trim().length < 8}>{t('settings.saveKey')}</Button>
         <Button variant="outline" className="whitespace-nowrap" onClick={test} disabled={busy}>{t('settings.test')}</Button>
         {status?.configured ? <Button variant="danger" className="whitespace-nowrap" onClick={clear} disabled={busy}>{t('settings.clearKey')}</Button> : null}
@@ -77,7 +81,7 @@ function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provi
           <p>{result.message}</p>
           {result.models?.length ? <p className="mt-1 text-muted">{result.models.slice(0, 8).join(', ')}</p> : null}
           {typeof result.credits === 'number' ? <p className="mt-1">Credits: {result.credits}</p> : null}
-          {result.simulated ? <p className="mt-1">Simulated provider active (no key configured).</p> : null}
+          {result.simulated ? <p className="mt-1">{locale === 'ar' ? 'المزوّد المحاكي مُفعّل (لا يوجد مفتاح).' : 'Simulated provider active (no key configured).'}</p> : null}
         </div>
       ) : null}
     </Card>

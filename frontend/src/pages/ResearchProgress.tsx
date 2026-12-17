@@ -24,11 +24,43 @@ const STAGE_LABELS: Record<string, { ar: string; en: string }> = {
   report: { ar: 'توليد التقرير', en: 'Report generation' }
 }
 
+// The stage statuses in the reader's language: this page used to show "pending"/"done" in both.
+const STATUS_LABELS: Record<string, { ar: string; en: string }> = {
+  pending: { ar: 'قيد الانتظار', en: 'Pending' },
+  running: { ar: 'جاري', en: 'Running' },
+  done: { ar: 'تم', en: 'Done' },
+  warning: { ar: 'تم مع ملاحظة', en: 'Done with a warning' },
+  failed: { ar: 'فشل', en: 'Failed' },
+  blocked: { ar: 'متوقف', en: 'Blocked' },
+  skipped: { ar: 'لم يُنفَّذ', en: 'Skipped' }
+}
+
+const RUN_STATUS_LABELS: Record<string, { ar: string; en: string }> = {
+  queued: { ar: 'في الانتظار', en: 'Queued' },
+  running: { ar: 'جاري', en: 'Running' },
+  completed: { ar: 'اكتمل', en: 'Completed' },
+  completed_with_warnings: { ar: 'اكتمل مع ملاحظات', en: 'Completed with warnings' },
+  failed: { ar: 'فشل', en: 'Failed' },
+  blocked: { ar: 'متوقف', en: 'Blocked' },
+  canceled: { ar: 'أُلغي', en: 'Canceled' }
+}
+
+function elapsedSince(iso: string | null | undefined, now: number): string {
+  if (!iso) return ''
+  const started = new Date(iso).getTime()
+  if (!Number.isFinite(started)) return ''
+  const seconds = Math.max(0, Math.round((now - started) / 1000))
+  if (seconds < 60) return `${seconds}s`
+  const minutes = Math.floor(seconds / 60)
+  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
+}
+
 export default function ResearchProgress() {
   const { runId = '' } = useParams()
   const { t, locale } = useI18n()
   const [run, setRun] = useState<any>(null)
   const [error, setError] = useState('')
+  const [now, setNow] = useState(() => Date.now())
 
   const load = () => {
     api.run(runId).then(setRun).catch((err) => setError(err.message))
@@ -37,7 +69,8 @@ export default function ResearchProgress() {
   useEffect(() => {
     load()
     const timer = setInterval(load, 2500)
-    return () => clearInterval(timer)
+    const tick = setInterval(() => setNow(Date.now()), 1000)
+    return () => { clearInterval(timer); clearInterval(tick) }
   }, [runId])
 
   const finished = useMemo(
@@ -83,12 +116,88 @@ export default function ResearchProgress() {
       </div>
 
       <Card>
-        <div className="mb-2 flex items-center justify-between text-xs">
-          <span>{t('progress.stages')}</span>
-          <span className="font-bold">{run.progress}%</span>
-        </div>
-        <ProgressBar value={run.progress} tone={run.status === 'failed' || run.status === 'blocked' ? 'warn' : 'violet'} />
-        {run.error ? <p className="mt-3 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad">{run.error}</p> : null}
+        {(() => {
+          const stages: any[] = run.stages || []
+          const total = stages.length || 11
+          const done = stages.filter((stage: any) => ['done', 'warning'].includes(stage.status)).length
+          const current = stages.find((stage: any) => stage.status === 'running')
+            || stages.find((stage: any) => stage.status === 'pending')
+          const blockedAt = stages.find((stage: any) => ['failed', 'blocked'].includes(stage.status))
+          const stopped = ['failed', 'blocked', 'canceled'].includes(run.status)
+          const stageName = (stage: any) => locale === 'ar'
+            ? ((stage?.name === 'grounding' && SEARCH_STAGE_LABELS[run.search_provider]?.ar) || STAGE_LABELS[stage?.name]?.ar || stage?.name || '')
+            : ((stage?.name === 'grounding' && SEARCH_STAGE_LABELS[run.search_provider]?.en) || STAGE_LABELS[stage?.name]?.en || stage?.name || '')
+          const lastDetail = [...stages].reverse().find((stage: any) => stage.detail && stage.detail.trim())
+          const percent = Math.max(0, Math.min(100, Number(run.progress) || 0))
+          return (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-extrabold">{locale === 'ar' ? 'تقدم التشغيل' : 'Run progress'}</p>
+                <Badge tone={statusTone(run.status)}>
+                  {locale === 'ar' ? RUN_STATUS_LABELS[run.status]?.ar : RUN_STATUS_LABELS[run.status]?.en}
+                </Badge>
+              </div>
+
+              <div className="relative mt-3 h-6 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className={`h-full rounded-full bg-gradient-to-r transition-all duration-700 ease-out ${stopped ? 'from-warn to-pink' : 'from-violet to-cyan'}`}
+                  style={{ width: `${percent}%` }}
+                />
+                <span className="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold tabular-nums text-white drop-shadow">
+                  {percent}%
+                </span>
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+                <span>
+                  {current ? `${locale === 'ar' ? 'المرحلة الحالية' : 'Current stage'}: ${stageName(current)}` : (locale === 'ar' ? 'لا مرحلة جارية' : 'No stage running')}
+                </span>
+                <span className="tabular-nums">{locale === 'ar' ? `${done} من ${total} مرحلة` : `${done} of ${total} stages`}</span>
+              </div>
+
+              <div className="mt-3 flex items-center gap-1" aria-hidden>
+                {stages.map((stage: any) => (
+                  <span
+                    key={stage.name}
+                    title={`${stageName(stage)} · ${locale === 'ar' ? STATUS_LABELS[stage.status]?.ar : STATUS_LABELS[stage.status]?.en}`}
+                    className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${
+                      stage.status === 'done' ? 'bg-ok'
+                        : stage.status === 'warning' ? 'bg-warn'
+                        : ['failed', 'blocked'].includes(stage.status) ? 'bg-bad'
+                        : stage.status === 'running' ? 'animate-pulse bg-violet'
+                        : stage.status === 'skipped' ? 'bg-white/20'
+                        : 'bg-white/10'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="mt-3 rounded-xl border border-line bg-white/[0.02] px-3 py-2 text-[11px]">
+                {stopped ? (
+                  <p className="text-bad">
+                    {locale === 'ar' ? 'توقف عند: ' : 'Stopped at: '}
+                    <b>{blockedAt ? stageName(blockedAt) : (locale === 'ar' ? 'مرحلة غير معروفة' : 'unknown stage')}</b>
+                    {run.error ? <span className="text-muted"> — {run.error}</span> : null}
+                  </p>
+                ) : (
+                  <p className="text-muted">
+                    <span className="me-2 inline-block h-2 w-2 animate-pulse rounded-full bg-ok align-middle" />
+                    {current
+                      ? (locale === 'ar'
+                          ? `يعمل الآن على ${stageName(current)}${current.started_at ? ` منذ ${elapsedSince(current.started_at, now)}` : ''}`
+                          : `Working on ${stageName(current)}${current.started_at ? ` for ${elapsedSince(current.started_at, now)}` : ''}`)
+                      : (locale === 'ar' ? 'جارٍ تجهيز المرحلة التالية' : 'Preparing the next stage')}
+                    {' · '}
+                    {locale === 'ar'
+                      ? `${run.counts?.sources ?? 0} مصدر و${run.counts?.claims ?? 0} معلومة حتى الآن`
+                      : `${run.counts?.sources ?? 0} sources and ${run.counts?.claims ?? 0} claims so far`}
+                    {lastDetail ? <span className="block truncate pt-1 text-[10px] opacity-80">{lastDetail.detail}</span> : null}
+                  </p>
+                )}
+              </div>
+            </>
+          )
+        })()}
       </Card>
 
       <Card>
@@ -103,7 +212,9 @@ export default function ResearchProgress() {
                 </p>
                 <p className="truncate text-[11px] text-muted">{stage.detail || '—'}</p>
               </div>
-              <Badge tone={statusTone(stage.status)}>{stage.status}</Badge>
+              <Badge tone={statusTone(stage.status)}>
+                {locale === 'ar' ? STATUS_LABELS[stage.status]?.ar : STATUS_LABELS[stage.status]?.en}
+              </Badge>
             </li>
           ))}
         </ol>

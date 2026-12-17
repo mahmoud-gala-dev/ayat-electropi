@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import datetime as dt
+import secrets
+import string
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
@@ -11,6 +13,7 @@ from ..db import get_db
 from ..models import User
 from ..ratelimit import rate_limit
 from ..schemas import LoginRequest, PasswordChange, ProfileUpdate, UserCreate, UserUpdate
+from ..services import settings_service
 from ..security import (
     create_access_token,
     get_current_user,
@@ -100,3 +103,46 @@ def update_user(user_id: str, payload: UserUpdate, request: Request, admin: User
     log(db, "users.updated", user=admin, request=request, entity_type="user", entity_id=target.id,
         meta=payload.model_dump(exclude_none=True))
     return serialize_user(target)
+
+
+def _demo_password() -> str:
+    """A fresh password for the public demo account. Nobody types it: the login screen fetches it."""
+    alphabet = string.ascii_letters + string.digits
+    return "D" + "".join(secrets.choice(alphabet) for _ in range(19))
+
+
+@router.get("/demo")
+def demo_credentials(db: Session = Depends(get_db)):
+    """The public demo login. It is meant to be readable: the login screen pre-fills it, and the
+    account is read-only. Returns enabled=false when no demo account has been provisioned."""
+    email = settings_service.get(db, "demo_login_email", "") or ""
+    password = settings_service.get(db, "demo_login_password", "") or ""
+    if not email or not password:
+        return {"enabled": False}
+    user = db.query(User).filter(User.email == email.strip().lower()).first()
+    if user is None or not user.is_active:
+        return {"enabled": False}
+    return {"enabled": True, "email": email, "password": password, "role": user.role}
+
+
+@router.post("/demo-account")
+def provision_demo_account(request: Request, admin: User = Depends(require_admin),
+                           db: Session = Depends(get_db)):
+    """Create or rotate the read-only demo account. The password is generated here and stored
+    encrypted; the public endpoint above is the only place it is handed out."""
+    email = (settings_service.get(db, "demo_login_email", "") or "demo@ayat.local").strip().lower()
+    password = _demo_password()
+    user = db.query(User).filter(User.email == email).first()
+    if user is None:
+        user = User(email=email, full_name="Demo Viewer", role="analyst", is_active=True,
+                    password_hash=hash_password(password))
+        db.add(user)
+    else:
+        user.role = "analyst"
+        user.is_active = True
+        user.password_hash = hash_password(password)
+    settings_service.set_value(db, "demo_login_password", password)
+    db.commit()
+    log(db, "auth.demo_account_provisioned", user=admin, request=request, entity_type="user",
+        entity_id=user.id, meta={"email": email, "role": "analyst"})
+    return {"ok": True, "email": email, "role": "analyst", "rotated": True}

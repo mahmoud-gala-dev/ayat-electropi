@@ -27,7 +27,6 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 * API docs: http://localhost:8000/docs
-* Default admin: `admin@ayat.local` / `AyatAdmin!2026` (change immediately)
 * SQLite is used by default so the app runs with no external services.
 
 ## Full stack with PostgreSQL + pgvector + Redis

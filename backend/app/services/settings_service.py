@@ -9,9 +9,10 @@ from ..config import settings
 from ..models import AppSetting
 from ..security import decrypt_secret, encrypt_secret
 
-SECRET_KEYS = {"gemini_api_key", "signalhire_api_key"}
+SECRET_KEYS = {"gemini_api_key", "signalhire_api_key", "demo_login_password"}
 
 DEFAULTS: dict[str, Any] = {
+    "demo_login_email": "demo@ayat.local",
     "gemini_model": settings.gemini_model_default,
     "gemini_embedding_model": settings.embedding_model_default,
     "gemini_grounding_enabled": "true",

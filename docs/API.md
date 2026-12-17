@@ -7,7 +7,7 @@ Version 1.0.0. This file is generated from the OpenAPI schema by
 - Interactive docs: `/docs` (Swagger UI) and `/openapi.json`
 - Base URL: `https://ayat-electropi-production.up.railway.app`
 - Auth: `Authorization: Bearer <jwt>` from `POST /api/auth/login`
-- Endpoints documented here: 66 across 58 paths
+- Endpoints documented here: 68 across 60 paths
 
 ## Contents
 
@@ -71,6 +71,36 @@ Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 | --- | --- | --- |
 | `200` | Successful Response | untyped in the schema |
 | `422` | Validation Error | untyped in the schema |
+
+### `GET /api/auth/demo`
+
+**Demo Credentials**
+
+The public demo login. It is meant to be readable: the login screen pre-fills it, and the
+account is read-only. Returns enabled=false when no demo account has been provisioned.
+
+Auth: none (public)
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+
+### `POST /api/auth/demo-account`
+
+**Provision Demo Account**
+
+Create or rotate the read-only demo account. The password is generated here and stored
+encrypted; the public endpoint above is the only place it is handed out.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
 
 ### `POST /api/auth/login`
 

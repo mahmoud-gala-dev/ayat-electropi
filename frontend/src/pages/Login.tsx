@@ -1,22 +1,34 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, apiBase, setApiBase, setToken } from '../api/client'
 import { Button, Card, Input } from '../components/ui'
 import { AnimatedMark } from '../components/Splash'
 import { useI18n } from '../i18n'
 
-// The demo deployment ships a seeded admin account so the app can be shown without typing anything.
-const DEMO_EMAIL = 'admin@ayat.local'
-const DEMO_PASSWORD = 'AyatAdmin!2026'
-
 export default function Login() {
   const { t } = useI18n()
   const navigate = useNavigate()
-  const [email, setEmail] = useState(DEMO_EMAIL)
+  // The demo login is a read-only account. The server hands its credentials to this screen so the
+  // public source never carries a password, and the admin account is never pre-filled.
+  const [demo, setDemo] = useState<{ enabled: boolean; email?: string; password?: string } | null>(null)
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [service, setService] = useState(apiBase())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    api.demoCredentials()
+      .then((payload) => {
+        if (!alive || !payload?.enabled) return
+        setDemo(payload)
+        setEmail(payload.email)
+        setPassword(payload.password)
+      })
+      .catch(() => undefined)
+    return () => { alive = false }
+  }, [])
 
   const signIn = async (emailValue: string, passwordValue: string) => {
     setBusy(true)
@@ -59,13 +71,15 @@ export default function Login() {
         </div>
         <button
           type="button"
-          onClick={() => signIn(DEMO_EMAIL, DEMO_PASSWORD)}
+          onClick={() => demo?.enabled && demo.email && demo.password && signIn(demo.email, demo.password)}
           disabled={busy}
           className="mb-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet to-cyan px-4 text-sm font-extrabold text-white shadow-glow disabled:opacity-60"
         >
           {t('login.demo')}
         </button>
-        <p className="mb-4 text-center text-[10px] text-muted">{DEMO_EMAIL} · {t('login.demoHint')}</p>
+        <p className="mb-4 text-center text-[10px] text-muted">
+          {demo?.enabled ? `${demo.email} · ${t('login.demoHint')}` : t('login.demoHint')}
+        </p>
         <form className="space-y-3" onSubmit={submit}>
           <label className="block text-xs font-semibold">
             {t('login.email')}

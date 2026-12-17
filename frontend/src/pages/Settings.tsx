@@ -89,6 +89,11 @@ export default function Settings() {
   const [geminiModels, setGeminiModels] = useState<{ name: string; display_name?: string }[]>([])
   const [geminiDefault, setGeminiDefault] = useState('')
   const [geminiNote, setGeminiNote] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordNote, setPasswordNote] = useState('')
+  const [demoEmail, setDemoEmail] = useState('')
 
   const load = () => {
     setError('')
@@ -108,6 +113,37 @@ export default function Settings() {
   }
 
   useEffect(load, [])
+
+  const changePassword = async () => {
+    setPasswordNote('')
+    if (newPassword.length < 10) {
+      setPasswordNote(locale === 'ar' ? 'كلمة المرور الجديدة قصيرة جدًا' : 'The new password is too short')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordNote(locale === 'ar' ? 'التأكيد لا يطابق كلمة المرور' : 'The confirmation does not match')
+      return
+    }
+    try {
+      await api.changePassword({ current_password: currentPassword, new_password: newPassword })
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setPasswordNote(locale === 'ar' ? 'تم تغيير كلمة المرور' : 'Password changed')
+    } catch (err: any) {
+      setPasswordNote(err?.message || 'Failed')
+    }
+  }
+
+  const provisionDemo = async () => {
+    try {
+      const result = await api.provisionDemo()
+      setDemoEmail(result.email)
+      setToast(locale === 'ar' ? 'تم تحديث حساب العرض' : 'Demo account rotated')
+    } catch (err: any) {
+      setError(err.message)
+    }
+  }
 
   const saveGeneral = async (values: Record<string, string>) => {
     setSaving(true)
@@ -215,6 +251,29 @@ export default function Settings() {
         </div>
         {saving ? <p className="mt-2 text-[11px] text-muted">{t('common.loading')}</p> : null}
       </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <SectionTitle ar="الأمان" en="Security" />
+          <div className="space-y-2">
+            <Input type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} placeholder={locale === 'ar' ? 'كلمة المرور الحالية' : 'Current password'} />
+            <Input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder={locale === 'ar' ? 'كلمة المرور الجديدة' : 'New password'} />
+            <Input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder={locale === 'ar' ? 'تأكيد كلمة المرور' : 'Confirm new password'} />
+            <Button onClick={changePassword} disabled={!currentPassword || !newPassword}>{locale === 'ar' ? 'تغيير كلمة المرور' : 'Change password'}</Button>
+            {passwordNote ? <p className="text-[11px] text-muted">{passwordNote}</p> : null}
+          </div>
+        </Card>
+        <Card>
+          <SectionTitle ar="حساب العرض" en="Demo access" />
+          <p className="text-[11px] leading-relaxed text-muted">
+            {locale === 'ar'
+              ? 'حساب قراءة فقط على دور المحلل. يظهر على شاشة الدخول معبأً، ولا يصل إلى الإعدادات أو المفاتيح.'
+              : 'A read-only account on the analyst role. The login screen pre-fills it, and it cannot reach settings, keys or destructive endpoints.'}
+          </p>
+          <p className="mt-2 text-[11px] font-semibold">{demoEmail || (locale === 'ar' ? 'لم يتم إنشاؤه بعد' : 'Not provisioned yet')}</p>
+          <Button className="mt-3" variant="outline" onClick={provisionDemo}>{locale === 'ar' ? 'إنشاء أو تجديد حساب العرض' : 'Create or rotate the demo account'}</Button>
+        </Card>
+      </div>
 
       {toast ? <Toast message={toast} onClose={() => setToast('')} /> : null}
     </div>

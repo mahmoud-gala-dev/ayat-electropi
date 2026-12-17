@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, statusTone, PageHead } from '../components/ui'
-import { useI18n, statusLabel } from '../i18n'
+import { useI18n, statusLabel, depthLabel } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
@@ -93,7 +93,7 @@ function RunCard({ run, navigate }: { run: any; navigate: (path: string) => void
       <div className="flex items-start justify-between gap-2">
         <button className="min-w-0 text-start" onClick={() => navigate(`/research/${run.id}`)}>
           <span className="block truncate text-sm font-bold">{run.company?.canonical_name || run.company?.name || '—'}</span>
-          <span className="block text-[10px] text-muted">{run.company?.country} · {run.depth}</span>
+          <span className="block text-[10px] text-muted">{run.company?.country} · {depthLabel(run.depth, locale)}</span>
         </button>
         {run.score === null || run.score === undefined
           ? <span className="text-[10px] text-muted">{locale === 'ar' ? 'بلا درجة' : 'no score'}</span>
@@ -115,7 +115,7 @@ function RunRow({ run, navigate }: { run: any; navigate: (path: string) => void 
     <tr {...target} data-row="run" className="border-t border-line hover:bg-white/[0.03]">
       <td className="max-w-[280px] p-3 font-semibold">
         <button className="block w-full truncate text-start hover:underline" title={run.company?.canonical_name || run.company?.name || ''} onClick={() => navigate(`/research/${run.id}`)}>{run.company?.canonical_name || run.company?.name || '—'}</button>
-        <span className="block text-[10px] text-muted">{run.company?.country} · {run.depth}</span>
+        <span className="block text-[10px] text-muted">{run.company?.country} · {depthLabel(run.depth, locale)}</span>
       </td>
       <td className="p-3">
         <Badge tone={statusTone(run.status)}>{statusLabel(run.status, locale)}</Badge>

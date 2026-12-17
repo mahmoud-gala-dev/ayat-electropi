@@ -4,7 +4,7 @@ import { Cell, Pie, PieChart, Tooltip } from 'recharts'
 import { ArrowRight, Building2, Search, Sparkles } from 'lucide-react'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Input, ProgressBar, SectionTitle, Skeleton, Stat, statusTone, useNarrow } from '../components/ui'
-import { useI18n } from '../i18n'
+import { useI18n, depthLabel , formatDay } from '../i18n'
 import { useContextMenu, useContextTarget } from '../components/ContextMenu'
 import { useCanWrite } from '../components/useViewer'
 
@@ -18,6 +18,7 @@ const WORKFLOW = [
 const COLORS = ['#7c5cff', '#22d3ee', '#f472b6', '#34d399', '#fbbf24', '#818cf8', '#fb7185', '#38bdf8']
 
 function RecentRow({ row, navigate }: { row: any; navigate: (path: string) => void }) {
+  const { locale } = useI18n()
   const target = useContextTarget([
     { id: 'open', ar: 'فتح البحث', en: 'Open research', action: () => navigate(`/research/${row.run_id}`) },
     { id: 'company', ar: 'ملف الشركة', en: 'Company profile', action: () => navigate(`/companies/${row.company_id}`) },
@@ -27,7 +28,7 @@ function RecentRow({ row, navigate }: { row: any; navigate: (path: string) => vo
     <li {...target} className="flex items-center justify-between gap-2 rounded-xl border border-line px-2 py-2">
       <div className="min-w-0">
         <p className="truncate text-[11px] font-bold">{row.company}</p>
-        <p className="text-[9px] text-muted">{row.created_at?.slice(0, 10)} · {row.depth}</p>
+        <p className="text-[9px] text-muted">{formatDay(row.created_at, locale)} · {depthLabel(row.depth, locale)}</p>
       </div>
       <div className="flex items-center gap-1">
         {row.simulated ? <Badge tone="warn">SIM</Badge> : null}

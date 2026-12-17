@@ -275,3 +275,27 @@ export const PRIORITY_TEXT: Record<string, { ar: string; en: string }> = {
   medium: { ar: 'أولوية متوسطة', en: 'medium' },
   low: { ar: 'أولوية منخفضة', en: 'low' }
 }
+
+
+export const DEPTH_TEXT: Record<string, { ar: string; en: string }> = {
+  quick: { ar: 'سريع', en: 'quick' },
+  deep: { ar: 'عميق', en: 'deep' },
+  advanced: { ar: 'متقدم', en: 'advanced' }
+}
+
+export function depthLabel(value: string | null | undefined, locale: string): string {
+  const entry = DEPTH_TEXT[String(value || '').toLowerCase()]
+  if (!entry) return String(value || '')
+  return locale === 'ar' ? entry.ar : entry.en
+}
+
+
+/** A date the way the reader's language writes it: Arabic month names and Arabic digits in Arabic. */
+export function formatDay(iso: string | null | undefined, locale: string): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return String(iso).slice(0, 10)
+  return date.toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric'
+  })
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, ProgressBar, RightRail, SectionTitle, Skeleton } from '../components/ui'
-import { departmentLabel, pickText, PRIORITY_TEXT, serviceLabel, statusLabel, useI18n } from '../i18n'
+import { departmentLabel, depthLabel, pickText, PRIORITY_TEXT, serviceLabel, statusLabel, useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
 export default function Matching() {
@@ -52,7 +52,7 @@ export default function Matching() {
             className="min-h-11 flex-1 rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs font-semibold"
             aria-label={locale === 'ar' ? 'الشركة' : 'Company'}
           >
-            {runs.map((run) => <option key={run.id} value={run.id}>{run.company?.canonical_name || run.company?.name} · {run.depth}</option>)}
+            {runs.map((run) => <option key={run.id} value={run.id}>{run.company?.canonical_name || run.company?.name} · {depthLabel(run.depth, locale)}</option>)}
           </select>
         </div>
         <Chips

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, ErrorState, ProgressBar, Skeleton, statusTone } from '../components/ui'
-import { pickText, useI18n } from '../i18n'
+import { pickText, useI18n, depthLabel } from '../i18n'
 
 // The search stage is named after the service that supplied this run's sources.
 const SEARCH_STAGE_LABELS: Record<string, { ar: string; en: string }> = {
@@ -89,7 +89,7 @@ export default function ResearchProgress() {
         <div>
           <h1 className="text-xl font-extrabold">{company.canonical_name || company.name}</h1>
           <p className="text-xs text-muted">
-            {t('progress.title')} · {run.depth} · {run.model || (run.simulated ? (locale === 'ar' ? 'محاكاة' : 'simulated') : (locale === 'ar' ? 'بانتظار الموديل' : 'model pending'))}
+            {t('progress.title')} · {depthLabel(run.depth, locale)} · {run.model || (run.simulated ? (locale === 'ar' ? 'محاكاة' : 'simulated') : (locale === 'ar' ? 'بانتظار الموديل' : 'model pending'))}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

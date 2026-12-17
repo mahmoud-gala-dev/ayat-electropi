@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Card, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
-import { useI18n, label, pickText, statusLabel } from '../i18n'
+import { useI18n, label, pickText, statusLabel, depthLabel } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
 export default function CompanyProfile() {
@@ -70,7 +70,7 @@ export default function CompanyProfile() {
           <dl className="mt-3 space-y-2 text-[11px]">
             <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'الادعاءات الموثقة' : 'Claims'}</dt><dd className="font-bold">{claimCount}</dd></div>
             <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'التكلفة' : 'Cost'}</dt><dd className="font-bold">${(run?.cost_usd ?? 0).toFixed(4)}</dd></div>
-            <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'العمق' : 'Depth'}</dt><dd className="font-bold">{run?.depth || '—'}</dd></div>
+            <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'العمق' : 'Depth'}</dt><dd className="font-bold">{run ? depthLabel(run.depth, locale) : '—'}</dd></div>
           </dl>
         </Card>
         <AgentCard

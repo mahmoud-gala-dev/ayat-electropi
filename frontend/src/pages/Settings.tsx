@@ -6,6 +6,16 @@ import { useTheme } from '../theme'
 
 type TestResult = { ok?: boolean; message?: string; status?: string; models?: string[]; credits?: number; simulated?: boolean } | null
 
+/** Why an integration is not usable, in the reader's language, keeping the key name it waits on. */
+function blockedReason(reason: string, locale: string): string {
+  if (locale !== 'ar') return reason
+  const key = String(reason || '').match(/[A-Z][A-Z0-9_]{3,}/)
+  if (key) return `يحتاج مفتاحاً: ${key[0]}`
+  if (/credit|billing|quota/i.test(reason)) return 'المفتاح موجود لكن الحصة أو الرصيد لا يسمح بالتشغيل'
+  if (!reason) return 'غير مُهيّأ بعد'
+  return 'غير مُهيّأ بعد — أضف المفتاح من الحقل أعلاه'
+}
+
 function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provider: 'gemini' | 'signalhire' | 'tavily'; title: string; subtitle: string; status: any; onChanged: () => void }) {
   const { t, locale } = useI18n()
   const [key, setKey] = useState('')
@@ -66,7 +76,7 @@ function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provi
                   ? `الموديل: ${status.model || status.provider} · البحث المُسنَد: ${(status.grounding ?? true) ? 'مُفعّل' : 'غير مُفعّل'}`
                   : `Model: ${status.model || status.provider} · grounding: ${String(status.grounding ?? true)}`)
               : (locale === 'ar' ? `المزوّد: ${status.provider || provider}` : `Provider: ${status.provider || provider}`))
-          : (status?.blocked_reason || status?.message || '')}
+          : blockedReason(status?.blocked_reason || status?.message || '', locale)}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input type="password" value={key} onChange={(event) => setKey(event.target.value)} placeholder={status?.configured ? (locale === 'ar' ? '•••••••• (محفوظ ومشفّر)' : '•••••••• (saved, encrypted)') : (locale === 'ar' ? 'مفتاح الواجهة' : 'API key')} aria-label={`${title} API key`} />
@@ -77,7 +87,9 @@ function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provi
       {error ? <p className="mt-2 text-[11px] text-bad">{error}</p> : null}
       {result ? (
         <div className={`mt-3 rounded-xl border px-3 py-2 text-[11px] ${result.ok ? 'border-ok/40 bg-ok/10 text-ok' : 'border-warn/40 bg-warn/10 text-warn'}`}>
-          <p className="font-bold">{result.ok ? 'Connected' : 'Not verified'}</p>
+          <p className="font-bold">{result.ok
+            ? (locale === 'ar' ? 'تم الاتصال' : 'Connected')
+            : (locale === 'ar' ? 'لم يتم التحقق' : 'Not verified')}</p>
           <p>{result.message}</p>
           {result.models?.length ? <p className="mt-1 text-muted">{result.models.slice(0, 8).join(', ')}</p> : null}
           {typeof result.credits === 'number' ? <p className="mt-1">Credits: {result.credits}</p> : null}
@@ -179,7 +191,7 @@ export default function Settings() {
     try {
       const next = await api.updateSettings(values)
       setSettings(next)
-      setToast('Settings saved')
+      setToast(locale === 'ar' ? 'تم حفظ الإعدادات' : 'Settings saved')
     } catch (err: any) {
       setError(err.message)
     } finally {

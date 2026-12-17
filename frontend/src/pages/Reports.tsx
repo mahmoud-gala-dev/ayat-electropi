@@ -1,17 +1,46 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, RightRail, SectionTitle, Select, Skeleton } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorState, Input, Pager, RightRail, SectionTitle, Select, Skeleton, Toolbar } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
 import { FileTypeIcon } from '../components/fileType'
-import { formatBytes, formatDateTime } from '../components/format'
-import { Check, FileJson, FileSpreadsheet, FileText, FileCode2 } from 'lucide-react'
+import { formatBytes, formatDate, formatDateTime } from '../components/format'
+import { Check, ChevronLeft, FileCode2, FileJson, FileSpreadsheet, FileText, FileType, Folder, FolderOpen } from 'lucide-react'
 
-const FORMATS = ['html', 'pdf', 'xlsx', 'json']
+const FORMATS = ['html', 'pdf', 'xlsx', 'docx', 'json']
 
+const FORMAT_WORD: Record<string, { ar: string; en: string }> = {
+  html: { ar: 'صفحة HTML', en: 'HTML page' },
+  pdf: { ar: 'ملف PDF', en: 'PDF file' },
+  xlsx: { ar: 'جدول XLSX', en: 'XLSX sheet' },
+  docx: { ar: 'مستند Word', en: 'Word document' },
+  json: { ar: 'ملف JSON', en: 'JSON file' }
+}
+
+function formatMime(format: string): string {
+  if (format === 'xlsx') return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  if (format === 'pdf') return 'application/pdf'
+  if (format === 'json') return 'application/json'
+  if (format === 'docx') return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  return 'text/html'
+}
+
+function FormatIcon({ format, size = 17, className }: { format: string; size?: number; className?: string }) {
+  if (format === 'pdf') return <FileText size={size} className={className} />
+  if (format === 'xlsx') return <FileSpreadsheet size={size} className={className} />
+  if (format === 'json') return <FileJson size={size} className={className} />
+  if (format === 'docx') return <FileType size={size} className={className} />
+  return <FileCode2 size={size} className={className} />
+}
+
+/**
+ * The export center: every generated report, grouped into a folder per company, with filters and a
+ * search over the whole set, paging at whichever level is open, and an export that saves the file to
+ * the device in one click.
+ */
 export default function Reports() {
   const { t, locale } = useI18n()
   const [params] = useSearchParams()
@@ -19,7 +48,6 @@ export default function Reports() {
   const [languages, setLanguages] = useState<any>(null)
   const [backfilling, setBackfilling] = useState(false)
   const [saved, setSaved] = useState('')
-  const [companyFilter, setCompanyFilter] = useState('')
   const [runs, setRuns] = useState<any[]>([])
   const [reports, setReports] = useState<any[] | null>(null)
   const [format, setFormat] = useState('html')
@@ -27,8 +55,19 @@ export default function Reports() {
   const [includeContacts, setIncludeContacts] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  // filters
   const [query, setQuery] = useState('')
-  const [formatFilter, setFormatFilter] = useState('all')
+  const [companyFilter, setCompanyFilter] = useState('')
+  const [localeFilter, setLocaleFilter] = useState('')
+  const [formatFilter, setFormatFilter] = useState('')
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
+
+  // paging and the folder that is open
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const [openFolder, setOpenFolder] = useState('')
 
   const load = () => {
     api.reports().then((payload) => setReports(payload.reports)).catch((err) => setError(err.message))
@@ -83,80 +122,267 @@ export default function Reports() {
     }
   }
 
-  const companyNames = [...new Set((reports || []).map((report) => report.company_name).filter(Boolean))].sort()
-  const visibleReports = (reports || []).filter((report) =>
-    (formatFilter === 'all' || report.format === formatFilter)
-    && (!companyFilter || report.company_name === companyFilter)
-    && (!query.trim() || `${report.filename} ${report.company_name || ''}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const allReports = reports || []
+  const companyNames = useMemo(
+    () => [...new Set(allReports.map((report) => report.company_name).filter(Boolean))].sort(),
+    [allReports]
   )
+
+  // Search and filters run over the whole set, before paging, so the counts and the pages agree.
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return allReports.filter((report) => {
+      if (companyFilter && report.company_name !== companyFilter) return false
+      if (localeFilter && report.locale !== localeFilter) return false
+      if (formatFilter && report.format !== formatFilter) return false
+      const created = String(report.run_created_at || report.created_at || '').slice(0, 10)
+      if (fromDate && created < fromDate) return false
+      if (toDate && created > toDate) return false
+      if (!needle) return true
+      const haystack = [
+        report.company_name || '',
+        report.filename || '',
+        FORMAT_WORD[String(report.format)] ? FORMAT_WORD[String(report.format)].ar : report.format,
+        FORMAT_WORD[String(report.format)] ? FORMAT_WORD[String(report.format)].en : report.format,
+        report.locale === 'ar' ? 'العربية arabic' : 'الإنجليزية english',
+        created
+      ].join(' ').toLowerCase()
+      return haystack.includes(needle)
+    })
+  }, [allReports, query, companyFilter, localeFilter, formatFilter, fromDate, toDate])
+
+  // Any filter, search or folder change puts him back on the first page of the new result.
+  useEffect(() => { setPage(1) }, [query, companyFilter, localeFilter, formatFilter, fromDate, toDate, pageSize, openFolder])
+
+  const searching = Boolean(query.trim() || companyFilter || localeFilter || formatFilter || fromDate || toDate)
+
+  const folders = useMemo(() => {
+    const map = new Map<string, { name: string; files: any[]; newest: string }>()
+    for (const report of filtered) {
+      const name = report.company_name || (locale === 'ar' ? 'شركة غير مسجلة' : 'Unknown company')
+      const when = String(report.run_created_at || report.created_at || '')
+      const entry = map.get(name) || { name, files: [] as any[], newest: '' }
+      entry.files.push(report)
+      if (when > entry.newest) entry.newest = when
+      map.set(name, entry)
+    }
+    return [...map.values()].sort((a, b) => (a.newest < b.newest ? 1 : -1))
+  }, [filtered, locale])
+
+  // Which level is open: a folder, or the folder list, or the flat result list when searching.
+  const insideFolder = openFolder ? folders.find((folder) => folder.name === openFolder) : undefined
+  const levelItems: any[] = searching && !openFolder
+    ? filtered
+    : insideFolder
+      ? insideFolder.files
+      : folders
+  const total = levelItems.length
+  const pagedItems = levelItems.slice((page - 1) * pageSize, page * pageSize)
+
+  const activeFilters = [
+    companyFilter ? { key: 'company', label: companyFilter, clear: () => setCompanyFilter('') } : null,
+    localeFilter ? { key: 'locale', label: localeFilter === 'ar' ? (locale === 'ar' ? 'العربية' : 'Arabic') : (locale === 'ar' ? 'الإنجليزية' : 'English'), clear: () => setLocaleFilter('') } : null,
+    formatFilter ? { key: 'format', label: FORMAT_WORD[formatFilter] ? (locale === 'ar' ? FORMAT_WORD[formatFilter].ar : FORMAT_WORD[formatFilter].en) : formatFilter, clear: () => setFormatFilter('') } : null,
+    fromDate ? { key: 'from', label: `${locale === 'ar' ? 'من' : 'from'} ${formatDate(fromDate, locale)}`, clear: () => setFromDate('') } : null,
+    toDate ? { key: 'to', label: `${locale === 'ar' ? 'إلى' : 'to'} ${formatDate(toDate, locale)}`, clear: () => setToDate('') } : null,
+    query.trim() ? { key: 'q', label: `«${query.trim()}»`, clear: () => setQuery('') } : null
+  ].filter(Boolean) as { key: string; label: string; clear: () => void }[]
+
+  const clearAll = () => {
+    setCompanyFilter(''); setLocaleFilter(''); setFormatFilter(''); setFromDate(''); setToDate(''); setQuery('')
+  }
 
   return (
     <div className="space-y-4">
-      <PageHero
-        ar={t('reports.title')}
-        en="Export center"
-        hint={locale === 'ar'
-          ? 'تقارير عربية وإنجليزية بصيغ HTML و PDF و XLSX و JSON، تُنشأ من السجلات المحفوظة فقط.'
-          : 'Arabic and English reports as HTML, PDF, XLSX and JSON, generated from stored records only.'}
-      >
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input className="flex-1" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={locale === 'ar' ? 'ابحث في التقارير…' : 'Search reports…'} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="display-face text-xl font-extrabold">{t('reports.title')}</h1>
+          <p className="mt-0.5 text-[11px] text-muted">
+            {locale === 'ar'
+              ? 'تقارير عربية وإنجليزية بصيغ HTML و PDF و XLSX و Word و JSON، تُنشأ من السجلات المحفوظة فقط.'
+              : 'Arabic and English reports as HTML, PDF, XLSX, Word and JSON, generated from stored records only.'}
+          </p>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Badge tone="violet">{visibleReports.length} {locale === 'ar' ? 'تقرير' : 'reports'}</Badge>
-          <Badge tone="cyan">{formatBytes((visibleReports || []).reduce((sum, report) => sum + (Number(report.size_bytes) || 0), 0), locale)}</Badge>
-          {FORMATS.map((item) => {
-            const count = (reports || []).filter((report) => report.format === item).length
-            return count ? <Badge key={item} tone="neutral">{item.toUpperCase()} {count}</Badge> : null
-          })}
+        <Badge tone="cyan">
+          {locale === 'ar' ? `${filtered.length} ملف` : `${filtered.length} files`}
+        </Badge>
+      </div>
+
+      <Toolbar actions={<Button onClick={() => { setOpenFolder(''); clearAll() }} variant="outline">{locale === 'ar' ? 'عرض المجلدات' : 'Folders'}</Button>}>
+        <div className="w-full sm:w-72">
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={locale === 'ar' ? 'ابحث في كل الملفات…' : 'Search every file…'}
+            aria-label={locale === 'ar' ? 'بحث في التقارير' : 'Search the reports'}
+          />
         </div>
-        <Chips
+        <select
+          value={companyFilter}
+          onChange={(event) => setCompanyFilter(event.target.value)}
+          className="min-h-11 rounded-xl border border-line bg-panelSolid px-3 text-xs font-semibold"
+          aria-label={locale === 'ar' ? 'الشركة' : 'Company'}
+        >
+          <option value="">{locale === 'ar' ? 'كل الشركات' : 'All companies'}</option>
+          {companyNames.map((name) => <option key={name} value={name}>{name}</option>)}
+        </select>
+        <select
+          value={localeFilter}
+          onChange={(event) => setLocaleFilter(event.target.value)}
+          className="min-h-11 rounded-xl border border-line bg-panelSolid px-3 text-xs font-semibold"
+          aria-label={locale === 'ar' ? 'اللغة' : 'Language'}
+        >
+          <option value="">{locale === 'ar' ? 'كل اللغات' : 'All languages'}</option>
+          <option value="ar">{locale === 'ar' ? 'العربية' : 'Arabic'}</option>
+          <option value="en">{locale === 'ar' ? 'الإنجليزية' : 'English'}</option>
+        </select>
+        <select
           value={formatFilter}
-          onChange={setFormatFilter}
-          items={[{ id: 'all', ar: 'كل الصيغ', en: 'All' }, ...FORMATS.map((item) => ({ id: item, ar: item.toUpperCase(), en: item.toUpperCase() }))]}
-        />
-        {companyNames.length ? (
-          <div className="mt-2">
-            <Select value={companyFilter} onChange={(event) => setCompanyFilter(event.target.value)} aria-label={locale === 'ar' ? 'تصفية حسب الشركة' : 'Filter by company'}>
-              <option value="">{locale === 'ar' ? 'كل الشركات' : 'All companies'}</option>
-              {companyNames.map((name) => <option key={name} value={name}>{name}</option>)}
-            </Select>
-          </div>
-        ) : null}
-      </PageHero>
+          onChange={(event) => setFormatFilter(event.target.value)}
+          className="min-h-11 rounded-xl border border-line bg-panelSolid px-3 text-xs font-semibold"
+          aria-label={locale === 'ar' ? 'الصيغة' : 'Format'}
+        >
+          <option value="">{locale === 'ar' ? 'كل الصيغ' : 'All formats'}</option>
+          {FORMATS.map((item) => <option key={item} value={item}>{locale === 'ar' ? FORMAT_WORD[item].ar : FORMAT_WORD[item].en}</option>)}
+        </select>
+        <div className="flex items-center gap-1.5">
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(event) => setFromDate(event.target.value)}
+            className="min-h-11 rounded-xl border border-line bg-panelSolid px-2.5 text-xs"
+            aria-label={locale === 'ar' ? 'من تاريخ' : 'From date'}
+          />
+          <span className="text-[11px] text-muted">{locale === 'ar' ? 'إلى' : 'to'}</span>
+          <input
+            type="date"
+            value={toDate}
+            onChange={(event) => setToDate(event.target.value)}
+            className="min-h-11 rounded-xl border border-line bg-panelSolid px-2.5 text-xs"
+            aria-label={locale === 'ar' ? 'إلى تاريخ' : 'To date'}
+          />
+        </div>
+      </Toolbar>
+
+      {activeFilters.length ? (
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="text-muted">{locale === 'ar' ? 'التصفية النشطة:' : 'Active filters:'}</span>
+          {activeFilters.map((filter) => (
+            <button
+              key={filter.key}
+              type="button"
+              onClick={filter.clear}
+              className="flex items-center gap-1.5 rounded-full border border-violet/50 bg-violet/15 px-2.5 py-1 font-semibold text-ink"
+            >
+              <span>{filter.label}</span>
+              <span aria-hidden className="text-muted">✕</span>
+            </button>
+          ))}
+          <button type="button" onClick={clearAll} className="rounded-full border border-line px-2.5 py-1 font-semibold text-muted hover:text-ink">
+            {locale === 'ar' ? 'مسح الكل' : 'Clear all'}
+          </button>
+        </div>
+      ) : null}
 
       {error ? <ErrorState message={error} /> : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-sm font-bold">{locale === 'ar' ? 'التقارير المُنشأة' : 'Generated reports'}</h2>
+              <h2 className="text-sm font-bold">
+                {insideFolder
+                  ? insideFolder.name
+                  : searching
+                    ? (locale === 'ar' ? 'نتائج البحث' : 'Search results')
+                    : (locale === 'ar' ? 'مجلدات الشركات' : 'Company folders')}
+              </h2>
               <p className="text-[10px] uppercase tracking-[0.12em] text-muted">
-                {locale === 'ar' ? 'التقارير المُنشأة' : 'Generated reports'}
-              </p>
-              <p className="mt-1 text-[11px] text-muted">
-                {companyNames.length > 1
-                  ? (locale === 'ar'
-                      ? `تخص ${companyNames.length} شركات — استخدم تصفية الشركة لعرض شركة واحدة.`
-                      : `Across ${companyNames.length} companies — use the company filter to narrow it down.`)
-                  : (companyNames[0]
-                      ? (locale === 'ar' ? `كل هذه التقارير تخص ${companyNames[0]}.` : `Every report here belongs to ${companyNames[0]}.`)
-                      : (locale === 'ar' ? 'لا تقارير بعد.' : 'No reports yet.'))}
+                {insideFolder
+                  ? (locale === 'ar' ? `${insideFolder.files.length} ملف في هذا المجلد` : `${insideFolder.files.length} files in this folder`)
+                  : searching
+                    ? (locale === 'ar' ? `${filtered.length} ملف مطابق` : `${filtered.length} matching files`)
+                    : (locale === 'ar' ? `${folders.length} مجلد` : `${folders.length} folders`)}
               </p>
             </div>
-            <Badge tone="cyan">{visibleReports.length}</Badge>
+            {insideFolder ? (
+              <button
+                type="button"
+                onClick={() => setOpenFolder('')}
+                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-[11px] font-semibold text-ink"
+              >
+                <ChevronLeft size={15} className="rtl:rotate-180" />
+                {locale === 'ar' ? 'رجوع إلى المجلدات' : 'Back to folders'}
+              </button>
+            ) : null}
           </div>
-          {reports && reports.length > 0 && visibleReports.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-[11px] text-muted">
-              {locale === 'ar' ? 'لا يوجد تقرير مطابق للتصفية.' : 'No report matches this filter.'}
+
+          {!reports ? <Skeleton className="h-40" /> : null}
+
+          {reports && allReports.length === 0 ? (
+            <EmptyState
+              title={locale === 'ar' ? 'لا يوجد تقرير بعد' : 'No report yet'}
+              body={locale === 'ar' ? 'أنشئ تقريراً من اللوحة على الجانب ليظهر هنا.' : 'Generate a report from the panel to see it here.'}
+            />
+          ) : null}
+
+          {reports && allReports.length > 0 && filtered.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-[12px] text-muted">
+              <p className="font-semibold text-ink">{locale === 'ar' ? 'لا يوجد ملف مطابق للبحث أو التصفية' : 'No file matches this search or filter'}</p>
+              <button type="button" onClick={clearAll} className="mt-2 rounded-full border border-line px-3 py-1.5 font-semibold text-ink">
+                {locale === 'ar' ? 'مسح البحث والتصفية' : 'Clear the search and filters'}
+              </button>
             </div>
           ) : null}
-          <div className="space-y-2">
-            {visibleReports.map((report) => (
-              <ReportRow key={report.id} report={report} load={load} />
-            ))}
-          </div>
+
+          {/* folder level */}
+          {!searching && !insideFolder && pagedItems.length ? (
+            <div className="space-y-2">
+              {pagedItems.map((folder: any) => (
+                <button
+                  key={folder.name}
+                  type="button"
+                  onClick={() => setOpenFolder(folder.name)}
+                  className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white/[0.02] p-3 text-start hover:border-violet/40"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet/15 text-violet">
+                      <Folder size={19} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[13px] font-bold text-ink">{folder.name}</span>
+                      <span className="block text-[10px] text-muted">
+                        {locale === 'ar' ? `${folder.files.length} ملف` : `${folder.files.length} files`}
+                        {' · '}
+                        {locale === 'ar' ? 'أحدث تصدير' : 'newest export'} {folder.newest ? formatDate(folder.newest, locale) : '—'}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5 text-muted">
+                    {[...new Set(folder.files.map((file: any) => file.format))].map((item: any) => (
+                      <span key={item} className="grid h-7 w-7 place-items-center rounded-lg border border-line">
+                        <FormatIcon format={item} size={14} />
+                      </span>
+                    ))}
+                    <FolderOpen size={16} className="ms-1" />
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {/* file level */}
+          {(searching || insideFolder) && pagedItems.length ? (
+            <div className="space-y-2">
+              {pagedItems.map((report: any) => (
+                <ReportRow key={report.id} report={report} load={load} showCompany={Boolean(searching && !insideFolder)} />
+              ))}
+            </div>
+          ) : null}
+
+          {total > 0 ? (
+            <Pager page={page} pageSize={pageSize} total={total} onPage={setPage} onPageSize={setPageSize} />
+          ) : null}
         </div>
 
         <RightRail ar="إعدادات التصدير" en="Export settings">
@@ -174,7 +400,6 @@ export default function Reports() {
                 <div className="grid grid-cols-2 gap-2">
                   {FORMATS.map((item) => {
                     const selected = format === item
-                    const Icon = item === 'pdf' ? FileText : item === 'xlsx' ? FileSpreadsheet : item === 'json' ? FileJson : FileCode2
                     return (
                       <button
                         key={item}
@@ -185,8 +410,8 @@ export default function Reports() {
                           : 'flex items-center justify-between gap-2 rounded-2xl border border-line bg-white/[0.02] px-3 py-3 text-[12px] font-semibold text-muted hover:border-violet/40 hover:text-ink'}
                       >
                         <span className="flex items-center gap-2">
-                          <Icon size={17} className={selected ? 'text-cyan' : ''} />
-                          {item.toUpperCase()}
+                          <FormatIcon format={item} className={selected ? 'text-cyan' : ''} />
+                          {FORMAT_WORD[item] ? (locale === 'ar' ? FORMAT_WORD[item].ar : FORMAT_WORD[item].en) : item.toUpperCase()}
                         </span>
                         {selected ? <Check size={15} className="text-cyan" /> : null}
                       </button>
@@ -223,6 +448,7 @@ export default function Reports() {
               <p className="-mt-1 text-[10px] text-muted">
                 {locale === 'ar' ? 'إدراج بيانات الاتصال (وفق صلاحيات الاتصال)' : 'Include contact data (subject to contact permissions)'}
               </p>
+
               {languages ? (
                 <div className="rounded-xl border border-line bg-white/[0.02] p-3 text-[11px]">
                   <p className="font-semibold">{locale === 'ar' ? 'النسخ الموجودة لهذا التشغيل' : 'Versions this run has'}</p>
@@ -235,8 +461,8 @@ export default function Reports() {
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {(['ar', 'en'] as const).filter((code) => languages.locales?.[code]).map((code) => {
-                      const newest = (reports || []).find((item) => item.locale === code && item.format === format)
-                      const fallback = (reports || []).find((item) => item.locale === code)
+                      const newest = allReports.find((item) => item.locale === code && item.format === format)
+                      const fallback = allReports.find((item) => item.locale === code)
                       const target = newest || fallback
                       if (!target) return null
                       return (
@@ -270,6 +496,7 @@ export default function Reports() {
                   ) : null}
                 </div>
               ) : null}
+
               <Button className="mt-1 min-h-12 w-full text-[13px] font-bold" onClick={create} disabled={busy || !runId}>
                 {busy
                   ? (locale === 'ar' ? 'جارٍ إنشاء الملف وحفظه…' : 'Building and saving the file…')
@@ -285,39 +512,15 @@ export default function Reports() {
           </Card>
         </RightRail>
       </div>
-
-      {!reports ? <Skeleton className="h-40" /> : null}
-      {reports && reports.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-[11px] text-muted">
-          {locale === 'ar' ? 'التقارير التي تنشئها تظهر هنا مع رابط تنزيل.' : 'Exports you generate appear here with a download link.'}
-        </div>
-      ) : null}
     </div>
   )
 }
 
-const FORMAT_WORD: Record<string, { ar: string; en: string }> = {
-  html: { ar: 'صفحة HTML', en: 'HTML page' },
-  pdf: { ar: 'ملف PDF', en: 'PDF file' },
-  xlsx: { ar: 'جدول XLSX', en: 'XLSX sheet' },
-  json: { ar: 'ملف JSON', en: 'JSON file' },
-  docx: { ar: 'مستند Word', en: 'Word document' }
-}
-
-function formatMime(format: string): string {
-  if (format === 'xlsx') return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  if (format === 'pdf') return 'application/pdf'
-  if (format === 'json') return 'application/json'
-  if (format === 'docx') return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-  return 'text/html'
-}
-
 /**
  * One report as a labelled row: whose report it is, when the run finished, which language it is
- * written in, its format, its size and the run score. Every field is written out, so a row never
- * reads as a stray file name.
+ * written in, its format, its size and the run score.
  */
-function ReportRow({ report, load }: { report: any; load: () => void }) {
+function ReportRow({ report, load, showCompany }: { report: any; load: () => void; showCompany?: boolean }) {
   const { t, locale } = useI18n()
   const canWrite = useCanWrite()
   const target = useContextTarget([
@@ -334,6 +537,7 @@ function ReportRow({ report, load }: { report: any; load: () => void }) {
   const when = report.run_created_at || report.created_at
   const score = report.run_score
   const fields: { key: string; label: string; value: string }[] = [
+    ...(showCompany ? [{ key: 'company', label: locale === 'ar' ? 'الشركة' : 'Company', value: report.company_name || '—' }] : []),
     { key: 'date', label: locale === 'ar' ? 'تاريخ التشغيل' : 'Run date', value: when ? formatDateTime(when, locale) : '—' },
     { key: 'lang', label: locale === 'ar' ? 'اللغة' : 'Language', value: language },
     { key: 'format', label: locale === 'ar' ? 'الصيغة' : 'Format', value: formatName },
@@ -346,7 +550,11 @@ function ReportRow({ report, load }: { report: any; load: () => void }) {
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <FileTypeIcon name={report.filename} mime={formatMime(String(report.format || '').toLowerCase())} />
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-bold text-ink">{report.company_name || (locale === 'ar' ? 'شركة غير مسجلة' : 'Unknown company')}</p>
+            <p className="truncate text-[13px] font-bold text-ink">
+              {showCompany
+                ? (report.company_name || (locale === 'ar' ? 'شركة غير مسجلة' : 'Unknown company'))
+                : formatName}
+            </p>
             <p dir="ltr" className="mt-0.5 truncate text-[10px] text-muted">{report.filename}</p>
           </div>
         </div>

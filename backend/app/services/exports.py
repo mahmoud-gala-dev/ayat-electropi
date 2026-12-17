@@ -26,7 +26,7 @@ from ..models import (
 from ..serializers import iso
 from .taxonomy import CATEGORY_LABELS
 
-FORMATS = ("html", "pdf", "xlsx", "json")
+FORMATS = ("html", "pdf", "xlsx", "docx", "json")
 LOCALES = ("en", "ar")
 
 FONT_PATH = Path(__file__).resolve().parent.parent / "assets" / "fonts" / "Amiri-Regular.ttf"
@@ -239,6 +239,10 @@ def render_bytes(db: Session, run: ResearchRun, *, fmt: str, locale: str = "en",
         path = Path(folder) / f"export.{fmt}"
         if fmt == "xlsx":
             _write_xlsx(data, path)
+        elif fmt == "docx":
+            from .docx_export import write_docx
+
+            write_docx(data, path, locale)
         else:
             _write_pdf(data, path, locale)
         return path.read_bytes()
@@ -277,6 +281,10 @@ def generate(
         path.write_text(_html_document(data, locale), encoding="utf-8")
     elif fmt == "xlsx":
         _write_xlsx(data, path)
+    elif fmt == "docx":
+        from .docx_export import write_docx
+
+        write_docx(data, path, locale)
     else:
         _write_pdf(data, path, locale)
     report = Report(

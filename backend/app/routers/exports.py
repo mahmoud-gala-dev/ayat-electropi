@@ -133,6 +133,7 @@ def download_report(report_id: str, user: User = Depends(get_current_user), db: 
         "html": "text/html; charset=utf-8",
         "pdf": "application/pdf",
         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "json": "application/json",
     }.get(report.format, "application/octet-stream")
     headers = {"Content-Disposition": f'attachment; filename="{report.filename}"'}

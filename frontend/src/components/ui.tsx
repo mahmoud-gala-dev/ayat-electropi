@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { clsx } from 'clsx'
+import { formatNumber } from './format'
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
 
@@ -193,6 +194,107 @@ export function statusTone(status: string): 'ok' | 'warn' | 'bad' | 'neutral' | 
   if (['failed', 'blocked', 'canceled', 'rejected', 'error'].includes(status)) return 'bad'
   if (['running', 'queued'].includes(status)) return 'violet'
   return 'neutral'
+}
+
+/**
+ * One search-and-filter toolbar, shared by every list screen so two pages never invent two layouts.
+ * The search field comes first and keeps a sensible width; the filters sit beside it at the same
+ * control height, and the screen's primary action is pushed to the far end.
+ */
+export function Toolbar({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-line bg-white/[0.02] p-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {children}
+        {actions ? <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div> : null}
+      </div>
+    </div>
+  )
+}
+
+/** A filter control that sits on the toolbar's baseline: same height, same radius, same type. */
+export function ToolbarField({ children }: { children: ReactNode }) {
+  return <div className="min-h-11 min-w-0">{children}</div>
+}
+
+/**
+ * Paging for a list: the range being shown, the page size, numbered pages and previous/next.
+ * Arabic reads right to left, so the previous control sits on the right and the numbers run right
+ * to left with it.
+ */
+export function Pager({
+  page, pageSize, total, onPage, onPageSize, pageSizes = [10, 25, 50]
+}: {
+  page: number
+  pageSize: number
+  total: number
+  onPage: (page: number) => void
+  onPageSize: (size: number) => void
+  pageSizes?: number[]
+}) {
+  const { locale } = useI18n()
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  const current = Math.min(Math.max(1, page), pages)
+  const from = total === 0 ? 0 : (current - 1) * pageSize + 1
+  const to = Math.min(total, current * pageSize)
+  const numbers: (number | 'gap')[] = []
+  for (let index = 1; index <= pages; index += 1) {
+    if (index === 1 || index === pages || Math.abs(index - current) <= 1) numbers.push(index)
+    else if (numbers[numbers.length - 1] !== 'gap') numbers.push('gap')
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white/[0.02] px-3 py-2 text-[11px]">
+      <p className="text-muted">
+        {locale === 'ar'
+          ? `عرض ${formatNumber(from, locale)}–${formatNumber(to, locale)} من ${formatNumber(total, locale)}`
+          : `Showing ${from}–${to} of ${total}`}
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <label className="flex items-center gap-1.5 text-muted">
+          <span>{locale === 'ar' ? 'لكل صفحة' : 'Per page'}</span>
+          <select
+            value={pageSize}
+            onChange={(event) => onPageSize(Number(event.target.value))}
+            className="min-h-9 rounded-lg border border-line bg-panelSolid px-2 text-[11px] font-semibold text-ink"
+            aria-label={locale === 'ar' ? 'عدد العناصر في الصفحة' : 'Items per page'}
+          >
+            {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={() => onPage(current - 1)}
+          disabled={current <= 1}
+          className="min-h-9 rounded-lg border border-line px-2.5 font-semibold text-ink disabled:opacity-40"
+        >
+          {locale === 'ar' ? 'السابق' : 'Previous'}
+        </button>
+        {numbers.map((entry, index) => entry === 'gap'
+          ? <span key={`gap-${index}`} className="px-1 text-muted">…</span>
+          : (
+            <button
+              key={entry}
+              type="button"
+              onClick={() => onPage(entry)}
+              aria-current={entry === current ? 'page' : undefined}
+              className={entry === current
+                ? 'min-h-9 min-w-9 rounded-lg border border-violet/60 bg-violet/20 px-2 font-bold text-ink'
+                : 'min-h-9 min-w-9 rounded-lg border border-line px-2 font-semibold text-muted hover:text-ink'}
+            >
+              {formatNumber(entry, locale)}
+            </button>
+          ))}
+        <button
+          type="button"
+          onClick={() => onPage(current + 1)}
+          disabled={current >= pages}
+          className="min-h-9 rounded-lg border border-line px-2.5 font-semibold text-ink disabled:opacity-40"
+        >
+          {locale === 'ar' ? 'التالي' : 'Next'}
+        </button>
+      </div>
+    </div>
+  )
 }
 
 /**

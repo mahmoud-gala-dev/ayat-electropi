@@ -1,0 +1,301 @@
+"""A real Word document for a research run.
+
+Word, Google Docs and Pages all open a .docx built here: headings, tables for the offerings and the
+decision makers, an Arabic page that is right to left with an Arabic face declared, and a page break
+between the major sections. The content is the same content the HTML report carries in the same
+language, so a .docx is never a renamed web page.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+DOCX_TEXT = {
+    "ar": {
+        "title": "تقرير آيات إلكتروبي",
+        "run": "تاريخ التشغيل",
+        "status": "الحالة",
+        "score": "درجة الملاءمة",
+        "summary": "ملخص الشركة",
+        "matching": "المطابقة والخدمات",
+        "service": "الخدمة",
+        "priority": "الأولوية",
+        "department": "القسم",
+        "rationale": "لماذا هذه الدرجة",
+        "claims": "المعلومات المؤكدة",
+        "claim": "المعلومة",
+        "type": "النوع",
+        "confidence": "الثقة",
+        "source": "المصدر",
+        "sources": "المصادر",
+        "domain": "النطاق",
+        "verification": "التحقق",
+        "link": "الرابط",
+        "people": "جهات اتخاذ القرار",
+        "role": "الدور",
+        "seniority": "الأقدمية",
+        "relevance": "درجة الصلة",
+        "strategy": "الاستراتيجية البيعية",
+        "drafts": "مسودات البريد",
+        "to_role": "الجهة",
+        "subject": "الموضوع",
+        "body": "النص",
+        "footer": "أُنشئ من السجلات المحفوظة فقط بواسطة آيات إلكتروبي",
+        "generated": "وقت الإنشاء",
+    },
+    "en": {
+        "title": "Ayat ElectroPi report",
+        "run": "Run date",
+        "status": "Status",
+        "score": "Match score",
+        "summary": "Company summary",
+        "matching": "Matching and offerings",
+        "service": "Offering",
+        "priority": "Priority",
+        "department": "Department",
+        "rationale": "Why this score",
+        "claims": "Verified information",
+        "claim": "Statement",
+        "type": "Type",
+        "confidence": "Confidence",
+        "source": "Source",
+        "sources": "Sources",
+        "domain": "Domain",
+        "verification": "Verification",
+        "link": "Link",
+        "people": "Decision makers",
+        "role": "Role",
+        "seniority": "Seniority",
+        "relevance": "Relevance",
+        "strategy": "Sales strategy",
+        "drafts": "Email drafts",
+        "to_role": "To role",
+        "subject": "Subject",
+        "body": "Body",
+        "footer": "Generated from stored records only by Ayat ElectroPi",
+        "generated": "Generated",
+    },
+}
+
+
+def _rtl_paragraph(paragraph) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    pPr = paragraph._p.get_or_add_pPr()
+    if pPr.find(qn("w:bidi")) is None:
+        pPr.append(OxmlElement("w:bidi"))
+
+
+def _rtl_table(table) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    tblPr = table._tbl.tblPr
+    if tblPr.find(qn("w:bidiVisual")) is None:
+        tblPr.append(OxmlElement("w:bidiVisual"))
+
+
+def _declare_font(run, font: str) -> None:
+    """Name the Arabic face on the run, complex script included, so Word renders it as Arabic."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    run.font.name = font
+    rPr = run._element.get_or_add_rPr()
+    rFonts = rPr.find(qn("w:rFonts"))
+    if rFonts is None:
+        rFonts = OxmlElement("w:rFonts")
+        rPr.append(rFonts)
+    for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+        rFonts.set(qn(attr), font)
+
+
+def write_docx(data: dict, path: Path, locale: str) -> None:
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Pt, RGBColor
+
+    text = DOCX_TEXT["ar" if locale == "ar" else "en"]
+    arabic = locale == "ar"
+    font = "Amiri" if arabic else "Calibri"
+
+    document = Document()
+    normal = document.styles["Normal"]
+    normal.font.name = font
+    normal.font.size = Pt(12 if arabic else 10.5)
+    if arabic:
+        rPr = normal.element.get_or_add_rPr()
+        rFonts = rPr.find(qn("w:rFonts"))
+        if rFonts is None:
+            rFonts = OxmlElement("w:rFonts")
+            rPr.append(rFonts)
+        for attr in ("w:ascii", "w:hAnsi", "w:cs"):
+            rFonts.set(qn(attr), font)
+        sectPr = document.sections[0]._sectPr
+        if sectPr.find(qn("w:bidi")) is None:
+            sectPr.append(OxmlElement("w:bidi"))
+
+    def para(value: str, *, size: float | None = None, bold: bool = False, color: str | None = None):
+        paragraph = document.add_paragraph()
+        run = paragraph.add_run(str(value or ""))
+        run.bold = bold
+        if size:
+            run.font.size = Pt(size)
+        if color:
+            run.font.color.rgb = RGBColor.from_string(color)
+        if arabic:
+            _declare_font(run, font)
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            _rtl_paragraph(paragraph)
+        return paragraph
+
+    def heading(value: str, level: int = 1):
+        paragraph = document.add_heading(level=level)
+        run = paragraph.add_run(str(value))
+        if arabic:
+            _declare_font(run, font)
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            _rtl_paragraph(paragraph)
+        return paragraph
+
+    def page_break() -> None:
+        document.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+
+    def table(headers: list[str], rows: list[list[str]]):
+        grid = document.add_table(rows=1, cols=len(headers))
+        grid.style = "Table Grid"
+        for index, header in enumerate(headers):
+            cell = grid.rows[0].cells[index]
+            cell.text = ""
+            paragraph = cell.paragraphs[0]
+            run = paragraph.add_run(str(header))
+            run.bold = True
+            if arabic:
+                _declare_font(run, font)
+                paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        for row in rows:
+            cells = grid.add_row().cells
+            for index, value in enumerate(row):
+                cells[index].text = ""
+                paragraph = cells[index].paragraphs[0]
+                run = paragraph.add_run(str(value or ""))
+                if arabic:
+                    _declare_font(run, font)
+                    paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        if arabic:
+            _rtl_table(grid)
+        return grid
+
+    meta = data.get("meta", {})
+    company = data.get("company", {})
+
+    heading(text["title"], level=0)
+    para(company.get("canonical_name") or company.get("name") or "—", size=16, bold=True)
+    para(
+        f"{text['run']}: {str(meta.get('generated_at') or '')[:10]} · "
+        f"{text['status']}: {meta.get('status') or '—'} · "
+        f"{text['score']}: {meta.get('score') if meta.get('score') is not None else '—'}",
+        size=10,
+        color="555555",
+    )
+
+    summary = company.get("summary") or ""
+    if summary:
+        heading(text["summary"], level=1)
+        para(summary)
+
+    matches = data.get("matches") or []
+    if matches:
+        page_break()
+        heading(text["matching"], level=1)
+        table(
+            [text["service"], text["score"], text["priority"], text["department"], text["rationale"]],
+            [
+                [
+                    item.get("service") or "",
+                    f"{round(float(item.get('score') or 0), 1)}/100",
+                    item.get("priority") or "",
+                    item.get("department") or "",
+                    (item.get("rationale") or "")[:600],
+                ]
+                for item in matches
+            ],
+        )
+
+    claims = data.get("claims") or []
+    if claims:
+        page_break()
+        heading(text["claims"], level=1)
+        for group in claims:
+            heading(group.get("label") or "", level=2)
+            table(
+                [text["claim"], text["type"], text["confidence"], text["source"]],
+                [
+                    [
+                        item.get("statement") or "",
+                        item.get("type") or "",
+                        str(item.get("confidence") if item.get("confidence") is not None else ""),
+                        item.get("source_url") or "",
+                    ]
+                    for item in group.get("items") or []
+                ],
+            )
+
+    sources = data.get("sources") or []
+    if sources:
+        page_break()
+        heading(text["sources"], level=1)
+        table(
+            [text["link"], text["domain"], text["verification"]],
+            [[item.get("url") or "", item.get("domain") or "", item.get("validation_status") or ""] for item in sources],
+        )
+
+    people = data.get("decision_makers") or []
+    if people:
+        heading(text["people"], level=1)
+        table(
+            [text["role"], text["department"], text["seniority"], text["relevance"], text["verification"]],
+            [
+                [
+                    item.get("role_title") or item.get("full_name") or "",
+                    item.get("department") or "",
+                    item.get("seniority") or "",
+                    str(round(float(item.get("relevance_score") or 0), 2)),
+                    item.get("verification_status") or "",
+                ]
+                for item in people
+            ],
+        )
+
+    strategy = data.get("strategy") or None
+    if strategy:
+        page_break()
+        heading(text["strategy"], level=1)
+        content = strategy.get("content") or {}
+        for key, value in content.items():
+            if arabic and str(key).endswith("_ar"):
+                continue
+            label = str(key).replace("_ar", "").replace("_", " ")
+            if isinstance(value, str) and value.strip():
+                para(label, bold=True)
+                para(value)
+            elif isinstance(value, list):
+                para(label, bold=True)
+                for entry in value:
+                    if isinstance(entry, str):
+                        para(f"• {entry}")
+                    elif isinstance(entry, dict):
+                        para(f"• {entry.get('title') or entry.get('name') or entry.get('text') or entry}")
+        drafts = strategy.get("email_drafts") or []
+        if drafts:
+            heading(text["drafts"], level=1)
+            table(
+                [text["to_role"], text["subject"], text["body"]],
+                [[d.get("to_role") or "", d.get("subject") or "", (d.get("body") or "")[:1200]] for d in drafts],
+            )
+
+    document.add_paragraph()
+    para(f"{text['footer']} · {text['generated']}: {str(meta.get('generated_at') or '')[:19]}", size=9, color="777777")
+    document.save(str(path))

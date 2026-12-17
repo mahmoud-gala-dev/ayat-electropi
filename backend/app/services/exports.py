@@ -5,6 +5,7 @@ import datetime as dt
 import html
 import json
 import os
+import re
 from pathlib import Path
 from typing import Optional
 
@@ -35,6 +36,50 @@ FONT_PATH = Path(__file__).resolve().parent.parent / "assets" / "fonts" / "Amiri
 def _slug(text: str) -> str:
     cleaned = "".join(ch if ch.isalnum() else "-" for ch in (text or "company").strip().lower())
     return "-".join(part for part in cleaned.split("-") if part)[:40] or "company"
+
+
+ARABIC_LETTERS = re.compile(r"[\u0600-\u06FF]")
+LATIN_LETTERS = re.compile(r"[A-Za-z]")
+
+
+def _written_in(text: str, locale: str) -> bool:
+    """Whether this stored string is written in the report's language.
+
+    The model writes one field per fact but not always in both languages, so a value has to be
+    measured rather than assumed: a summary that is 80% Arabic belongs in the Arabic report and must
+    never be printed in the English one. A company name or a URL inside a sentence is a few letters
+    out of hundreds, so the threshold is loose.
+    """
+    body = str(text or "").strip()
+    if not body:
+        return False
+    ar = len(ARABIC_LETTERS.findall(body))
+    la = len(LATIN_LETTERS.findall(body))
+    total = ar + la
+    if not total:
+        return False
+    if locale == "ar":
+        return ar / total >= 0.6
+    return la / total >= 0.6
+
+
+def _summary_for(profile: dict, run_summary: str, locale: str) -> str:
+    """The executive summary this language can print, or an empty string.
+
+    A stored Arabic summary is not a substitute for an English one: the English report leaves the
+    section out rather than print Arabic prose, and the Arabic report takes the Arabic summary that
+    the run wrote when the profile has no translated copy.
+    """
+    company = (profile or {}).get("company", {}) or {}
+    candidates = (
+        [company.get("summary_ar"), profile.get("summary_ar"), run_summary]
+        if locale == "ar"
+        else [company.get("summary"), run_summary]
+    )
+    for candidate in candidates:
+        if _written_in(candidate, locale):
+            return str(candidate).strip()
+    return ""
 
 
 def _pick(pair_en: str, pair_ar: str, locale: str) -> str:
@@ -143,12 +188,8 @@ def payload(db: Session, run: ResearchRun, *, include_contacts: bool = False, lo
             "industry": company.industry if company else "",
             "identity_status": company.identity_status if company else "",
             "identity_notes": company.identity_notes if company else "",
-            # An Arabic report carries the Arabic summary; it never falls back to an English body.
-            "summary": (
-                (profile.get("summary_ar") or "")
-                if locale == "ar"
-                else (run.summary or (profile.get("company", {}) or {}).get("summary", ""))
-            ),
+            # Each language prints a summary written in that language, or none.
+            "summary": _summary_for(profile, run.summary or "", locale),
         },
         "validation": profile.get("validation", {}),
         "claims": grouped,

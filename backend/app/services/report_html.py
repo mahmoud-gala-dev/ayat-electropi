@@ -222,11 +222,13 @@ def _fits(text, locale: str) -> bool:
     # A URL can carry Arabic in its path, which would make an English sentence look mixed. Measure the
     # prose only.
     prose = URL_RE.sub(" ", body)
-    has_arabic = bool(ARABIC_CHARS.search(prose))
-    has_latin = bool(LATIN_CHARS.search(prose))
-    if locale == "ar":
-        return has_arabic or not has_latin
-    return not has_arabic or has_latin
+    arabic = len(ARABIC_CHARS.findall(prose))
+    latin = len(LATIN_CHARS.findall(prose))
+    total = arabic + latin
+    if not total:
+        return True
+    # Measured, not guessed: one stray letter is a company name, a majority is the wrong language.
+    return (arabic / total >= 0.6) if locale == "ar" else (latin / total >= 0.6)
 
 
 def esc(value) -> str:

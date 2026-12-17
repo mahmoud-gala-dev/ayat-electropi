@@ -7,7 +7,7 @@ Version 1.0.0. This file is generated from the OpenAPI schema by
 - Interactive docs: `/docs` (Swagger UI) and `/openapi.json`
 - Base URL: `https://ayat-electropi-production.up.railway.app`
 - Auth: `Authorization: Bearer <jwt>` from `POST /api/auth/login`
-- Endpoints documented here: 68 across 60 paths
+- Endpoints documented here: 70 across 62 paths
 
 ## Contents
 
@@ -755,6 +755,54 @@ Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 | `description` | string | no |  |
 | `tags` | string | no |  |
 | `language` | string | no | default: `en` |
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `201` | Successful Response | untyped in the schema |
+| `422` | Validation Error | untyped in the schema |
+
+### `POST /api/kb/upload-archive`
+
+**Upload Archive**
+
+A zip archive: extracted on the server inside hard limits, imported with its folder tree.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Request body** (`multipart/form-data`, required)
+
+`multipart/form-data` upload: send the file in the `file` field and the metadata as form fields.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `file` | string | yes | format: `binary` |
+| `category` | string | no | default: `company_profile` |
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `201` | Successful Response | untyped in the schema |
+| `422` | Validation Error | untyped in the schema |
+
+### `POST /api/kb/upload-batch`
+
+**Upload Batch**
+
+Many files in one request, each reported separately so one bad file never sinks the batch.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Request body** (`multipart/form-data`, required)
+
+`multipart/form-data` upload: send the file in the `file` field and the metadata as form fields.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `files` | array<string> | yes |  |
+| `category` | string | no | default: `company_profile` |
 
 **Responses**
 

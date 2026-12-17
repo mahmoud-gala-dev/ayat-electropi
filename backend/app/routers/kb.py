@@ -13,6 +13,7 @@ from ..schemas import KbTextCreate, KbUpdate, KbUrlImport
 from ..security import get_current_user, require_writer
 from ..serializers import document as serialize_document
 from ..services import kb as kb_service
+from ..services import kb_archive
 from ..services.gemini import build_client
 from ..services.sources import is_public_http
 from ..services.taxonomy import KB_CATEGORIES, KB_CATEGORY_LABELS
@@ -108,6 +109,131 @@ async def upload_document(
     log(db, "kb.document_uploaded", user=user, request=request, entity_type="kb_document", entity_id=document.id,
         meta={"filename": filename, "bytes": len(data), "chunks": document.chunk_count})
     return serialize_document(document)
+
+
+def _import_member(db: Session, *, user: User, request: Request, data: bytes, filename: str,
+                   category: str, source_type: str, source_ref: str = "") -> dict:
+    """Import one file's bytes: dedupe by content, extract, create, and report what happened."""
+    checksum = hashlib.sha256(data).hexdigest()
+    existing = db.query(KbVersion).filter(KbVersion.checksum == checksum).first()
+    if existing is not None:
+        document = db.get(KbDocument, existing.document_id)
+        return {
+            "filename": filename,
+            "path": source_ref or filename,
+            "status": "skipped",
+            "reason": "already in the knowledge base (same content)",
+            "document_id": existing.document_id,
+            "document_title": document.title if document else "",
+        }
+    try:
+        text = kb_service.extract_text(filename, "", data)
+    except kb_service.UnsupportedDocument as exc:
+        return {"filename": filename, "path": source_ref or filename, "status": "skipped", "reason": str(exc)}
+    if len(text.strip()) < 20:
+        return {"filename": filename, "path": source_ref or filename, "status": "skipped",
+                "reason": "no extractable text found"}
+    document = kb_service.create_document(
+        db,
+        user_id=user.id,
+        title=filename,
+        category=category,
+        text=text,
+        description=source_ref or "",
+        source_type=source_type,
+        source_ref=source_ref,
+        filename=filename,
+        checksum=checksum,
+    )
+    log(db, "kb.document_uploaded", user=user, request=request, entity_type="kb_document",
+        entity_id=document.id,
+        meta={"filename": filename, "bytes": len(data), "chunks": document.chunk_count,
+              "source": source_type, "path": source_ref})
+    return {"filename": filename, "path": source_ref or filename, "status": "imported",
+            "reason": "", "document_id": document.id, "document_title": document.title,
+            "chunks": document.chunk_count, "category": document.category}
+
+
+@router.post("/upload-batch", status_code=201)
+async def upload_batch(
+    request: Request,
+    files: list[UploadFile] = File(...),
+    category: str = Form(default="company_profile"),
+    user: User = Depends(require_writer),
+    db: Session = Depends(get_db),
+):
+    """Many files in one request, each reported separately so one bad file never sinks the batch."""
+    if category not in KB_CATEGORIES:
+        raise HTTPException(status_code=422, detail=f"Unknown category. Valid: {', '.join(KB_CATEGORIES)}")
+    results = []
+    for upload in files:
+        filename = upload.filename or "upload"
+        if not filename.lower().endswith(ALLOWED_EXTENSIONS):
+            results.append({"filename": filename, "path": filename, "status": "skipped",
+                            "reason": "unsupported file type"})
+            continue
+        data = await upload.read()
+        if len(data) > MAX_UPLOAD_BYTES:
+            results.append({"filename": filename, "path": filename, "status": "failed",
+                            "reason": f"larger than the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit"})
+            continue
+        results.append(_import_member(db, user=user, request=request, data=data, filename=filename,
+                                      category=category, source_type="upload"))
+    return {"summary": _summary(results), "results": results}
+
+
+@router.post("/upload-archive", status_code=201)
+async def upload_archive(
+    request: Request,
+    file: UploadFile = File(...),
+    category: str = Form(default="company_profile"),
+    user: User = Depends(require_writer),
+    db: Session = Depends(get_db),
+):
+    """A zip archive: extracted on the server inside hard limits, imported with its folder tree."""
+    filename = file.filename or "archive.zip"
+    if not filename.lower().endswith(".zip"):
+        raise HTTPException(status_code=422, detail="Upload a .zip archive here, or use the file upload for a single document")
+    if category not in KB_CATEGORIES:
+        raise HTTPException(status_code=422, detail=f"Unknown category. Valid: {', '.join(KB_CATEGORIES)}")
+    blob = await file.read()
+    try:
+        members, rejected = kb_archive.read_archive(
+            blob,
+            allowed_extensions=ALLOWED_EXTENSIONS,
+            default_category=category,
+            valid_categories=KB_CATEGORIES,
+        )
+    except kb_archive.ArchiveError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+    results = [_import_member(db, user=user, request=request, data=member.data, filename=member.name,
+                              category=member.category, source_type="archive", source_ref=member.path)
+               for member in members]
+    results.extend({"filename": entry.path.rsplit("/", 1)[-1], "path": entry.path,
+                    "status": "skipped", "reason": entry.reason} for entry in rejected)
+    summary = _summary(results)
+    summary.update({"archive": filename, "archive_bytes": len(blob),
+                    "expanded_bytes": sum(len(member.data) for member in members),
+                    "limits": {
+                        "archive_mb": kb_archive.MAX_ARCHIVE_BYTES // (1024 * 1024),
+                        "expanded_mb": kb_archive.MAX_EXPANDED_BYTES // (1024 * 1024),
+                        "files": kb_archive.MAX_ENTRIES,
+                        "file_mb": kb_archive.MAX_ENTRY_BYTES // (1024 * 1024),
+                    }})
+    return {"summary": summary, "results": results}
+
+
+def _summary(results: list[dict]) -> dict:
+    imported = [row for row in results if row["status"] == "imported"]
+    return {
+        "total": len(results),
+        "imported": len(imported),
+        "skipped": len([row for row in results if row["status"] == "skipped"]),
+        "failed": len([row for row in results if row["status"] == "failed"]),
+        "chunks": sum(int(row.get("chunks") or 0) for row in imported),
+        "categories": sorted({row.get("category", "") for row in imported if row.get("category")}),
+    }
 
 
 @router.post("/import-url", status_code=201)

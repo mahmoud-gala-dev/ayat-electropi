@@ -161,7 +161,7 @@ export default function Opportunities() {
 }
 
 /** One scored opportunity. Right click offers the same three things as the buttons. */
-function OpportunityRow({ row, navigate, openLabel, locale }: { row: any; navigate: (path: string) => void; openLabel: string; locale: string }) {
+function OpportunityRow({ row, navigate, openLabel, locale }: { row: any; navigate: (path: string) => void; openLabel: string; locale: 'ar' | 'en' }) {
   const target = useContextTarget([
     { id: 'open', ar: 'فتح المطابقة', en: 'Open matching', action: () => navigate(`/matching?run=${row.runId}`) },
     { id: 'copy', ar: 'نسخ الدرجة', en: 'Copy score', action: () => copyText(referenceFor([row.service, row.company, row.score])) },

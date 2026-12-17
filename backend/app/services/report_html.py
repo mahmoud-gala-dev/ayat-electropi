@@ -329,20 +329,33 @@ footer{margin-top:34px;color:var(--muted);font-size:12px;border-top:1px solid va
   body{background:#fff;font-size:11.5pt;line-height:1.7}
   html[dir='ltr'] body{font-size:10.5pt;line-height:1.5}
   .sheet{max-width:none;padding:0}
-  .card,header.top{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+  .card{box-shadow:none;break-inside:auto;page-break-inside:auto}
+  header.top{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
   header.top{background:#1b1f3b !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .lead,figure,table,.strip .tile{break-inside:avoid;page-break-inside:avoid}
+  .lead,figure,.strip .tile{break-inside:avoid;page-break-inside:avoid}
+  table{break-inside:auto;page-break-inside:auto}
   .strip{grid-template-columns:repeat(2,1fr)}
   .lead .charts{grid-template-columns:150px minmax(0,1fr)}
-  h2{break-after:avoid;page-break-after:avoid}
+  h2,h3,h4{break-after:avoid;page-break-after:avoid}
+  tr,li,.badge-row{break-inside:avoid;page-break-inside:avoid}
+  thead{display:table-header-group}
   a{color:inherit}
 }
 """
 
 
-def score_gauge(score: float, label: str, size: int = 150) -> str:
+def _stamp(value) -> str:
+    """A stored timestamp as a plain date and time, with no letter between the parts."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    return text.replace("T", " ")[:16]
+
+
+def score_gauge(score: float, label: str, size: int = 150, locale: str = "en") -> str:
     """A radial gauge whose centre prints the number, so the shape never has to be read alone."""
     value = max(0.0, min(100.0, float(score or 0)))
+    unit = "من 100" if locale == "ar" else "/100"
     radius = size / 2 - 12
     circumference = 2 * 3.14159265 * radius
     filled = circumference * value / 100.0
@@ -357,8 +370,8 @@ def score_gauge(score: float, label: str, size: int = 150) -> str:
         f"<defs><linearGradient id='gaugeGrad' x1='0' y1='0' x2='1' y2='1'>"
         f"<stop offset='0%' stop-color='#7c5cff'/><stop offset='100%' stop-color='#22d3ee'/></linearGradient></defs>"
         f"<text x='{centre}' y='{centre + 6}' text-anchor='middle' font-size='{size * 0.22:.0f}' font-weight='800' fill='#101322'>{value:.1f}</text>"
-        f"<text x='{centre}' y='{centre + 26}' text-anchor='middle' font-size='{size * 0.09:.0f}' fill='#5b6280'>/100</text>"
-        f"</svg><figcaption>{esc(label)}: {value:.1f}/100</figcaption></figure>"
+        f"<text x='{centre}' y='{centre + 26}' text-anchor='middle' font-size='{size * 0.09:.0f}' fill='#5b6280'>{unit}</text>"
+        f"</svg><figcaption>{esc(label)}: {value:.1f} {unit}</figcaption></figure>"
     )
 
 
@@ -604,7 +617,8 @@ def render_report(data: dict, locale: str) -> str:
     parts.append(f"<div class='fact'><span>{esc(_t('company', locale))}</span><b>{esc(company_name)}</b></div>")
     parts.append(f"<div class='fact'><span>{esc(_t('run_date', locale))}</span><b>{esc(run_day)}</b></div>")
     parts.append(f"<div class='fact'><span>{esc(_t('status', locale))}</span><b>{esc(_status_word(meta.get('status'), locale))}</b></div>")
-    parts.append(f"<div class='fact'><span>{esc(_t('score', locale))}</span><b>{score:.1f}/100</b></div>")
+    unit = "من 100" if locale == "ar" else "/100"
+    parts.append(f"<div class='fact'><span>{esc(_t('score', locale))}</span><b><span dir='ltr'>{score:.1f}</span> {unit}</b></div>")
     parts.append("</div></header>")
 
     if meta.get("simulated"):
@@ -618,7 +632,7 @@ def render_report(data: dict, locale: str) -> str:
     parts.append(f"<div class='tile'><div class='label'>{esc(_t('company', locale))}</div><div class='value' style='font-size:17px'>{esc(company_name)}</div>"
                  f"<div class='note'>{esc(company.get('country') or '—')} · {esc(_industry(company.get('industry'), locale))}</div></div>")
     parts.append(f"<div class='tile'><div class='label'>{esc(_t('score', locale))}</div><div class='value'>{score:.1f}</div>"
-                 f"<div class='note'>/100</div></div>")
+                 f"<div class='note'>{'من 100' if locale == 'ar' else '/100'}</div></div>")
     parts.append(f"<div class='tile'><div class='label'>{esc(_t('sources', locale))}</div><div class='value'>{len(sources)}</div>"
                  f"<div class='note'>{validation.get('validated', 0)} {esc(_t('verified', locale))} · {validation.get('unverified', 0)} {esc(_verification_word('unverified', locale))}</div></div>")
     parts.append(f"<div class='tile'><div class='label'>{esc(_t('claims', locale))}</div><div class='value'>{sum(len(group.get('items') or []) for group in claims)}</div>"
@@ -662,13 +676,13 @@ def render_report(data: dict, locale: str) -> str:
             parts.append("<div>"
                          f"<span class='badge {tone}'>{esc(priority_word)}</span> "
                          f"<span class='badge violet'>{esc(_department(match.get('department'), locale))}</span> "
-                         f"<span class='badge'>{float(match.get('score') or 0):.1f}/100</span></div>")
+                         f"<span class='badge'><span dir='ltr'>{float(match.get('score') or 0):.1f}</span> {'من 100' if locale == 'ar' else '/100'}</span></div>")
             parts.append("</div>")
             rationale = match.get("rationale") or ""
             if rationale and _fits(rationale, locale):
                 parts.append(f"<p class='why'>{esc(rationale)}</p>")
             parts.append("<div class='charts'>")
-            parts.append(score_gauge(float(match.get("score") or 0), _t("score", locale)))
+            parts.append(score_gauge(float(match.get("score") or 0), _t("score", locale), locale=locale))
             parts.append(bar_chart(axes, _t("score", locale) + " · " + ("محاور التقييم" if locale == "ar" else "score axes")))
             parts.append("</div>")
             # A risk or a gap the model wrote in English has no place inside an Arabic report; those
@@ -819,6 +833,6 @@ def render_report(data: dict, locale: str) -> str:
                     parts.append("</ul>")
         parts.append("</section>")
 
-    parts.append(f"<footer>{esc(_t('footer', locale))} · {esc(_t('generated', locale))}: {esc(str(meta.get('generated_at') or '')[:19])}</footer>")
+    parts.append(f"<footer>{esc(_t('footer', locale))} · {esc(_t('generated', locale))}: <span dir='ltr'>{esc(_stamp(meta.get('generated_at')))}</span></footer>")
     parts.append("</div></body></html>")
     return "\n".join(parts)

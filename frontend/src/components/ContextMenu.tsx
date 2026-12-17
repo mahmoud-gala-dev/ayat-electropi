@@ -9,6 +9,8 @@ export interface MenuItem {
   disabled?: boolean
   /** Only for a shortcut that is really bound; nothing is bound today, so nothing shows. */
   hint?: string
+  /** Items sharing a section sit together; a divider appears where the section changes. */
+  section?: string
   action: () => void
 }
 
@@ -99,12 +101,18 @@ export function ContextMenuProvider({ children, locale }: { children: React.Reac
           ref={menuRef}
           role="menu"
           aria-label={locale === 'ar' ? 'قائمة السياق' : 'Context menu'}
-          className="fixed z-[120] min-w-[196px] overflow-hidden rounded-xl border border-line bg-panelSolid p-1 shadow-glow"
-          style={{ top: Math.min(state.y, window.innerHeight - 260), left: Math.min(state.x, window.innerWidth - 220) }}
+          className="fixed z-[120] w-[240px] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-panelSolid p-1 shadow-glow"
+          style={{
+            top: Math.max(8, Math.min(state.y, window.innerHeight - Math.min(320, window.innerHeight - 16))),
+            left: Math.max(8, Math.min(state.x, window.innerWidth - 248)),
+            maxHeight: Math.min(420, window.innerHeight - 16)
+          }}
         >
           {state.items.map((item, index) => (
             <div key={item.id}>
-              {item.danger && index > 0 && !state.items[index - 1].danger ? <div className="my-1 h-px bg-line" /> : null}
+              {(item.danger && index > 0 && !state.items[index - 1].danger)
+                || (index > 0 && item.section !== state.items[index - 1].section)
+                ? <div className="my-1 h-px bg-line" /> : null}
               <button
                 role="menuitem"
                 disabled={item.disabled}

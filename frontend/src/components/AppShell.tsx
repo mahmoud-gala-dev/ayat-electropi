@@ -60,6 +60,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [drawer, setDrawer] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [user, setUser] = useState<any>(null)
   const { open } = useContextMenu()
 
@@ -68,6 +69,79 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => setDrawer(false), [location.pathname])
+
+  // Alt+1..9 and Alt+0 jump to the main areas. The menu only prints a shortcut that is bound here.
+  const shortcuts: { keys: string; to: string }[] = [
+    { keys: 'Alt+1', to: '/' },
+    { keys: 'Alt+2', to: '/research/new' },
+    { keys: 'Alt+3', to: '/history' },
+    { keys: 'Alt+4', to: '/kb' },
+    { keys: 'Alt+5', to: '/matching' },
+    { keys: 'Alt+6', to: '/contacts' },
+    { keys: 'Alt+7', to: '/opportunities' },
+    { keys: 'Alt+8', to: '/strategist' },
+    { keys: 'Alt+9', to: '/reports' },
+    { keys: 'Alt+0', to: '/settings' }
+  ]
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, [contenteditable="true"]')) return
+      const match = shortcuts.find((entry) => entry.keys === `Alt+${event.key}`)
+      if (!match) return
+      event.preventDefault()
+      navigate(match.to)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
+
+  const globalMenu = (event: React.MouseEvent) => {
+    const underCursor = (event.target as HTMLElement | null)?.closest('[data-row]') as HTMLElement | null
+    const reference = underCursor?.innerText?.trim().split('\n').slice(0, 2).join(' · ').slice(0, 120) || ''
+    open(event, [
+      ...NAV.map((item, index) => ({
+        id: `go-${item.to}`,
+        ar: LABELS[item.key]?.[0] || item.to,
+        en: LABELS[item.key]?.[1] || item.to,
+        section: 'nav',
+        hint: shortcuts[index]?.keys,
+        action: () => navigate(item.to)
+      })),
+      {
+        id: 'copy-link', ar: 'نسخ رابط الصفحة', en: 'Copy page link', section: 'page',
+        action: () => { void navigator.clipboard?.writeText(window.location.href) }
+      },
+      ...(reference ? [{
+        id: 'copy-ref', ar: 'نسخ مرجع العنصر', en: 'Copy this item reference', section: 'page',
+        action: () => { void navigator.clipboard?.writeText(`${reference} — ${window.location.href}`) }
+      }] : []),
+      { id: 'reload', ar: 'تحديث هذه الصفحة', en: 'Refresh this view', section: 'page',
+        action: () => window.location.reload() },
+      { id: 'print', ar: 'طباعة الصفحة', en: 'Print this page', section: 'page',
+        action: () => window.print() },
+      { id: 'top', ar: 'إلى الأعلى', en: 'Back to top', section: 'page',
+        action: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+      { id: 'lang', ar: locale === 'ar' ? 'التبديل إلى الإنجليزية' : 'التبديل إلى العربية',
+        en: locale === 'ar' ? 'Switch to Arabic' : 'Switch to English', section: 'app',
+        action: () => setLocale(locale === 'ar' ? 'en' : 'ar') },
+      { id: 'theme', ar: resolved === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن',
+        en: resolved === 'dark' ? 'Light mode' : 'Dark mode', section: 'app',
+        action: toggle },
+      { id: 'shortcuts', ar: 'اختصارات لوحة المفاتيح', en: 'Keyboard shortcuts', section: 'app',
+        action: () => setShortcutsOpen(true) },
+      { id: 'settings', ar: 'الإعدادات', en: 'Settings', section: 'app', action: () => navigate('/settings') },
+      {
+        id: 'logout', ar: 'تسجيل الخروج', en: 'Sign out', danger: true,
+        action: () => {
+          setToken(null)
+          navigate('/login')
+        }
+      }
+    ])
+  }
 
   const sidebarItems = [
     { id: 'refresh', ar: 'تحديث', en: 'Refresh', action: () => window.location.reload() },
@@ -182,14 +256,36 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
         <main
           className="min-w-0 flex-1 px-3 py-4 pb-24 sm:px-5 sm:py-5 lg:pb-5"
-          onContextMenu={(event) => open(event, [
-            { id: 'top', ar: 'إلى الأعلى', en: 'Back to top', action: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
-            ...sidebarItems
-          ])}
+          onContextMenu={globalMenu}
         >
           {children}
         </main>
       </div>
+
+      {shortcutsOpen ? (
+        <div className="fixed inset-0 z-[130] grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-2xl border border-line bg-panelSolid p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold">
+                {locale === 'ar' ? 'اختصارات لوحة المفاتيح' : 'Keyboard shortcuts'}
+              </h2>
+              <button onClick={() => setShortcutsOpen(false)} className="rounded-lg px-2 py-1 text-xs text-muted hover:text-ink" aria-label="close">✕</button>
+            </div>
+            <ul className="mt-3 space-y-1 text-[11px]">
+              {shortcuts.map((entry) => (
+                <li key={entry.keys} className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.03] px-2 py-1">
+                  <span>{LABELS[NAV.find((nav) => nav.to === entry.to)?.key || '']?.[locale === 'ar' ? 0 : 1] || entry.to}</span>
+                  <kbd className="rounded border border-line px-1.5 py-0.5 text-[10px] font-bold text-muted" dir="ltr">{entry.keys}</kbd>
+                </li>
+              ))}
+              <li className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.03] px-2 py-1">
+                <span>{locale === 'ar' ? 'إغلاق القائمة' : 'Close a menu'}</span>
+                <kbd className="rounded border border-line px-1.5 py-0.5 text-[10px] font-bold text-muted" dir="ltr">Esc</kbd>
+              </li>
+            </ul>
+          </div>
+        </div>
+      ) : null}
 
       <nav
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.35)] lg:hidden"

@@ -5,6 +5,7 @@ import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, PageHead, Toolba
 import { departmentLabel, PRIORITY_TEXT, serviceLabel, statusLabel, useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
+import { formatNumber } from '../components/format'
 
 export default function Opportunities() {
   const { t, locale } = useI18n()
@@ -58,18 +59,18 @@ export default function Opportunities() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageHead ar={t('nav.opportunities')} en="Sales opportunities" />
         <Badge tone="cyan">
-          {locale === 'ar' ? `${filtered.length} فرصة` : `${filtered.length} opportunities`}
+          {locale === 'ar' ? `${formatNumber(filtered.length, locale)} فرصة` : `${filtered.length} opportunities`}
         </Badge>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-3">
         <div className="rounded-2xl border border-line bg-white/[0.02] px-3 py-2.5">
           <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'الشركات المشمولة' : 'Companies covered'}</p>
-          <p className="mt-0.5 text-lg font-extrabold tabular-nums text-ink">{locale === 'ar' ? companies.length.toLocaleString('ar-EG') : companies.length}</p>
+          <p className="mt-0.5 text-lg font-extrabold tabular-nums text-ink">{formatNumber(companies.length, locale)}</p>
         </div>
         <div className="rounded-2xl border border-line bg-white/[0.02] px-3 py-2.5">
           <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'أعلى درجة ملاءمة' : 'Top match score'}</p>
-          <p className="mt-0.5 text-lg font-extrabold tabular-nums text-violet">{topScore ? topScore.toFixed(1) : '—'}</p>
+          <p className="mt-0.5 text-lg font-extrabold tabular-nums text-violet">{topScore ? formatNumber(topScore, locale, 1) : '—'}</p>
         </div>
         <div className="rounded-2xl border border-line bg-white/[0.02] px-3 py-2.5">
           <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'مصدر البيانات' : 'Data source'}</p>
@@ -129,9 +130,9 @@ export default function Opportunities() {
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-extrabold text-ink">{group.company}</p>
                 <p className="text-[11px] text-muted">
-                  {locale === 'ar' ? `${group.rows.length} فرصة` : `${group.rows.length} opportunities`}
+                  {locale === 'ar' ? `${formatNumber(group.rows.length, locale)} فرصة` : `${group.rows.length} opportunities`}
                   {' · '}
-                  {locale === 'ar' ? 'أعلى درجة' : 'top score'} {group.top.toFixed(1)}
+                  {locale === 'ar' ? 'أعلى درجة' : 'top score'} {formatNumber(group.top, locale, 1)}
                 </p>
               </div>
             </div>
@@ -193,7 +194,7 @@ function OpportunityRow({ row, navigate, openLabel, locale }: { row: any; naviga
             ? ({ high: 'أولوية عالية', medium: 'أولوية متوسطة', low: 'أولوية منخفضة' } as Record<string, string>)[row.priority] || row.priority
             : row.priority}
         </Badge>
-        <span className="text-lg font-extrabold text-violet">{row.score}</span>
+        <span className="text-lg font-extrabold text-violet">{formatNumber(row.score, locale, 1)}</span>
         <Button size="sm" variant="outline" onClick={() => navigate(`/matching?run=${row.runId}`)}>{openLabel}</Button>
       </div>
     </Card>

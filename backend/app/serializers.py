@@ -50,6 +50,7 @@ def run(row, *, company_row=None, stages: Optional[Iterable] = None, include_pro
         "simulated": row.simulated,
         "grounding_used": row.grounding_used,
         "search_provider": getattr(row, "search_provider", "") or "",
+        "search_fallback": getattr(row, "search_fallback", "") or "",
         "model": row.model,
         "summary": row.summary,
         "score": row.score,

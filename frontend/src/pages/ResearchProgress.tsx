@@ -61,6 +61,11 @@ export default function ResearchProgress() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {run.simulated ? <Badge tone="warn">SIMULATED · محاكاة</Badge> : null}
+          {run.search_fallback === 'google_not_enabled' ? (
+            <Badge tone="warn">
+              {locale === 'ar' ? 'Google غير مُفعّل — الاستمرار عبر Tavily' : 'Google not enabled — continuing with Tavily'}
+            </Badge>
+          ) : null}
           <Badge tone={statusTone(run.status)}>{run.status}</Badge>
           {!finished ? <Button size="sm" variant="outline" onClick={() => api.cancelRun(run.id)}>{t('progress.cancel')}</Button> : null}
           {finished ? (

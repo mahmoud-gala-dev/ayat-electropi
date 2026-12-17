@@ -48,6 +48,7 @@ export interface Run {
   current_stage: string
   simulated: boolean
   search_provider?: string
+  search_fallback?: string
   grounding_used: boolean
   model: string
   summary: string

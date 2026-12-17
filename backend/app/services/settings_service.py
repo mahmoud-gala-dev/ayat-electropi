@@ -19,8 +19,9 @@ DEFAULTS: dict[str, Any] = {
     # for text-embedding-004, so swapping models does not rebuild the index.
     "gemini_embedding_dimensions": "768",
     "gemini_grounding_enabled": "true",
-    # Which service finds the sources a research run reads: tavily (free tier) or google (grounding).
-    "research_search_provider": "tavily",
+    # Which service is tried first for a run's sources. Tavily is always the automatic fallback:
+    # see app/services/search_chain.py.
+    "research_search_provider": "google",
     "tavily_max_results": "8",
     "gemini_price_in_per_mtok": "0.30",
     "gemini_price_out_per_mtok": "2.50",

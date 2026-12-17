@@ -177,23 +177,50 @@ class ResearchPipeline:
         # Record the model before the call so a run that fails still says which model it tried.
         self.run.model = getattr(client, "model", "") or ""
         self.db.commit()
-        provider = (get(self.db, "research_search_provider", "tavily") or "tavily").strip().lower()
-        if provider not in {"tavily", "google"}:
-            provider = "tavily"
-        self.search_provider = provider
-        self.run.search_provider = provider
+        from .services import search_chain
+
+        preferred = (get(self.db, "research_search_provider", "google") or "google").strip().lower()
+        chain = search_chain.chain_for(preferred)
+        self.search_provider = chain[0]
+        self.run.search_provider = chain[0]
+        self.run.search_fallback = ""
         self.db.commit()
-        tavily_key = tavily_service.pick_key(self.db) if provider == "tavily" else ""
-        result = client.research(
-            self.company.name,
-            self.company.country,
-            self.company.website,
-            self.run.depth,
-            get(self.db, "research_preferences"),
-            search_provider=provider,
-            tavily_key=tavily_key or "",
-            tavily_max_results=int(get(self.db, "tavily_max_results", "8") or 8),
-        )
+        tavily_key = tavily_service.pick_key(self.db) or ""
+        result = None
+        google_error: Optional[Exception] = None
+        for attempt, provider in enumerate(chain):
+            try:
+                result = client.research(
+                    self.company.name,
+                    self.company.country,
+                    self.company.website,
+                    self.run.depth,
+                    get(self.db, "research_preferences"),
+                    search_provider=provider,
+                    tavily_key=tavily_key,
+                    tavily_max_results=int(get(self.db, "tavily_max_results", "8") or 8),
+                )
+            except ProviderError as exc:
+                last_error = exc
+                if provider == "google" and search_chain.is_not_enabled(exc):
+                    # Grounding is not available to this project: continue the same run on Tavily.
+                    google_error = exc
+                    self.run.search_fallback = search_chain.GOOGLE_NOT_ENABLED
+                    self.warnings.append(
+                        f"grounding: Google Search grounding refused ({exc}); continuing with Tavily")
+                    self.db.commit()
+                    continue
+                if provider == "tavily" and google_error is not None:
+                    raise ProviderError(
+                        search_chain.exhausted_message(google_error, exc),
+                        code=search_chain.CHAIN_EXHAUSTED) from exc
+                raise
+            self.search_provider = provider
+            self.run.search_provider = provider
+            self.db.commit()
+            break
+        if result is None:
+            raise ProviderError("No search provider produced a result", code=search_chain.CHAIN_EXHAUSTED)
         self.run.simulated = bool(result.get("simulated"))
         self.run.model = result.get("model") or getattr(client, "model", "")
         self.model_note = result.get("model_note") or ""

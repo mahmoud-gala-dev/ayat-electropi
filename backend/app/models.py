@@ -83,6 +83,8 @@ class ResearchRun(Base, TimestampMixin):
     grounding_used = Column(Boolean, default=False, nullable=False)
     # Which service supplied the sources for this run: tavily, google, or empty on older runs.
     search_provider = Column(String(20), default="")
+    # Set when Google grounding was refused and the run continued on Tavily.
+    search_fallback = Column(String(40), default="")
     model = Column(String(80), default="")
     profile = Column(JSON, default=dict)
     summary = Column(Text, default="")

@@ -229,6 +229,34 @@ def integrations_status(user: User = Depends(get_current_user), db: Session = De
     }
 
 
+@router.post("/integrations/search/test")
+def test_search_chain(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Try Google Search grounding for real, then say what the fallback would do.
+
+    One tiny grounded call answers the only question this screen raises: does my Google project allow
+    grounding, and if not, will Tavily carry the run.
+    """
+    from ..services import search_chain
+
+    client = gemini_service.build_client(db)
+    google: dict = {"provider": "google", "ok": False, "code": "", "message": "", "fallback_worthy": False}
+    try:
+        probe = client.grounding_probe()
+        google.update({"ok": True, "chunks": probe.get("chunks", 0)})
+    except gemini_service.ProviderError as exc:
+        google.update({"code": exc.code, "message": str(exc),
+                       "fallback_worthy": search_chain.is_not_enabled(exc)})
+    tavily_key = tavily_service.pick_key(db)
+    tavily = {"provider": "tavily", "configured": bool(tavily_key),
+              "message": "Tavily is ready as the fallback" if tavily_key
+              else "No Tavily API key is stored, so the fallback cannot run yet"}
+    log(db, "integrations.search_tested", user=admin, request=request, entity_type="settings",
+        meta={"google_ok": google["ok"], "google_code": google["code"], "tavily": bool(tavily_key)})
+    return {"chain": search_chain.chain_for(
+                settings_service.get(db, "research_search_provider", "google") or "google"),
+            "google": google, "tavily": tavily}
+
+
 @router.post("/integrations/{provider}/test")
 def test_integration(provider: str, request: Request, user: User = Depends(require_write_access),
                      db: Session = Depends(get_db)):

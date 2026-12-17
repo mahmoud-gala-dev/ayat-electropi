@@ -70,6 +70,7 @@ def ensure_run_search_provider() -> None:
     try:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE research_runs ADD COLUMN search_provider VARCHAR(20)"))
+            connection.execute(text("ALTER TABLE research_runs ADD COLUMN search_fallback VARCHAR(40)"))
     except Exception as exc:  # noqa: BLE001 - already present on a fresh database
         logging.getLogger("ayat.db").debug("research_runs.search_provider already present: %s", exc)
 

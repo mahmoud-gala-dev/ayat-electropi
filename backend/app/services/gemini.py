@@ -266,6 +266,13 @@ class GeminiClient:
             raise ProviderError("Gemini returned a non-JSON response", code="provider_bad_json") from exc
 
     # ------------------------------------------------------------------ probes
+    def grounding_probe(self) -> dict:
+        """One tiny grounded call: does this project actually allow Google Search grounding?"""
+        result = self.generate("Name the official website of ElectroPi in one short sentence.",
+                               tools=True, max_tokens=128)
+        return {"ok": True, "chunks": len(result.get("grounding_chunks") or []),
+                "queries": result.get("queries") or []}
+
     def list_models(self, *, refresh: bool = False) -> list[dict]:
         """Every model this key can use for text generation, straight from the provider."""
         cache_key = self.api_key[-12:]

@@ -229,6 +229,7 @@ export const api = {
   integrationStatus: () => request<any>('/api/integrations/status'),
   geminiModels: () => request<any>('/api/integrations/gemini/models'),
   testIntegration: (provider: string) => request<any>(`/api/integrations/${provider}/test`, { method: 'POST' }),
+  testSearchChain: () => request<any>('/api/integrations/search/test', { method: 'POST' }),
   credits: () => request<any>('/api/integrations/signalhire/credits'),
   usageSummary: (days = 30) => request<any>(`/api/usage/summary?days=${days}`),
   usageEvents: (limit = 100) => request<{ events: any[] }>(`/api/usage/events?limit=${limit}`),

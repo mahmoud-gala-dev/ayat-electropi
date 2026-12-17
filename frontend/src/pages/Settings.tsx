@@ -95,6 +95,8 @@ export default function Settings() {
   const [geminiModels, setGeminiModels] = useState<{ name: string; display_name?: string }[]>([])
   const [geminiDefault, setGeminiDefault] = useState('')
   const [geminiNote, setGeminiNote] = useState('')
+  const [searchBusy, setSearchBusy] = useState(false)
+  const [searchResult, setSearchResult] = useState<any>(null)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -119,6 +121,17 @@ export default function Settings() {
   }
 
   useEffect(load, [])
+
+  const testSearch = async () => {
+    setSearchBusy(true)
+    try {
+      setSearchResult(await api.testSearchChain())
+    } catch (err: any) {
+      setSearchResult({ google: { ok: false, code: 'request_failed', message: err.message } })
+    } finally {
+      setSearchBusy(false)
+    }
+  }
 
   const changePassword = async () => {
     setPasswordNote('')
@@ -187,15 +200,15 @@ export default function Settings() {
         <SectionTitle ar="مصدر البحث" en="Search provider" />
         <p className="mb-2 text-[11px] text-muted">
           {locale === 'ar'
-            ? 'الخدمة التي تجلب المصادر لكل بحث. Tavily يعمل على الخطة المجانية؛ Google grounding يحتاج حساباً مدفوعاً.'
-            : 'The service that finds the sources for every research run. Tavily runs on its free tier; Google grounding needs a billed Google project.'}
+            ? 'البحث يبدأ بـ Google Search grounding. إن لم يكن مُفعّلًا على مشروع Google (بدون فوترة أو حصة مرفوضة أو خطأ مفتاح أو منطقة) يكمل البحث نفسه عبر Tavily تلقائيًا دون أن يتوقف.'
+            : 'A run starts on Google Search grounding. If the Google project refuses it (no billing, a refused quota, a key or region error) the same run continues on Tavily automatically instead of stopping.'}
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
           {[
-            { id: 'tavily', en: 'Tavily search', ar: 'بحث Tavily', noteEn: 'Free tier, results with title, URL and snippet', noteAr: 'خطة مجانية، نتائج بعنوان ورابط ومقتطف' },
-            { id: 'google', en: 'Google Search grounding', ar: 'Google Search grounding', noteEn: 'Needs billing on the Google project', noteAr: 'يحتاج تفعيل الفوترة على مشروع Google' },
+            { id: 'google', en: 'Google Search grounding', ar: 'Google Search grounding', noteEn: 'First choice: live Google results with grounding metadata', noteAr: 'الخيار الأول: نتائج Google الحقيقية مع بيانات المصادر' },
+            { id: 'tavily', en: 'Tavily search', ar: 'بحث Tavily', noteEn: 'Automatic fallback when Google grounding is not enabled', noteAr: 'بديل تلقائي عند تعذّر Google grounding' },
           ].map((option) => {
-            const active = (settings.research_search_provider || 'tavily') === option.id
+            const active = (settings.research_search_provider || 'google') === option.id
             return (
               <button
                 key={option.id}
@@ -211,6 +224,38 @@ export default function Settings() {
               </button>
             )
           })}
+        </div>
+        <div className="mt-3 rounded-xl border border-line bg-white/[0.02] p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={testSearch} disabled={searchBusy}>
+              {searchBusy
+                ? (locale === 'ar' ? 'جارٍ الاختبار…' : 'Testing…')
+                : (locale === 'ar' ? 'اختبار سلسلة البحث' : 'Test the search chain')}
+            </Button>
+            {searchResult ? (
+              <Badge tone={searchResult.google?.ok ? 'ok' : searchResult.google?.fallback_worthy ? 'warn' : 'bad'}>
+                {searchResult.google?.ok
+                  ? (locale === 'ar' ? 'Google grounding يعمل' : 'Google grounding works')
+                  : (locale === 'ar' ? 'Google grounding غير متاح' : 'Google grounding unavailable')}
+              </Badge>
+            ) : null}
+          </div>
+          {searchResult ? (
+            <div className="mt-2 space-y-1 text-[11px] text-muted">
+              <p>
+                Google:{' '}
+                {searchResult.google?.ok
+                  ? (locale === 'ar' ? 'نجح، عدد المصادر ' : 'answered, sources ') + String(searchResult.google?.chunks ?? 0)
+                  : `${searchResult.google?.code || 'refused'} — ${searchResult.google?.message || ''}`}
+              </p>
+              <p>
+                {locale === 'ar' ? 'Tavily (البديل): ' : 'Tavily (fallback): '}
+                {searchResult.tavily?.configured
+                  ? (locale === 'ar' ? 'المفتاح موجود، البديل جاهز' : 'key stored, fallback ready')
+                  : (locale === 'ar' ? 'لا يوجد مفتاح بعد، فالبديل لا يعمل' : 'no key yet, so the fallback cannot run')}
+              </p>
+            </div>
+          ) : null}
         </div>
       </Card>
 

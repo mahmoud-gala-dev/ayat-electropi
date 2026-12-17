@@ -68,6 +68,12 @@ def _localize_tree(value, locale: str):
             wanted, spare = (other, localized) if locale == "ar" else (localized, other)
             out[key] = wanted or spare
             out[f"{key}_other"] = spare
+        elif isinstance(localized, (dict, list)) and type(localized) is type(other):
+            # Object-valued fields (an opportunity, an objection, a list of them) swap the same way, or
+            # the Arabic report would print the English object.
+            wanted, spare = (other, localized) if locale == "ar" else (localized, other)
+            out[key] = wanted or spare
+            out[f"{key}_other"] = spare
     return out
 
 
@@ -721,7 +727,8 @@ def _write_xlsx(data: dict, path: Path, locale: str = "en") -> None:
         sheet(label("drafts"), [label("to_role"), label("subject"), label("language"), label("status"),
                                 label("body")],
               [[d["to_role"], d["subject"], d["language"], d["status"], d["body"]]
-               for d in data["strategy"]["email_drafts"]])
+               for d in data["strategy"]["email_drafts"]
+               if (d.get("language") or locale) == locale])
     workbook.save(path)
 
 

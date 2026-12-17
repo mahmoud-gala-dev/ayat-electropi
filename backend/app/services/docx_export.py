@@ -332,7 +332,8 @@ def write_docx(data: dict, path: Path, locale: str) -> None:
                     para(label, bold=True)
                 for entry in entries:
                     para(f"• {entry}")
-        drafts = strategy.get("email_drafts") or []
+        drafts = [draft for draft in (strategy.get("email_drafts") or [])
+                  if (draft.get("language") or locale) == locale]
         if drafts:
             heading(text["drafts"], level=1)
             table(

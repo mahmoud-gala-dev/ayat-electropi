@@ -269,6 +269,45 @@ export function serviceLabel(title: string | null | undefined, locale: string, a
   return base
 }
 
+const PROVIDER_NAMES_AR: Record<string, string> = {
+  gemini: 'جيميناي', tavily: 'تافلي', signalhire: 'سيجنال هاير', openai: 'أوبن إيه آي',
+  railway: 'ريلواي', system: 'النظام', internal: 'داخلي', local: 'محلي', hash: 'محلي'
+}
+
+const OPERATION_NAMES: Record<string, { ar: string; en: string }> = {
+  research: { ar: 'بحث عن شركة', en: 'research' },
+  search: { ar: 'بحث في الويب', en: 'web search' },
+  embedding: { ar: 'تضمين نصي', en: 'embedding' },
+  matching: { ar: 'مطابقة', en: 'matching' },
+  strategy: { ar: 'استراتيجية بيعية', en: 'strategy' },
+  draft: { ar: 'مسودة بريد', en: 'email draft' },
+  email_draft: { ar: 'مسودة بريد', en: 'email draft' },
+  translate: { ar: 'ترجمة', en: 'translation' },
+  backfill: { ar: 'استكمال النسخة العربية', en: 'Arabic backfill' },
+  enrichment: { ar: 'إثراء بيانات', en: 'enrichment' },
+  export: { ar: 'تصدير', en: 'export' },
+  chat: { ar: 'محادثة', en: 'chat' },
+  classify: { ar: 'تصنيف', en: 'classification' },
+  extraction: { ar: 'استخلاص', en: 'extraction' }
+}
+
+/** The model provider behind a usage line, named in Arabic so the column never shows a raw key. */
+export function providerLabel(value: string | null | undefined, locale: string): string {
+  const key = String(value || '').toLowerCase().trim()
+  if (!key) return '—'
+  if (locale === 'ar') return PROVIDER_NAMES_AR[key] || 'مزود الخدمة'
+  return key
+}
+
+/** What a usage line paid for. */
+export function operationLabel(value: string | null | undefined, locale: string): string {
+  const key = String(value || '').toLowerCase().trim()
+  if (!key) return '—'
+  const entry = OPERATION_NAMES[key]
+  if (entry) return locale === 'ar' ? entry.ar : entry.en
+  return locale === 'ar' ? 'عملية' : key.replace(/_/g, ' ')
+}
+
 export function departmentLabel(value: string | null | undefined, locale: string): string {
   const raw = String(value || '')
   const key = raw.toLowerCase().trim()

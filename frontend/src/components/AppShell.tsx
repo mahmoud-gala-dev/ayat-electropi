@@ -170,7 +170,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen">
       <aside
         className={clsx(
-          'fixed inset-y-0 z-40 w-[304px] shrink-0 border-e border-line bg-bg2/95 p-3.5 backdrop-blur transition-transform lg:static lg:translate-x-0 xl:w-[332px] xl:p-4',
+          'fixed inset-y-0 z-40 w-[304px] shrink-0 border-e border-line bg-bg2/95 p-3.5 backdrop-blur transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 xl:w-[332px] xl:p-4',
           'start-0',
           drawer ? 'translate-x-0' : locale === 'ar' ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api/client'
 import { Badge, Card, ErrorState, SectionTitle, Skeleton, PageHead } from '../components/ui'
-import { useI18n } from '../i18n'
+import { useI18n, providerLabel, operationLabel } from '../i18n'
 import { formatDateTime, formatNumber } from '../components/format'
 
 export default function Usage() {
@@ -54,12 +54,12 @@ export default function Usage() {
           <div key={event.id} className="glass rounded-2xl p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1">
-                <Badge tone={event.provider === 'gemini' ? 'violet' : 'cyan'}>{event.provider}</Badge>
+                <Badge tone={event.provider === 'gemini' ? 'violet' : 'cyan'}>{providerLabel(event.provider, locale)}</Badge>
                 {event.simulated ? <Badge tone="warn">SIM</Badge> : null}
               </div>
               <span className="text-sm font-bold tabular-nums">${formatNumber(event.cost_usd, locale, 5)}</span>
             </div>
-            <p className="mt-1 text-[11px] text-ink">{event.operation}</p>
+            <p className="mt-1 text-[11px] text-ink">{operationLabel(event.operation, locale)}</p>
             <p className="mt-1 text-[10px] text-muted">
               {formatNumber(event.tokens_in + event.tokens_out, locale)} tokens · {formatNumber(event.credits, locale)} credits · {formatDateTime(event.ts, locale)}
             </p>
@@ -75,8 +75,8 @@ export default function Usage() {
           <tbody>
             {events.map((event) => (
               <tr key={event.id} className="border-t border-line hover:bg-white/[0.03]">
-                <td className="p-3"><Badge tone={event.provider === 'gemini' ? 'violet' : 'cyan'}>{event.provider}</Badge>{event.simulated ? <Badge tone="warn" className="ms-1">SIM</Badge> : null}</td>
-                <td className="p-3">{event.operation}</td>
+                <td className="p-3"><Badge tone={event.provider === 'gemini' ? 'violet' : 'cyan'}>{providerLabel(event.provider, locale)}</Badge>{event.simulated ? <Badge tone="warn" className="ms-1">SIM</Badge> : null}</td>
+                <td className="p-3">{operationLabel(event.operation, locale)}</td>
                 <td className="p-3 text-end tabular-nums text-muted">{formatNumber(event.tokens_in + event.tokens_out, locale)}</td>
                 <td className="p-3 text-end tabular-nums text-muted">{formatNumber(event.credits, locale)}</td>
                 <td className="p-3 text-end tabular-nums">${formatNumber(event.cost_usd, locale, 5)}</td>

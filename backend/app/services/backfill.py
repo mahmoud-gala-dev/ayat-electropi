@@ -154,17 +154,20 @@ def backfill_run(db: Session, run, *, client=None) -> dict:
         if getattr(match, "rationale_ar", "") and starts_arabic(match.rationale_ar):
             continue
         breakdown = match.breakdown or {}
-        if not breakdown:
-            continue
-        match.rationale_ar = (
-            f"{arabic_service_label(match.service)}: النتيجة {round(match.score or 0)}/100 — "
-            f"ملاءمة الاحتياج {float(breakdown.get('requirement_fit', 0)):.2f}، "
-            f"إثبات القدرة {float(breakdown.get('capability_evidence', 0)):.2f}، "
-            f"الوصول إلى الإدارة {float(breakdown.get('department_reachability', 0)):.2f}، "
-            f"المؤشرات التجارية {float(breakdown.get('commercial_signals', 0)):.2f}، "
-            f"ثقة البيانات {float(breakdown.get('data_confidence', 0)):.2f}، "
-            f"الملاءمة الاستراتيجية {float(breakdown.get('strategic_fit', 0)):.2f}."
-        )
+        head = f"{arabic_service_label(match.service)}: النتيجة {round(match.score or 0)}/100"
+        if breakdown:
+            match.rationale_ar = (
+                head + " — "
+                f"ملاءمة الاحتياج {float(breakdown.get('requirement_fit', 0)):.2f}، "
+                f"إثبات القدرة {float(breakdown.get('capability_evidence', 0)):.2f}، "
+                f"الوصول إلى الإدارة {float(breakdown.get('department_reachability', 0)):.2f}، "
+                f"المؤشرات التجارية {float(breakdown.get('commercial_signals', 0)):.2f}، "
+                f"ثقة البيانات {float(breakdown.get('data_confidence', 0)):.2f}، "
+                f"الملاءمة الاستراتيجية {float(breakdown.get('strategic_fit', 0)):.2f}."
+            )
+        else:
+            # An older match stored the score without the per-axis breakdown. Say only what is stored.
+            match.rationale_ar = head + "، ولا يتوفر تفصيل المحاور لهذه المطابقة."
         changed["matches"] += 1
     db.commit()
     return changed

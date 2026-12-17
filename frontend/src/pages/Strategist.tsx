@@ -43,17 +43,23 @@ export default function Strategist() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      <Card className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
           <PageHead ar={t('strategy.title')} en="Sales strategy" />
+          {strategy?.generated_by ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Badge tone="violet">{strategy.generated_by}</Badge>
+              {content.confidence?.level ? <Badge tone="cyan">{content.confidence.level}</Badge> : null}
+            </div>
+          ) : null}
         </div>
         <div className="flex items-center gap-2">
-          <select value={runId} onChange={(event) => setRunId(event.target.value)} className="rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs">
+          <select value={runId} onChange={(event) => setRunId(event.target.value)} className="min-h-11 rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs font-semibold">
             {runs.map((run) => <option key={run.id} value={run.id}>{run.company?.canonical_name || run.company?.name}</option>)}
           </select>
           <Button onClick={generate} disabled={!runId || loading}>{t('strategy.generate')}</Button>
         </div>
-      </div>
+      </Card>
 
       {error ? <ErrorState message={error} /> : null}
       {loading ? <Skeleton className="h-40" /> : null}
@@ -63,22 +69,22 @@ export default function Strategist() {
         <>
           <Card>
             <SectionTitle ar="ملخص تنفيذي" en="Executive overview" action={<Badge tone="violet">{strategy.generated_by}</Badge>} />
-            <p className="text-[12px] leading-6">{content.executive_overview}</p>
+            <p className="bidi-text max-w-[72ch] text-[13px] leading-7">{content.executive_overview}</p>
             {content.confidence ? <p className="mt-2 text-[11px] text-muted">Confidence: {content.confidence.level} · {content.confidence.notes}</p> : null}
           </Card>
 
           <div className="grid gap-3 lg:grid-cols-2">
             <Card>
               <SectionTitle ar="لماذا عميل محتمل" en="Why this company" />
-              <ul className="space-y-1 text-[11px] text-muted">{(content.why_prospect || []).map((item: string) => <li key={item}>• {item}</li>)}</ul>
+              <ul className="space-y-1 text-[11px] text-muted">{(content.why_prospect || []).map((item: string) => <li key={item} className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="الخدمات المقترحة" en="Recommended services" />
-              <ul className="space-y-1 text-[11px]">{(content.recommended_services || []).map((item: string) => <li key={item} className="bidi-text">• {item}</li>)}</ul>
+              <ul className="space-y-1 text-[11px]">{(content.recommended_services || []).map((item: string) => <li key={item} className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="بدايات المحادثة" en="Conversation starters" />
-              <ul className="space-y-1 text-[11px] text-muted">{(content.conversation_starters || []).map((item: string) => <li key={item} className="bidi-text">• {item}</li>)}</ul>
+              <ul className="space-y-1 text-[11px] text-muted">{(content.conversation_starters || []).map((item: string) => <li key={item} className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="الاعتراضات المتوقعة" en="Objections" />

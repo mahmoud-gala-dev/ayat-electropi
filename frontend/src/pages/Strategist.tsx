@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone, PageHead } from '../components/ui'
-import { useI18n, pickText, statusLabel } from '../i18n'
+import { useI18n, pickText, providerLabel, statusLabel } from '../i18n'
 
 export default function Strategist() {
   const { t, locale } = useI18n()
@@ -53,7 +53,7 @@ export default function Strategist() {
           <PageHead ar={t('strategy.title')} en="Sales strategy" />
           {strategy?.generated_by ? (
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge tone="violet">{strategy.generated_by}</Badge>
+              <Badge tone="violet">{providerLabel(strategy.generated_by, locale)}</Badge>
               {content.confidence?.level ? <Badge tone="cyan">{content.confidence.level}</Badge> : null}
             </div>
           ) : null}
@@ -73,7 +73,7 @@ export default function Strategist() {
       {strategy ? (
         <>
           <Card>
-            <SectionTitle ar="ملخص تنفيذي" en="Executive overview" action={<Badge tone="violet">{strategy.generated_by}</Badge>} />
+            <SectionTitle ar="ملخص تنفيذي" en="Executive overview" action={<Badge tone="violet">{providerLabel(strategy.generated_by, locale)}</Badge>} />
             <p className="bidi-text text-[15px] leading-8 text-ink sm:text-base">{pickText(content.executive_overview, content.executive_overview_ar, locale)}</p>
             {content.confidence ? (
               <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted">

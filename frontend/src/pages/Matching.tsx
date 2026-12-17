@@ -6,6 +6,17 @@ import CompanyContext from '../components/CompanyContext'
 import { departmentLabel, depthLabel, pickText, PRIORITY_TEXT, serviceLabel, statusLabel, useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
+
+/** What each factor is measured on, said in Arabic rather than as the stored formula. */
+const MEASURE_AR: Record<string, string> = {
+  requirement_fit: 'نسبة احتياجات الشركة التي يغطيها عرضك، وتصل إلى ١٠٠٪ عند التغطية الكاملة.',
+  capability_evidence: 'قوة الأدلة من قاعدة معرفتك على أنك نفّذت هذا النوع من العمل من قبل.',
+  department_reachability: 'مدى معرفتك بالجهة المسؤولة عن القرار وسهولة الوصول إليها.',
+  commercial_signals: 'المؤشرات التجارية: الحجم والنمو والميزانية المحتملة.',
+  data_confidence: 'جودة المصادر وحداثتها وتوافقها مع بعضها.',
+  strategic_fit: 'جاهزية الشركة للشراء الآن مقابل كونها فرصة لمشروع لاحق.'
+}
+
 export default function Matching() {
   const { t, locale } = useI18n()
   const navigate = useNavigate()
@@ -111,7 +122,7 @@ export default function Matching() {
                     {' · '}{Math.round(item.weight * 100)}%
                   </p>
                   <p className="text-muted">{locale === 'ar' ? item.ar : item.en}</p>
-                  <p className="text-[10px] text-muted">{item.measure}</p>
+                  <p className="text-[10px] text-muted">{locale === 'ar' ? (MEASURE_AR[item.key] || 'يُحسب هذا العامل من الأدلة المخزَّنة لهذا التشغيل.') : item.measure}</p>
                 </li>
               ))}
             </ul>

@@ -31,6 +31,59 @@ def taxonomy(user: User = Depends(get_current_user)):
     return {"categories": [{"key": k, "label": KB_CATEGORY_LABELS[k]} for k in KB_CATEGORIES]}
 
 
+@router.post("/embedding-probe")
+def embedding_probe(request: Request, user: User = Depends(require_write_access), db: Session = Depends(get_db)):
+    """One short embedding call against the configured model, so a retired model shows up as an error
+    instead of a silent fallback to the local hasher."""
+    from ..config import settings as app_settings
+    from ..services import settings_service
+
+    client = kb_service.build_client(db)
+    model = settings_service.get(db, "gemini_embedding_model", "") or app_settings.embedding_model_default
+    out = {"model": model, "ok": False, "dimension": 0, "error": "", "calls": 1}
+    try:
+        vectors = client.embed(["ayat embedding probe"])
+        out["ok"] = True
+        out["dimension"] = len(vectors[0]) if vectors else 0
+    except Exception as exc:  # noqa: BLE001 - the failure text is the finding
+        out["error"] = f"{type(exc).__name__}: {exc}"[:300]
+    return out
+
+
+@router.post("/reindex-all")
+def reindex_all(request: Request, limit: int = 1000, skip: int = 0,
+                user: User = Depends(require_write_access), db: Session = Depends(get_db)):
+    """Re-embed every document with the configured embedder, and report what came back."""
+    from ..services import settings_service
+
+    client = kb_service.build_client(db)
+    documents = (db.query(KbDocument).order_by(KbDocument.created_at)
+                 .offset(max(skip, 0)).limit(max(1, min(limit, 1000))).all())
+    done = 0
+    failed: list[dict] = []
+    for document in documents:
+        try:
+            kb_service.reindex(db, document, client=client)
+            db.commit()
+            done += 1
+        except Exception as exc:  # noqa: BLE001 - one document must not stop the rest
+            db.rollback()
+            failed.append({"document": document.title, "reason": f"{type(exc).__name__}: {exc}"[:200]})
+    rows = db.query(KbChunk.embedding_model, KbChunk.embedding).all()
+    models = sorted({model for model, _ in rows if model})
+    dimensions = sorted({len(embedding) for _, embedding in rows if isinstance(embedding, list)})
+    log(db, "kb.reindexed_all", user=user, request=request, entity_type="kb_document",
+        meta={"documents": done, "failed": len(failed), "models": models})
+    return {
+        "documents_reindexed": done,
+        "documents_failed": len(failed),
+        "failures": failed[:20],
+        "embedding_models": models,
+        "dimensions": dimensions,
+        "embedding_model_setting": settings_service.get(db, "gemini_embedding_model", ""),
+    }
+
+
 @router.get("/reindex-status")
 def reindex_status(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Whether the stored chunk vectors match the embedder the app is configured to use now.

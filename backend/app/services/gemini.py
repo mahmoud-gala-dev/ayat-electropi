@@ -582,7 +582,7 @@ class GeminiClient:
     def embed(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
-        model = settings.embedding_model_default
+        model = getattr(self, "embedding_model", "") or settings.embedding_model_default
         payload = {
             "requests": [
                 {"model": f"models/{model}", "content": {"parts": [{"text": text[:8000]}]}}
@@ -677,6 +677,8 @@ def build_client(db) -> Any:
             model=get(db, "gemini_model") or settings.gemini_model_default,
             grounding=get_bool(db, "gemini_grounding_enabled", True),
         )
+        # The embedding model is a setting, not a build constant: it changes when a model retires.
+        client.embedding_model = get(db, "gemini_embedding_model") or settings.embedding_model_default
         try:
             client.ensure_model()
         except ProviderError:

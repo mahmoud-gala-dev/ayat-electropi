@@ -150,10 +150,16 @@ export default function Settings() {
               value={settings.gemini_model || geminiDefault}
               onChange={(event) => saveGeneral({ gemini_model: event.target.value })}
             >
-              {(geminiModels.length ? geminiModels.map((model) => model.name) : [settings.gemini_model || geminiDefault].filter(Boolean))
-                .map((name) => (
+              {(() => {
+                const stored = settings.gemini_model || geminiDefault
+                const names = geminiModels.map((model) => model.name)
+                // A stored model the key no longer lists must still be visible, otherwise the control
+                // shows a different model than the app is actually configured to use.
+                return (stored && !names.includes(stored) ? [stored, ...names] : names.length ? names : [stored]).filter(Boolean)
+              })().map((name) => (
                   <option key={name} value={name}>
                     {name}{name === geminiDefault ? (locale === 'ar' ? ' · الافتراضي' : ' · default') : ''}
+                    {!geminiModels.some((model) => model.name === name) ? (locale === 'ar' ? ' · غير متاح لهذا المفتاح' : ' · not offered by this key') : ''}
                   </option>
                 ))}
             </Select>

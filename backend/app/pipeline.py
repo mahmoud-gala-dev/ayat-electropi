@@ -173,6 +173,9 @@ class ResearchPipeline:
     def stage_grounding(self) -> None:
         row = self._begin("grounding")
         client = build_client(self.db)
+        # Record the model before the call so a run that fails still says which model it tried.
+        self.run.model = getattr(client, "model", "") or ""
+        self.db.commit()
         result = client.research(
             self.company.name,
             self.company.country,

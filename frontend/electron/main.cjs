@@ -1,7 +1,10 @@
 const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron')
 const path = require('node:path')
 
-const API_BASE = process.env.AYAT_API_BASE || 'http://127.0.0.1:8000'
+// The desktop app talks to the hosted API out of the box; AYAT_API_BASE overrides it for a
+// local backend. The installer ships the front end only, so a localhost default would mean a
+// fresh install has nothing to talk to.
+const API_BASE = process.env.AYAT_API_BASE || 'https://ayat-electropi-production.up.railway.app'
 const DEV_SERVER = process.env.AYAT_DEV_SERVER || ''
 let mainWindow = null
 

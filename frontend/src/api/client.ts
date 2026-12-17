@@ -16,7 +16,8 @@ declare global {
   }
 }
 
-export const DEFAULT_API_BASE = 'http://127.0.0.1:8000'
+// The last resort for a packaged or file:// window: the hosted API, not a machine-local server.
+export const DEFAULT_API_BASE = 'https://ayat-electropi-production.up.railway.app'
 
 export function apiBase(): string {
   const stored = localStorage.getItem(API_KEY)

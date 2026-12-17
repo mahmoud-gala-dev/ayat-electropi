@@ -237,7 +237,22 @@ class GeminiClient:
         if response.status_code in (401, 403):
             raise ProviderAuthError("Gemini rejected the API key")
         if response.status_code == 429:
-            raise ProviderQuotaError("Gemini rate limit or quota exceeded")
+            # Surface when the provider says it will accept calls again, not just that it refused.
+            delay = ""
+            try:
+                payload = response.json()
+                for detail in (payload.get("error") or {}).get("details") or []:
+                    if isinstance(detail, dict) and detail.get("retryDelay"):
+                        delay = str(detail["retryDelay"])
+                        break
+            except Exception:  # noqa: BLE001 - a non-JSON body must not mask the quota error
+                delay = ""
+            if not delay:
+                delay = response.headers.get("retry-after", "") or ""
+            message = "Gemini quota or rate limit reached"
+            if delay:
+                message += f"; the API asks to retry after {delay}"
+            raise ProviderQuotaError(message)
         if response.status_code >= 400:
             detail = ""
             try:
@@ -271,7 +286,13 @@ class GeminiClient:
                     "input_token_limit": item.get("inputTokenLimit"),
                     "output_token_limit": item.get("outputTokenLimit"),
                 })
-        models.sort(key=lambda entry: entry["name"])
+        # Newest first: the -latest aliases lead, then the highest version numbers.
+        def _order(entry: dict):
+            name = entry["name"]
+            version = tuple(-int(part) for part in re.findall(r"\d+", name)[:2]) or (0,)
+            return (0 if name.endswith("-latest") else 1, version, name)
+
+        models.sort(key=_order)
         _MODEL_CACHE[cache_key] = (now, models)
         return models
 
@@ -359,6 +380,8 @@ class GeminiClient:
             try:
                 data = self._request("POST", f"models/{self.model}:generateContent", payload)
                 break
+            except ProviderQuotaError as exc:
+                raise ProviderQuotaError(f"{exc} (model {self.model})") from exc
             except ProviderError as exc:
                 message = str(exc).lower()
                 if not any(token in message for token in ("404", "no longer available", "not found", "not supported")):

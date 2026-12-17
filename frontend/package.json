@@ -1,7 +1,7 @@
 {
   "name": "ayat-electropi",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Ayat ElectroPi - AI B2B company research and sales intelligence desktop app",
   "main": "electron/main.cjs",
   "type": "module",
@@ -44,10 +44,30 @@
   "build": {
     "appId": "ai.electropi.ayat",
     "productName": "Ayat ElectroPi",
-    "files": ["dist/**/*", "electron/**/*", "package.json"],
-    "directories": { "output": "release" },
-    "linux": { "target": ["AppImage"], "category": "Office" },
-    "win": { "target": ["nsis"] },
-    "mac": { "target": ["dmg"], "category": "public.app-category.business" }
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.business"
+    }
   }
 }

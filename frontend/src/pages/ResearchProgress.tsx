@@ -50,7 +50,7 @@ export default function ResearchProgress() {
         <div>
           <h1 className="text-xl font-extrabold">{company.canonical_name || company.name}</h1>
           <p className="text-xs text-muted">
-            {t('progress.title')} · {run.depth} · {run.model || 'simulated'}
+            {t('progress.title')} · {run.depth} · {run.model || (run.simulated ? (locale === 'ar' ? 'محاكاة' : 'simulated') : (locale === 'ar' ? 'بانتظار الموديل' : 'model pending'))}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

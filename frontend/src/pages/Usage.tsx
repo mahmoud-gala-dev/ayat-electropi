@@ -1,9 +1,18 @@
-import { useEffect, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useEffect, useMemo, useState } from 'react'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api/client'
 import { Badge, Card, ErrorState, SectionTitle, Skeleton, PageHead } from '../components/ui'
 import { useI18n, providerLabel, operationLabel } from '../i18n'
 import { formatDateTime, formatNumber } from '../components/format'
+
+/** A day label as this reader writes it: Arabic-Indic digits in the Arabic view. */
+function shortDay(value: string, locale: 'ar' | 'en'): string {
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return String(value)
+  const day = date.getDate()
+  const month = date.getMonth() + 1
+  return locale === 'ar' ? `${day.toLocaleString('ar-EG')}/${month.toLocaleString('ar-EG')}` : `${day}/${month}`
+}
 
 export default function Usage() {
   const { t, locale } = useI18n()
@@ -22,6 +31,22 @@ export default function Usage() {
   if (error) return <ErrorState message={error} onRetry={load} />
   if (!summary) return <Skeleton className="h-48" />
 
+  const daily = useMemo(() => {
+    const rows = (summary?.daily_cost || []) as { date: string; cost_usd: number | string }[]
+    const byDate = new Map<string, number>()
+    for (const row of rows) byDate.set(String(row.date).slice(0, 10), Number(row.cost_usd) || 0)
+    const days = Number(summary?.window_days) || 30
+    const out: { date: string; cost_usd: number }[] = []
+    const today = new Date()
+    for (let index = days - 1; index >= 0; index -= 1) {
+      const day = new Date(today)
+      day.setDate(today.getDate() - index)
+      const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+      out.push({ date: key, cost_usd: byDate.get(key) ?? 0 })
+    }
+    return out
+  }, [summary])
+
   return (
     <div className="space-y-4">
       <div>
@@ -38,13 +63,23 @@ export default function Usage() {
         <SectionTitle ar="التكلفة اليومية" en="Daily cost" />
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={summary.daily_cost}>
+            <AreaChart data={daily} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <defs>
+                <linearGradient id="cost-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#7c5cff" stopOpacity={0.45} />
+                  <stop offset="100%" stopColor="#7c5cff" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,.08)" />
-              <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} />
-              <Tooltip contentStyle={{ background: '#101736', border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, fontSize: 12 }} />
-              <Bar dataKey="cost_usd" fill="#7c5cff" radius={[6, 6, 0, 0]} />
-            </BarChart>
+              <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(value: string) => shortDay(value, locale)} interval="preserveStartEnd" />
+              <YAxis tick={{ fontSize: 10 }} width={44} tickFormatter={(value: number) => `$${formatNumber(value, locale, 3)}`} />
+              <Tooltip
+                contentStyle={{ background: '#101736', border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, fontSize: 12 }}
+                formatter={(value: number) => [`$${formatNumber(value, locale, 4)}`, locale === 'ar' ? 'التكلفة' : 'Cost']}
+                labelFormatter={(value: string) => shortDay(value, locale)}
+              />
+              <Area type="monotone" dataKey="cost_usd" stroke="#7c5cff" strokeWidth={2} fill="url(#cost-fill)" dot={{ r: 2.5, strokeWidth: 0, fill: '#22d3ee' }} activeDot={{ r: 4 }} isAnimationActive={false} />
+            </AreaChart>
           </ResponsiveContainer>
         </div>
       </Card>

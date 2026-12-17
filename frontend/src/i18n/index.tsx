@@ -270,9 +270,27 @@ export function serviceLabel(title: string | null | undefined, locale: string, a
 }
 
 export function departmentLabel(value: string | null | undefined, locale: string): string {
-  const entry = DEPARTMENT_NAMES[String(value || '').toLowerCase()]
-  if (!entry) return String(value || '')
-  return locale === 'ar' ? entry.ar : entry.en
+  const raw = String(value || '')
+  const key = raw.toLowerCase().trim()
+  const entry = DEPARTMENT_NAMES[key]
+  if (entry) return locale === 'ar' ? entry.ar : entry.en
+  if (locale !== 'ar') return raw
+  // The model sometimes writes a phrase ("Procurement Director / Head") instead of the fixed key.
+  // Match the words it contains so the line still reads Arabic rather than English.
+  for (const [name, labels] of Object.entries(DEPARTMENT_NAMES)) {
+    const needle = name.replace(/_/g, ' ')
+    if (key.includes(needle) || key.includes(name)) return labels.ar
+  }
+  const extra: Record<string, string> = {
+    procurement: 'المشتريات', purchasing: 'المشتريات', supply: 'الإمداد', chain: 'الإمداد',
+    operations: 'العمليات', operational: 'العمليات', engineering: 'الهندسة', technical: 'التقنية',
+    management: 'الإدارة', digital: 'التحول الرقمي', transformation: 'التحول الرقمي',
+    quality: 'الجودة', maintenance: 'الصيانة', finance: 'المالية', executive: 'الإدارة العليا'
+  }
+  const words = key.split(/[^a-z\u0600-\u06FF]+/).filter(Boolean)
+  const mapped = words.map((word) => extra[word]).filter(Boolean)
+  if (mapped.length) return Array.from(new Set(mapped)).join(' · ')
+  return raw
 }
 
 export const PRIORITY_TEXT: Record<string, { ar: string; en: string }> = {

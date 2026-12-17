@@ -123,6 +123,12 @@ JSON SCHEMA
   ],
   "unavailable": [{"category": string, "reason": string}]
 }
+
+FIELD CONSTRAINTS
+- "department" must be exactly one of: operations, maintenance, engineering, quality, technology,
+  digital_transformation, procurement, executive, finance, hr.
+- "seniority" must be exactly one of: head, director, manager, lead, vp, c_level, senior, mid, junior.
+- "role_title" is the human job title, and "role_title_ar" is the same title in Arabic.
 """
 
 

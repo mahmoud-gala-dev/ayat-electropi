@@ -6,33 +6,50 @@ import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { formatDateTime } from '../components/format'
 
-/** Audit actions are stored as machine keys; the screen names them in the reader's language. */
+/**
+ * Audit actions are stored as machine keys. Every key the app writes gets its own Arabic name here,
+ * and anything new is composed from the words rather than printed in snake_case.
+ */
 const AUDIT_ACTIONS: Record<string, { ar: string; en: string }> = {
-  'research.created': { ar: 'تشغيل بحث جديد', en: 'Research created' },
-  'research.completed': { ar: 'اكتمال بحث', en: 'Research completed' },
-  'research.test_runs_cleared': { ar: 'حذف تشغيلات الاختبار', en: 'Test runs cleared' },
   'auth.login': { ar: 'تسجيل دخول', en: 'Signed in' },
   'auth.login_failed': { ar: 'محاولة دخول فاشلة', en: 'Sign-in failed' },
-  'integrations.settings': { ar: 'تعديل الإعدادات', en: 'Settings changed' },
+  'kb.document_uploaded': { ar: 'رفع مستند للقاعدة المعرفية', en: 'Document uploaded' },
+  'kb.version_added': { ar: 'إضافة نسخة جديدة لمستند', en: 'Document version added' },
+  'kb.reindexed_all': { ar: 'إعادة فهرسة كل المستندات', en: 'All documents re-indexed' },
+  'kb.deleted_all': { ar: 'حذف كل مستندات القاعدة', en: 'All documents deleted' },
+  'kb.document_deleted': { ar: 'حذف مستند', en: 'Document deleted' },
+  'kb.import_unreadable': { ar: 'استيراد ملف بلا نص مقروء', en: 'Unreadable file imported' },
+  'research.created': { ar: 'تشغيل بحث جديد', en: 'Research created' },
+  'research.test_runs_cleared': { ar: 'حذف تشغيلات الاختبار', en: 'Test runs cleared' },
+  'export.created': { ar: 'تصدير تقرير', en: 'Report exported' },
+  'email_draft.approved': { ar: 'اعتماد مسودة بريد', en: 'Email draft approved' },
+  'integration.tested': { ar: 'اختبار تكامل', en: 'Integration tested' },
   'integrations.search_tested': { ar: 'اختبار سلسلة البحث', en: 'Search chain tested' },
-  'integrations.grounding_experiment': { ar: 'تجربة البحث المُسنَد', en: 'Grounding experiment' },
-  'report.exported': { ar: 'تصدير تقرير', en: 'Report exported' },
-  'kb.imported': { ar: 'استيراد مصدر', en: 'Source imported' },
-  'kb.deleted': { ar: 'حذف مصدر', en: 'Source deleted' },
-  'kb.reindexed': { ar: 'إعادة فهرسة', en: 'Re-indexed' }
+  'integrations.grounding_experiment': { ar: 'تجربة البحث المُسنَد على الموديلات', en: 'Grounding experiment' },
+  'settings.updated': { ar: 'تعديل الإعدادات', en: 'Settings changed' },
+  'settings.key_set': { ar: 'حفظ مفتاح واجهة', en: 'API key saved' }
 }
 
+const AUDIT_WORDS_AR: Record<string, string> = {
+  kb: 'القاعدة المعرفية', research: 'البحث', auth: 'الدخول', export: 'التصدير', settings: 'الإعدادات',
+  integration: 'التكامل', integrations: 'التكاملات', email_draft: 'مسودة البريد', admin: 'الإدارة',
+  contacts: 'جهات الاتصال', strategy: 'الاستراتيجية', report: 'التقارير', document: 'مستند',
+  document_uploaded: 'رفع مستند', version_added: 'إضافة نسخة', reindexed: 'إعادة فهرسة',
+  reindexed_all: 'إعادة فهرسة الكل', deleted: 'حذف', deleted_all: 'حذف الكل', created: 'إنشاء',
+  updated: 'تعديل', key_set: 'حفظ مفتاح', tested: 'اختبار', login: 'تسجيل دخول',
+  login_failed: 'دخول فاشل', approved: 'اعتماد', rejected: 'رفض', cleared: 'تنظيف',
+  import_unreadable: 'استيراد بلا نص', search_tested: 'اختبار البحث'
+}
+
+/** Never print a snake_case key to an Arabic reader: compose a name from the words instead. */
 function auditLabel(action: string, locale: string): string {
-  const entry = AUDIT_ACTIONS[action]
+  const key = String(action || '')
+  const entry = AUDIT_ACTIONS[key] || AUDIT_ACTIONS[key.replace(/_/g, '.')]
   if (entry) return locale === 'ar' ? entry.ar : entry.en
-  if (locale !== 'ar') return action
-  const [area, verb] = String(action || '').split('.')
-  const areas: Record<string, string> = {
-    research: 'البحث', auth: 'الدخول', integrations: 'التكاملات', kb: 'القاعدة المعرفية',
-    report: 'التقارير', settings: 'الإعدادات', admin: 'الإدارة', contacts: 'جهات الاتصال',
-    strategy: 'الاستراتيجية'
-  }
-  return `${areas[area] || area}${verb ? `: ${verb}` : ''}`
+  if (locale !== 'ar') return key.replace(/[._]/g, ' ')
+  const parts = key.split(/[.]/).flatMap((part) => part.split('_').length > 2 ? [part] : part.split('_'))
+  const words = parts.map((part) => AUDIT_WORDS_AR[part] || AUDIT_WORDS_AR[key.split('.').pop() || ''] || '').filter(Boolean)
+  return words.length ? words.join(' · ') : 'إجراء مسجَّل'
 }
 
 export default function Audit() {

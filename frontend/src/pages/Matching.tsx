@@ -113,6 +113,22 @@ export default function Matching() {
   )
 }
 
+/** The scoring factor keys in the reader's language, so the breakdown is not half English. */
+const FACTOR_LABELS: Record<string, { ar: string; en: string }> = {
+  requirement_fit: { ar: 'ملاءمة الاحتياج', en: 'Requirement fit' },
+  capability_evidence: { ar: 'إثبات القدرة', en: 'Capability evidence' },
+  department_reachability: { ar: 'الوصول إلى الإدارة', en: 'Department reachability' },
+  commercial_signals: { ar: 'المؤشرات التجارية', en: 'Commercial signals' },
+  data_confidence: { ar: 'ثقة البيانات', en: 'Data confidence' },
+  strategic_fit: { ar: 'الملاءمة الاستراتيجية', en: 'Strategic fit' }
+}
+
+const PRIORITY_LABELS: Record<string, { ar: string; en: string }> = {
+  high: { ar: 'أولوية عالية', en: 'high' },
+  medium: { ar: 'أولوية متوسطة', en: 'medium' },
+  low: { ar: 'أولوية منخفضة', en: 'low' }
+}
+
 /** One scored service: the score and its priority lead, the weighted breakdown explains it. */
 function MatchCard({ match, weights, locale, t }: { match: any; weights: Record<string, number>; locale: 'ar' | 'en'; t: (key: string) => string }) {
   const [open, setOpen] = useState(false)
@@ -124,14 +140,16 @@ function MatchCard({ match, weights, locale, t }: { match: any; weights: Record<
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-sm font-bold" title={match.service}>{match.service}</h2>
-          <p className="text-[11px] text-muted">{match.department} · {locale === 'ar' ? 'الأولوية' : 'priority'}: {match.priority}</p>
+          <p className="text-[11px] text-muted">{match.department} · {locale === 'ar' ? 'الأولوية' : 'priority'}: {locale === 'ar' ? PRIORITY_LABELS[match.priority]?.ar : PRIORITY_LABELS[match.priority]?.en}</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="text-end">
             <p className={`text-2xl font-extrabold tabular-nums ${tone}`}>{Math.round(score)}</p>
             <p className="text-[9px] uppercase tracking-wide text-muted">/ 100</p>
           </div>
-          <Badge tone={match.priority === 'high' ? 'ok' : match.priority === 'medium' ? 'warn' : 'neutral'}>{match.priority}</Badge>
+          <Badge tone={match.priority === 'high' ? 'ok' : match.priority === 'medium' ? 'warn' : 'neutral'}>
+            {locale === 'ar' ? PRIORITY_LABELS[match.priority]?.ar : PRIORITY_LABELS[match.priority]?.en}
+          </Badge>
         </div>
       </div>
       <div className="mt-3 space-y-1.5">
@@ -139,7 +157,7 @@ function MatchCard({ match, weights, locale, t }: { match: any; weights: Record<
           <div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
             <div className="min-w-0">
               <div className="flex items-center justify-between text-[10px] text-muted">
-                <span className="truncate">{key.replace(/_/g, ' ')}</span>
+                <span className="truncate">{locale === 'ar' ? (FACTOR_LABELS[key]?.ar || key.replace(/_/g, ' ')) : (FACTOR_LABELS[key]?.en || key.replace(/_/g, ' '))}</span>
                 <span className="tabular-nums">{Math.round((weights[key] || 0) * 100)}% · {Number(value).toFixed(2)}</span>
               </div>
               <ProgressBar value={Number(value) * 100} />

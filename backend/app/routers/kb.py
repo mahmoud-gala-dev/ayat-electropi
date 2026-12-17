@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..audit import log
 from ..db import get_db
-from ..models import KbDocument, KbVersion, User
+from ..models import KbChunk, KbDocument, KbVersion, User
 from ..schemas import KbTextCreate, KbUpdate, KbUrlImport
 from ..security import get_current_user, require_writer, require_write_access
 from ..serializers import document as serialize_document
@@ -29,6 +29,39 @@ ALLOWED_EXTENSIONS = (".pdf", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".csv", 
 @router.get("/taxonomy")
 def taxonomy(user: User = Depends(get_current_user)):
     return {"categories": [{"key": k, "label": KB_CATEGORY_LABELS[k]} for k in KB_CATEGORIES]}
+
+
+@router.get("/reindex-status")
+def reindex_status(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Whether the stored chunk vectors match the embedder the app is configured to use now.
+
+    Adding an embedding key changes the vector size, and stale vectors would keep answering searches
+    with the old model's geometry, so the app says so instead of searching quietly.
+    """
+    from ..services import settings_service
+
+    target_model = (settings_service.get(db, "gemini_embedding_model", "") or "").strip()
+    has_key = bool(settings_service.get(db, "gemini_api_key", ""))
+    rows = db.query(KbChunk.embedding_model).distinct().all()
+    stored_models = sorted({row[0] for row in rows if row[0]})
+    dimensions = [len(chunk[0]) for chunk in db.query(KbChunk.embedding).limit(200).all() if isinstance(chunk[0], list)]
+    stored_dimension = max(set(dimensions), key=dimensions.count) if dimensions else None
+    target_dimension = 768 if has_key else 256
+    needs_reindex = bool(stored_dimension and stored_dimension != target_dimension)
+    return {
+        "needs_reindex": needs_reindex,
+        "stored_dimension": stored_dimension,
+        "target_dimension": target_dimension,
+        "stored_models": stored_models,
+        "target_model": target_model,
+        "has_embedding_key": has_key,
+        "documents": db.query(KbDocument).count(),
+        "message": (
+            "The stored vectors were built at a different size than the current embedder produces. "
+            "Re-index the documents so search and matching use the new model."
+            if needs_reindex else "Stored vectors match the current embedder."
+        ),
+    }
 
 
 @router.get("/documents")

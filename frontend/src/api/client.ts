@@ -218,6 +218,7 @@ export const api = {
   kbReindex: (id: string) => request<any>(`/api/kb/documents/${id}/reindex`, { method: 'POST' }),
   kbVersion: (id: string, form: FormData) => request<any>(`/api/kb/documents/${id}/versions`, { form }),
   kbChunks: (id: string) => request<{ chunks: any[] }>(`/api/kb/documents/${id}/chunks`),
+  kbReindexStatus: () => request<any>('/api/kb/reindex-status'),
   kbSearch: (q: string, category?: string) =>
     request<{ results: any[] }>(`/api/kb/search?q=${encodeURIComponent(q)}${category ? `&category=${category}` : ''}`),
   settings: () => request<Record<string, any>>('/api/settings'),

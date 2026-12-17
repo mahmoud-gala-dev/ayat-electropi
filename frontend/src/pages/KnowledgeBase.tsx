@@ -30,6 +30,8 @@ export default function KnowledgeBase() {
   const [dragging, setDragging] = useState(false)
   const [readOnly, setReadOnly] = useState(false)
   const [shown, setShown] = useState(24)
+  const [reindex, setReindex] = useState<any>(null)
+  const [reindexing, setReindexing] = useState(false)
 
   const load = () => {
     setError('')
@@ -42,7 +44,22 @@ export default function KnowledgeBase() {
     // A viewer (the public demo login) reads the base but cannot add to it, so say so instead of
     // offering controls the server will refuse.
     api.me().then((me) => setReadOnly(me?.role === 'viewer')).catch(() => undefined)
+    api.kbReindexStatus().then(setReindex).catch(() => undefined)
   }, [])
+
+  /** Re-embed every document, one at a time, so search stops using stale vectors. */
+  const reindexAll = async () => {
+    setReindexing(true)
+    try {
+      for (const document of documents || []) {
+        await api.kbReindex(document.id).catch(() => undefined)
+      }
+      setReindex(await api.kbReindexStatus())
+      load()
+    } finally {
+      setReindexing(false)
+    }
+  }
 
   const addText = async () => {
     setBusy(true)
@@ -224,6 +241,30 @@ export default function KnowledgeBase() {
       </PageHero>
 
       {error ? <ErrorState message={error} onRetry={load} /> : null}
+
+      {reindex?.needs_reindex ? (
+        <Card className="border-warn/40 bg-warn/10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-warn">
+                {locale === 'ar' ? 'المتجهات المخزنة أقدم من الموديل الحالي' : 'The stored vectors are older than the current model'}
+              </p>
+              <p className="mt-1 text-[11px] text-muted" dir="auto">
+                {locale === 'ar'
+                  ? `المخزَّن ${reindex.stored_dimension} بُعداً والموديل الحالي ينتج ${reindex.target_dimension}. أعد الفهرسة حتى يستخدم البحث والمطابقة الموديل الجديد.`
+                  : `Stored at ${reindex.stored_dimension} dimensions, the current embedder produces ${reindex.target_dimension}. Re-index so search and matching use the new model.`}
+              </p>
+            </div>
+            {readOnly ? null : (
+              <Button onClick={reindexAll} disabled={reindexing}>
+                {reindexing
+                  ? (locale === 'ar' ? 'جارٍ إعادة الفهرسة…' : 'Re-indexing…')
+                  : (locale === 'ar' ? 'إعادة فهرسة كل المصادر' : 'Re-index every source')}
+              </Button>
+            )}
+          </div>
+        </Card>
+      ) : null}
 
       {results.length ? (
         <Card>

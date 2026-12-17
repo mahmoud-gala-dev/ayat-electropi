@@ -19,10 +19,13 @@ export function SelectionMenu() {
   useEffect(() => {
     const onContextMenu = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null
-      if (target?.closest('[data-ctx]')) return
       if (target?.closest('input, textarea, [contenteditable="true"]')) return
       const text = (window.getSelection()?.toString() || '').trim()
       if (text.length < 2) return
+      // A real selection wins over whatever row menu sits under it: take the event in the capture
+      // phase and stop it before the row or page menu opens its own.
+      event.stopPropagation()
+      event.preventDefault()
       open({ clientX: event.clientX, clientY: event.clientY, preventDefault: () => event.preventDefault() }, [
         { id: 'copy', ar: 'نسخ المحدد', en: 'Copy selection', action: () => copyText(text) },
         {
@@ -33,8 +36,8 @@ export function SelectionMenu() {
         },
       ])
     }
-    document.addEventListener('contextmenu', onContextMenu)
-    return () => document.removeEventListener('contextmenu', onContextMenu)
+    document.addEventListener('contextmenu', onContextMenu, true)
+    return () => document.removeEventListener('contextmenu', onContextMenu, true)
   }, [open, navigate, locale])
 
   return null

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, Input, Pager, Skeleton, Toolbar, statusTone, PageHead } from '../components/ui'
+import { Badge, Button, Card, DateField, EmptyState, ErrorState, Input, Pager, Skeleton, Toolbar, statusTone, PageHead } from '../components/ui'
 import { useI18n, statusLabel, depthLabel } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
@@ -116,23 +116,9 @@ export default function History() {
           {STATUSES.map((value) => <option key={value} value={value}>{statusLabel(value, locale)}</option>)}
         </select>
         <div className="flex items-center gap-1.5">
-          <input
-            type="date"
-            lang={locale}
-            value={fromDate}
-            onChange={(event) => setFromDate(event.target.value)}
-            className="min-h-11 rounded-xl border border-line bg-panelSolid px-2.5 text-xs"
-            aria-label={locale === 'ar' ? 'من تاريخ' : 'From date'}
-          />
+          <DateField value={fromDate} onChange={setFromDate} locale={locale} label={locale === 'ar' ? 'من تاريخ' : 'From date'} placeholder={locale === 'ar' ? 'من تاريخ' : 'From'} />
           <span className="text-[11px] text-muted">{locale === 'ar' ? 'إلى' : 'to'}</span>
-          <input
-            type="date"
-            lang={locale}
-            value={toDate}
-            onChange={(event) => setToDate(event.target.value)}
-            className="min-h-11 rounded-xl border border-line bg-panelSolid px-2.5 text-xs"
-            aria-label={locale === 'ar' ? 'إلى تاريخ' : 'To date'}
-          />
+          <DateField value={toDate} onChange={setToDate} locale={locale} label={locale === 'ar' ? 'إلى تاريخ' : 'To date'} placeholder={locale === 'ar' ? 'إلى تاريخ' : 'To'} />
         </div>
       </Toolbar>
 

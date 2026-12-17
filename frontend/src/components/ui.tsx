@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { clsx } from 'clsx'
+import { CalendarDays } from 'lucide-react'
 import { formatNumber } from './format'
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
@@ -11,6 +12,56 @@ export function Card({ children, className, ...rest }: { children: ReactNode; cl
     </div>
   )
 }
+
+/**
+ * A date field that reads the way the page does.
+ *
+ * The browser's own date input always prints its locale's numeric order (mm/dd/yyyy in this build),
+ * whatever `lang` says, so the value on screen is ours and the native picker sits transparently on
+ * top: the calendar still opens, the typing still works, and the reader sees the date in their own
+ * script.
+ */
+export function DateField({
+  value,
+  onChange,
+  label,
+  placeholder,
+  locale
+}: {
+  value: string
+  onChange: (value: string) => void
+  label: string
+  placeholder: string
+  locale: 'ar' | 'en'
+}) {
+  const shown = value
+    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${value}T00:00:00`))
+    : placeholder
+  return (
+    <label className="relative inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panelSolid px-2.5 text-xs">
+      <CalendarDays size={14} className="shrink-0 text-muted" aria-hidden />
+      <span className={value ? 'font-semibold text-ink' : 'text-muted'} dir={locale === 'ar' ? 'rtl' : 'ltr'}>{shown}</span>
+      {value ? (
+        <button
+          type="button"
+          className="text-muted hover:text-ink"
+          aria-label={locale === 'ar' ? 'مسح التاريخ' : 'Clear date'}
+          onClick={() => onChange('')}
+        >
+          ✕
+        </button>
+      ) : null}
+      <input
+        type="date"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-label={label}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
+    </label>
+  )
+}
+
 
 export function SectionTitle({ ar, en, action, size }: { ar: string; en: string; action?: ReactNode; size?: 'md' | 'lg' }) {
   const { locale } = useI18n()

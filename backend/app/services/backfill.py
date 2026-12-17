@@ -58,6 +58,39 @@ def _translate_pairs(client, pairs: list[tuple[str, str]], *, kind: str) -> dict
     return out
 
 
+
+ENGLISH_INSTRUCTIONS = """You are translating a finished B2B research record into English for an
+English business reader. Rules:
+1. Write natural business English, not a word-for-word translation.
+2. Keep every number, date, company name, product name and URL exactly as it is.
+3. Never add a fact, a source or a claim that is not in the input.
+4. Return ONLY JSON, in the shape asked for, with one entry per input item and the same ids.
+"""
+
+
+def _translate_to_english(client, pairs: list[tuple[str, str]], *, kind: str) -> dict[str, str]:
+    """Translate (id, arabic) pairs and return {id: english}. Used to fill a missing English twin."""
+    if not pairs:
+        return {}
+    payload = [{"id": key, "text": text} for key, text in pairs]
+    prompt = (
+        f"{ENGLISH_INSTRUCTIONS}\nKind of text: {kind}.\n"
+        "Return {\"items\": [{\"id\": string, \"en\": string}]} for every input item.\n\n"
+        f"INPUT:\n{gemini_service.json.dumps(payload, ensure_ascii=False)}"
+    )
+    try:
+        result = client.generate(prompt, tools=False, temperature=0.2, max_tokens=8000)
+        data = gemini_service._extract_json(result["text"])
+    except gemini_service.ProviderError as exc:
+        logger.warning("English backfill translation failed (%s): %s", kind, exc)
+        return {}
+    out: dict[str, str] = {}
+    for item in data.get("items") or []:
+        if isinstance(item, dict) and item.get("id") and item.get("en"):
+            out[str(item["id"])] = str(item["en"]).strip()
+    return out
+
+
 def _chunks(items: list, size: int = BATCH) -> Iterable[list]:
     for start in range(0, len(items), size):
         yield items[start:start + size]
@@ -66,7 +99,7 @@ def _chunks(items: list, size: int = BATCH) -> Iterable[list]:
 def backfill_run(db: Session, run, *, client=None) -> dict:
     """Write the Arabic twin of one run's stored content. Returns what changed."""
     client = client or _client(db)
-    changed = {"claims": 0, "decision_makers": 0, "strategy_fields": 0, "drafts": 0, "matches": 0, "summary": 0}
+    changed = {"claims": 0, "decision_makers": 0, "strategy_fields": 0, "drafts": 0, "matches": 0, "summary": 0, "english_fields": 0}
 
     # 1. claims
     claims = (db.query(Claim)
@@ -180,5 +213,59 @@ def backfill_run(db: Session, run, *, client=None) -> dict:
             # An older match stored the score without the per-axis breakdown. Say only what is stored.
             match.rationale_ar = head + "، ولا يتوفر تفصيل المحاور لهذه المطابقة."
         changed["matches"] += 1
+    db.commit()
+
+    # 6. the English side: a field the model wrote in Arabic gets its English twin, and the Arabic is
+    # kept beside it instead of being overwritten. Both languages end up stored for every field.
+    def is_arabic(text) -> bool:
+        return bool(starts_arabic(text)) and any("\u0600" <= char <= "\u06FF" for char in str(text or ""))
+
+    profile = dict(run.profile or {})
+    if run.summary and is_arabic(run.summary):
+        translated = _translate_to_english(client, [("summary", run.summary)], kind="a company summary")
+        english_summary = translated.get("summary")
+        if english_summary:
+            profile["summary_ar"] = profile.get("summary_ar") or run.summary
+            run.summary = english_summary
+            run.profile = profile
+            changed["english_fields"] = changed.get("english_fields", 0) + 1
+            db.commit()
+
+    strategy = (db.query(Strategy).filter(Strategy.run_id == run.id)
+                .order_by(Strategy.created_at.desc()).first())
+    if strategy is not None and isinstance(strategy.content, dict):
+        content = dict(strategy.content)
+        pairs = []
+        for key, value in content.items():
+            if str(key).endswith("_ar"):
+                continue
+            if isinstance(value, str) and is_arabic(value):
+                pairs.append((key, value))
+            elif isinstance(value, list) and value and all(isinstance(entry, str) for entry in value):
+                if any(is_arabic(entry) for entry in value):
+                    pairs.append((key, " || ".join(value)))
+        translated = _translate_to_english(client, pairs, kind="a sales strategy field; a list is joined with ||")
+        for key, english in translated.items():
+            original = content.get(key)
+            if isinstance(original, list):
+                content[f"{key}_ar"] = content.get(f"{key}_ar") or original
+                content[key] = [part.strip() for part in english.split("||") if part.strip()]
+            else:
+                content[f"{key}_ar"] = content.get(f"{key}_ar") or original
+                content[key] = english
+            changed["english_fields"] = changed.get("english_fields", 0) + 1
+        if translated:
+            strategy.content = content
+            db.commit()
+
+    makers = db.query(DecisionMaker).filter(DecisionMaker.run_id == run.id).all()
+    pairs = [(maker.id, maker.role_title) for maker in makers if maker.role_title and is_arabic(maker.role_title)]
+    for maker_id, english in _translate_to_english(client, pairs, kind="a job title").items():
+        maker = next((row for row in makers if row.id == maker_id), None)
+        if maker is None or not english:
+            continue
+        maker.role_title_ar = maker.role_title_ar or maker.role_title
+        maker.role_title = english
+        changed["english_fields"] = changed.get("english_fields", 0) + 1
     db.commit()
     return changed

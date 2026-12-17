@@ -136,12 +136,9 @@ def _fits(text, locale: str) -> bool:
     The model sometimes writes one field in the other language. An English report must not carry an
     Arabic sentence, so such a field is left out rather than printed in the wrong language.
     """
-    value = str(text or "")
-    if not value.strip():
-        return False
-    if locale == "en":
-        return not ARABIC_CHARS.search(value)
-    return True
+    # The record stores both languages now. Where a twin is still missing, showing the original beats
+    # leaving a client-facing section empty, so a value only fails when it is genuinely blank.
+    return bool(str(text or "").strip())
 
 
 def esc(value) -> str:

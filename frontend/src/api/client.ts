@@ -110,12 +110,12 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
         window.dispatchEvent(new CustomEvent('ayat:session-ended'))
         window.location.hash = '#/login'
       }
-      throw new ApiError(401, 'Your session ended. Sign in again to continue.')
+      throw new ApiError(401, 'session_ended')
     }
     if (response.status === 403) {
       // Reaching a page from the sidebar and being told "insufficient permissions" is a dead end.
       // Say what the account is and what to do about it.
-      throw new ApiError(403, 'This account is read-only. Sign in with the admin account to change settings, keys or access.')
+      throw new ApiError(403, 'read_only')
     }
     throw new ApiError(response.status, String(detail))
   }

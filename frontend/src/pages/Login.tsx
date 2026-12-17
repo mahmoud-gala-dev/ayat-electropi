@@ -6,7 +6,7 @@ import { AnimatedMark } from '../components/Splash'
 import { useI18n } from '../i18n'
 
 export default function Login() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const navigate = useNavigate()
   // The demo login is a read-only account. The server hands its credentials to this screen so the
   // public source never carries a password, and the admin account is never pre-filled.
@@ -82,8 +82,8 @@ export default function Login() {
           <p className="text-xs text-muted">{t('app.tagline')}</p>
         </div>
         {sessionEnded ? (
-          <p className="mb-3 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-[11px] text-warn">
-            Your session ended. Sign in again with your admin account.
+          <p className="mb-3 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-[11px] text-warn" dir="auto">
+            {locale === 'ar' ? 'انتهت الجلسة. سجّل الدخول من جديد بحساب المدير.' : 'Your session ended. Sign in again with your admin account.'}
           </p>
         ) : null}
         <button

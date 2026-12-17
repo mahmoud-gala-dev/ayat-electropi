@@ -139,12 +139,27 @@ export function EmptyState({ title, body, action, art }: { title: string; body: 
   )
 }
 
+const ERROR_TEXT: Record<string, { ar: string; en: string }> = {
+  read_only: {
+    ar: 'هذا الحساب للقراءة فقط. سجّل الدخول بحساب المدير لتغيير الإعدادات أو المفاتيح أو الصلاحيات.',
+    en: 'This account is read-only. Sign in with the admin account to change settings, keys or access.'
+  },
+  session_ended: {
+    ar: 'انتهت الجلسة. سجّل الدخول من جديد للمتابعة.',
+    en: 'Your session ended. Sign in again to continue.'
+  }
+}
+
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const { locale } = useI18n()
+  const known = ERROR_TEXT[message]
+  const body = known ? (locale === 'ar' ? known.ar : known.en) : message
   return (
     <div className="rounded-2xl border border-bad/40 bg-bad/10 p-4 text-sm text-bad">
-      <p className="font-bold">تعذّر إكمال الطلب · Request failed</p>
-      <p className="mt-1 text-xs text-ink/80">{message}</p>
-      {onRetry ? <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>إعادة المحاولة · Retry</Button> : null}
+      <p className="font-bold" dir="auto">{locale === 'ar' ? 'تعذّر إكمال الطلب' : 'Request failed'}</p>
+      {/* dir=auto keeps a sentence in its own direction inside a page laid out the other way. */}
+      <p className="mt-1 text-start text-xs text-ink/80" dir="auto">{body}</p>
+      {onRetry ? <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>{locale === 'ar' ? 'إعادة المحاولة' : 'Retry'}</Button> : null}
     </div>
   )
 }

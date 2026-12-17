@@ -104,7 +104,9 @@ export default function ResearchProgress() {
               {locale === 'ar' ? 'ردّ Google بلا مصادر — الاستمرار عبر Tavily' : 'Google returned no usable sources — continuing with Tavily'}
             </Badge>
           ) : null}
-          <Badge tone={statusTone(run.status)}>{run.status}</Badge>
+          <Badge tone={statusTone(run.status)}>
+            {locale === 'ar' ? RUN_STATUS_LABELS[run.status]?.ar : RUN_STATUS_LABELS[run.status]?.en}
+          </Badge>
           {!finished ? <Button size="sm" variant="outline" onClick={() => api.cancelRun(run.id)}>{t('progress.cancel')}</Button> : null}
           {finished ? (
             <>

@@ -109,8 +109,10 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
     }
     if (response.status === 401) {
       // A stale or revoked token is not a page error: end the session and send the person to sign in.
+      // A visitor who never had a token is not "signed out", so no session notice for them.
+      const hadToken = Boolean(localStorage.getItem(TOKEN_KEY))
       setToken(null)
-      if (!window.location.hash.startsWith('#/login')) {
+      if (hadToken && !window.location.hash.startsWith('#/login')) {
         // The login screen mounts after this runs, so leave a flag it can read.
         window.sessionStorage.setItem('ayat.sessionEnded', '1')
         window.dispatchEvent(new CustomEvent('ayat:session-ended'))

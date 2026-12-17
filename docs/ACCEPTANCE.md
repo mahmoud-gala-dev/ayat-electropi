@@ -4,7 +4,7 @@ Status vocabulary: **DONE** (implemented and verified by a test or an inspected 
 **PARTIAL** (implemented, not yet verified end to end), **BLOCKED** (needs a credential or a service
 that is not available here), **MISSING** (not built yet).
 
-Last updated: 2026-12-16, after commit `ecbfe25` (backend + front end + free-tier deploy config).
+Last updated: 2026-12-17, after commit `f27ad15` (design refinement of the six workspace screens).
 
 ## 2. Company research engine
 | Requirement | Status | Evidence |
@@ -118,6 +118,18 @@ Last updated: 2026-12-16, after commit `ecbfe25` (backend + front end + free-tie
 | HTML documentation dashboard | DONE (`docs/index.html`) |
 | Final acceptance checklist | DONE (this file) |
 | Free-tier deploy config (Render + Neon + Pages) | DONE (`render.yaml`, `docs/DEPLOY-FREE.md`, keep-warm workflow) |
-| Windows installer pipeline | PARTIAL (workflow written, not yet run) |
+| Windows installer pipeline | PARTIAL – the build ran and the release asset `Ayat-ElectroPi-Setup-1.0.0.exe` (85.6 MB) exists on release `v1.0.0`; the download link does not work for anyone signed out while the repository is private. BLOCKED on the owner's choice: make the repo public, or publish the exe to a public host. |
 | PWA manifest and offline shell | DONE (vite-plugin-pwa, maskable icons, update prompt; installable build verified in CI) |
 | Character art generated from the mockups | DONE (generated with the image model, re-matted alpha, proof sheets in `docs/screenshots/`) |
+
+## 18. Desktop shell, PWA and design
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Electron desktop application | DONE | `frontend/electron/main.cjs` + preload with context isolation; the `desktop` CI job boots the real main process under xvfb, loads the built renderer, waits for React to paint and asserts the shell mounted (green on `f27ad15`) |
+| Animated startup screen with real progress, skippable | DONE | `frontend/src/components/Splash.tsx` drives steps from real startup work; Skip control; `prefers-reduced-motion` honoured |
+| Right-click context menu | DONE | `frontend/src/components/ContextMenu.tsx`; Playwright test `context menu opens on a table row` |
+| PWA install and auto-update | DONE | `vite-plugin-pwa`, maskable icons, update prompt; the scene art is in the precache list |
+| Responsive layouts down to 390 px | DONE | Playwright runs desktop, tablet and Pixel 7; mobile bottom nav and card tables |
+| Design refinement of the six workspace screens to the supplied exports | DONE | Company Research, Knowledge Base, AI Matching, Contacts, Reports and Settings share the page hero, filter chips, count badges and agent rail in Arabic and English; captures in `docs/screenshots/` and `/downloads/six-final` |
+| Gemini and SignalHire live calls | BLOCKED – the owner enters the key in Settings, presses Save key, then Test connection |
+| Working Windows download link | BLOCKED – see the installer row above |

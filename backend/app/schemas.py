@@ -75,7 +75,7 @@ class EnrichmentCreate(BaseModel):
 
 
 class ExportRequest(BaseModel):
-    format: Literal["html", "pdf", "xlsx", "json"] = "html"
+    format: Literal["html", "pdf", "xlsx", "docx", "json"] = "html"
     locale: Literal["ar", "en"] = "en"
     include_contacts: bool = False
 

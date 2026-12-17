@@ -354,6 +354,26 @@ def _status_word(value: str, locale: str) -> str:
     return STATUS["ar" if locale == "ar" else "en"].get(key, key.replace("_", " "))
 
 
+IDENTITY_AR = {
+    "confirmed": "هوية مؤكدة",
+    "ambiguous": "هوية غامضة",
+    "unconfirmed": "هوية غير مؤكدة",
+    "not_found": "هوية غير موجودة",
+    "verified": "هوية مؤكدة",
+    "unverified": "هوية غير مؤكدة",
+    "simulated": "هوية محاكاة",
+}
+
+
+def _identity_word(value: str, locale: str) -> str:
+    key = str(value or "").strip().lower()
+    if not key:
+        return ""
+    if locale == "ar":
+        return IDENTITY_AR.get(key) or "حالة الهوية غير محددة"
+    return key.replace("_", " ")
+
+
 def _verification_word(value: str, locale: str) -> str:
     key = str(value or "").lower()
     table = {
@@ -424,7 +444,7 @@ def render_report(data: dict, locale: str) -> str:
     parts.append(f"<div class='tile'><div class='label'>{esc(_t('sources', locale))}</div><div class='value'>{len(sources)}</div>"
                  f"<div class='note'>{validation.get('validated', 0)} {esc(_t('verified', locale))} · {validation.get('unverified', 0)} {esc(_verification_word('unverified', locale))}</div></div>")
     parts.append(f"<div class='tile'><div class='label'>{esc(_t('claims', locale))}</div><div class='value'>{sum(len(group.get('items') or []) for group in claims)}</div>"
-                 f"<div class='note'>{len(claims)} {esc(_t('departments', locale)) if False else ('أقسام' if locale == 'ar' else 'categories')}</div></div>")
+                 f"<div class='note'>{len(claims)} {('تصنيفات' if locale == 'ar' else 'categories')}</div></div>")
     parts.append("</section>")
 
     # ---- executive summary
@@ -436,7 +456,7 @@ def render_report(data: dict, locale: str) -> str:
         notes = company.get("identity_notes") or ""
         if locale == "ar" and notes and not any("\u0600" <= char <= "\u06FF" for char in notes):
             notes = ""
-        identity = " · ".join(part for part in [company.get("identity_status"), notes] if part)
+        identity = " · ".join(part for part in [_identity_word(company.get("identity_status"), locale), notes] if part)
         if identity:
             parts.append(f"<p class='small muted'>{esc(identity)}</p>")
         parts.append("</section>")

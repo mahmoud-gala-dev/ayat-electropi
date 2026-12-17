@@ -18,6 +18,7 @@ export default function Reports() {
   const [languages, setLanguages] = useState<any>(null)
   const [backfilling, setBackfilling] = useState(false)
   const [saved, setSaved] = useState('')
+  const [companyFilter, setCompanyFilter] = useState('')
   const [runs, setRuns] = useState<any[]>([])
   const [reports, setReports] = useState<any[] | null>(null)
   const [format, setFormat] = useState('html')
@@ -81,7 +82,12 @@ export default function Reports() {
     }
   }
 
-  const visibleReports = (reports || []).filter((report) => (formatFilter === 'all' || report.format === formatFilter) && (!query.trim() || String(report.filename).toLowerCase().includes(query.trim().toLowerCase())))
+  const companyNames = [...new Set((reports || []).map((report) => report.company_name).filter(Boolean))].sort()
+  const visibleReports = (reports || []).filter((report) =>
+    (formatFilter === 'all' || report.format === formatFilter)
+    && (!companyFilter || report.company_name === companyFilter)
+    && (!query.trim() || `${report.filename} ${report.company_name || ''}`.toLowerCase().includes(query.trim().toLowerCase()))
+  )
 
   return (
     <div className="space-y-4">
@@ -108,6 +114,14 @@ export default function Reports() {
           onChange={setFormatFilter}
           items={[{ id: 'all', ar: 'كل الصيغ', en: 'All' }, ...FORMATS.map((item) => ({ id: item, ar: item.toUpperCase(), en: item.toUpperCase() }))]}
         />
+        {companyNames.length ? (
+          <div className="mt-2">
+            <Select value={companyFilter} onChange={(event) => setCompanyFilter(event.target.value)} aria-label={locale === 'ar' ? 'تصفية حسب الشركة' : 'Filter by company'}>
+              <option value="">{locale === 'ar' ? 'كل الشركات' : 'All companies'}</option>
+              {companyNames.map((name) => <option key={name} value={name}>{name}</option>)}
+            </Select>
+          </div>
+        ) : null}
       </PageHero>
 
       {error ? <ErrorState message={error} /> : null}
@@ -115,9 +129,20 @@ export default function Reports() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-bold">{locale === 'ar' ? 'التقارير المُنشأة' : 'Generated reports'}</h2>
-              <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'التقارير المُنشأة' : 'Generated reports'}</p>
+              <p className="text-[10px] uppercase tracking-[0.12em] text-muted">
+                {locale === 'ar' ? 'التقارير المُنشأة' : 'Generated reports'}
+              </p>
+              <p className="mt-1 text-[11px] text-muted">
+                {companyNames.length > 1
+                  ? (locale === 'ar'
+                      ? `تخص ${companyNames.length} شركات — استخدم تصفية الشركة لعرض شركة واحدة.`
+                      : `Across ${companyNames.length} companies — use the company filter to narrow it down.`)
+                  : (companyNames[0]
+                      ? (locale === 'ar' ? `كل هذه التقارير تخص ${companyNames[0]}.` : `Every report here belongs to ${companyNames[0]}.`)
+                      : (locale === 'ar' ? 'لا تقارير بعد.' : 'No reports yet.'))}
+              </p>
             </div>
             <Badge tone="cyan">{visibleReports.length}</Badge>
           </div>
@@ -126,23 +151,11 @@ export default function Reports() {
               {locale === 'ar' ? 'لا يوجد تقرير مطابق للتصفية.' : 'No report matches this filter.'}
             </div>
           ) : null}
-          {visibleReports.map((report) => (
-            <ReportCard key={report.id} report={report} load={load} />
-          ))}
-          {visibleReports.length ? (
-            <Card className="hidden overflow-x-auto p-0 lg:block">
-              <table className="w-full min-w-[560px] text-xs">
-                <thead className="sticky top-0 z-10 bg-panelSolid text-[10px] uppercase tracking-wide text-muted">
-                  <tr><th className="p-3 text-start">{t('col.file')}</th><th className="p-3 text-start">{t('col.format')}</th><th className="p-3 text-start">{t('col.locale')}</th><th className="p-3 text-start">{t('col.size')}</th><th className="p-3" /></tr>
-                </thead>
-                <tbody>
-                  {visibleReports.map((report) => (
-                    <ReportRow key={report.id} report={report} load={load} />
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          ) : null}
+          <div className="space-y-2">
+            {visibleReports.map((report) => (
+              <ReportRow key={report.id} report={report} load={load} />
+            ))}
+          </div>
         </div>
 
         <RightRail ar="إعدادات التصدير" en="Export settings">
@@ -245,56 +258,73 @@ export default function Reports() {
   )
 }
 
-/** One report, with the same commands on right click as on the row itself. */
-function ReportRow({ report, load }: { report: any; load: () => void }) {
-  const { t } = useI18n()
-  const canWrite = useCanWrite()
-  const target = useContextTarget([
-    { id: 'download', ar: 'تنزيل', en: 'Download', action: () => api.download(report.id, report.filename) },
-    { id: 'copy', ar: 'نسخ المرجع', en: 'Copy reference', action: () => copyText(referenceFor([report.filename, report.format, report.locale])) },
-    ...(canWrite ? [{ id: 'delete', ar: 'حذف التقرير', en: 'Delete report', danger: true, action: () => api.deleteReport(report.id).then(load) }] : [])
-  ])
-  return (
-    <tr {...target} data-row="report" className="border-t border-line hover:bg-white/[0.03]">
-      <td className="p-3 font-semibold">{report.filename}</td>
-      <td className="p-3"><Badge tone="violet">{report.format}</Badge></td>
-      <td className="p-3">{report.locale}</td>
-      <td className="p-3 text-muted">{Math.round(report.size_bytes / 1024)} KB</td>
-      <td className="p-3 text-end">
-        <Button size="sm" variant="outline" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
-        {canWrite ? <Button size="sm" variant="danger" className="ms-2" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button> : null}
-      </td>
-    </tr>
-  )
+const FORMAT_WORD: Record<string, { ar: string; en: string }> = {
+  html: { ar: 'صفحة HTML', en: 'HTML page' },
+  pdf: { ar: 'ملف PDF', en: 'PDF file' },
+  xlsx: { ar: 'جدول XLSX', en: 'XLSX sheet' },
+  json: { ar: 'ملف JSON', en: 'JSON file' },
+  docx: { ar: 'مستند Word', en: 'Word document' }
 }
 
-/** A report on a phone: the file type at a glance, its size and time, then the actions. */
-function ReportCard({ report, load }: { report: any; load: () => void }) {
+function formatMime(format: string): string {
+  if (format === 'xlsx') return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  if (format === 'pdf') return 'application/pdf'
+  if (format === 'json') return 'application/json'
+  if (format === 'docx') return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  return 'text/html'
+}
+
+/**
+ * One report as a labelled row: whose report it is, when the run finished, which language it is
+ * written in, its format, its size and the run score. Every field is written out, so a row never
+ * reads as a stray file name.
+ */
+function ReportRow({ report, load }: { report: any; load: () => void }) {
   const { t, locale } = useI18n()
   const canWrite = useCanWrite()
   const target = useContextTarget([
     { id: 'download', ar: 'تنزيل', en: 'Download', action: () => api.download(report.id, report.filename) },
-    { id: 'copy', ar: 'نسخ المرجع', en: 'Copy reference', action: () => copyText(referenceFor([report.filename, report.format, report.locale])) },
+    { id: 'copy', ar: 'نسخ المرجع', en: 'Copy reference', action: () => copyText(referenceFor([report.company_name, report.filename, report.format, report.locale])) },
     ...(canWrite ? [{ id: 'delete', ar: 'حذف التقرير', en: 'Delete report', danger: true, action: () => api.deleteReport(report.id).then(load) }] : [])
   ])
+  const language = report.locale === 'ar'
+    ? (locale === 'ar' ? 'العربية' : 'Arabic')
+    : (locale === 'ar' ? 'الإنجليزية' : 'English')
+  const formatName = FORMAT_WORD[String(report.format || '').toLowerCase()]
+    ? (locale === 'ar' ? FORMAT_WORD[String(report.format).toLowerCase()].ar : FORMAT_WORD[String(report.format).toLowerCase()].en)
+    : String(report.format || '').toUpperCase()
+  const when = report.run_created_at || report.created_at
+  const score = report.run_score
+  const fields: { key: string; label: string; value: string }[] = [
+    { key: 'date', label: locale === 'ar' ? 'تاريخ التشغيل' : 'Run date', value: when ? formatDateTime(when, locale) : '—' },
+    { key: 'lang', label: locale === 'ar' ? 'اللغة' : 'Language', value: language },
+    { key: 'format', label: locale === 'ar' ? 'الصيغة' : 'Format', value: formatName },
+    { key: 'size', label: locale === 'ar' ? 'الحجم' : 'Size', value: formatBytes(Number(report.size_bytes) || 0, locale) },
+    { key: 'score', label: locale === 'ar' ? 'درجة الملاءمة' : 'Match score', value: score === null || score === undefined || score === '' ? (locale === 'ar' ? 'غير متاحة' : 'not available') : `${Number(score).toFixed(1)}/100` }
+  ]
   return (
-    <Card {...target} data-row="report" className="lg:hidden">
-      <div className="flex items-start gap-3">
-        <FileTypeIcon name={report.filename} mime={report.format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : report.format === 'pdf' ? 'application/pdf' : report.format === 'json' ? 'application/json' : 'text/html'} />
-        <div className="min-w-0">
-          <p className="break-all text-[12px] font-semibold">{report.filename}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted">
-            <Badge tone="violet">{report.format}</Badge>
-            <span>{report.locale}</span>
-            <span>{formatBytes(report.size_bytes, locale)}</span>
-            {report.created_at ? <span>{formatDateTime(report.created_at, locale)}</span> : null}
+    <div {...target} data-row="report" className="rounded-2xl border border-line bg-white/[0.02] p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <FileTypeIcon name={report.filename} mime={formatMime(String(report.format || '').toLowerCase())} />
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-bold text-ink">{report.company_name || (locale === 'ar' ? 'شركة غير مسجلة' : 'Unknown company')}</p>
+            <p dir="ltr" className="mt-0.5 truncate text-[10px] text-muted">{report.filename}</p>
           </div>
         </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button size="sm" variant="outline" className="min-h-11" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
+          {canWrite ? <Button size="sm" variant="danger" className="min-h-11" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button> : null}
+        </div>
       </div>
-      <div className="mt-3 flex gap-2">
-        <Button size="sm" variant="outline" className="min-h-11 flex-1" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
-        {canWrite ? <Button size="sm" variant="danger" className="min-h-11" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button> : null}
-      </div>
-    </Card>
+      <dl className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line/60 pt-2 text-[10px]">
+        {fields.map((field) => (
+          <div key={field.key} className="flex items-baseline gap-1">
+            <dt className="text-muted">{field.label}:</dt>
+            <dd className="font-semibold text-ink">{field.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }

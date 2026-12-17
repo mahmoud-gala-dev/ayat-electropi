@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..audit import log
 from ..db import get_db
-from ..models import Claim, Report, ResearchRun, User
+from ..models import Claim, Report, ResearchRun, User, Company
 from ..schemas import ExportRequest
 from ..security import get_current_user, require_writer, require_write_access
 from ..serializers import report as serialize_report
@@ -109,8 +109,19 @@ def list_reports(run_id: str = "", user: User = Depends(get_current_user), db: S
     query = db.query(Report)
     if run_id:
         query = query.filter(Report.run_id == run_id)
-    rows = query.order_by(Report.created_at.desc()).limit(100).all()
-    return {"reports": [serialize_report(r) for r in rows]}
+    rows = query.order_by(Report.created_at.desc()).limit(300).all()
+    out = []
+    for report in rows:
+        item = serialize_report(report)
+        # A file name alone does not tell him whose report it is, so the row carries its owner and run.
+        run = db.get(ResearchRun, report.run_id) if report.run_id else None
+        company = db.get(Company, run.company_id) if run is not None and run.company_id else None
+        item["company_name"] = getattr(company, "name", "") or ""
+        item["company_id"] = getattr(company, "id", "") or ""
+        item["run_created_at"] = run.created_at.isoformat() if run is not None and run.created_at else ""
+        item["run_score"] = getattr(run, "score", None)
+        out.append(item)
+    return {"reports": out}
 
 
 @router.get("/reports/{report_id}/download")

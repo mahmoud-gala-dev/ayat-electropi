@@ -8,6 +8,7 @@ numbers - every shape carries its value in text beside it.
 from __future__ import annotations
 
 import base64
+import re
 import html
 from pathlib import Path
 
@@ -124,6 +125,23 @@ SERVICES_AR = {
     "ElectroPi products and services": "منتجات وخدمات ElectroPi",
     "ElectroPi company profile": "الملف التعريفي لشركة ElectroPi",
 }
+
+
+ARABIC_CHARS = re.compile(r"[\u0600-\u06FF]")
+
+
+def _fits(text, locale: str) -> bool:
+    """Whether a stored string may appear in this language's report.
+
+    The model sometimes writes one field in the other language. An English report must not carry an
+    Arabic sentence, so such a field is left out rather than printed in the wrong language.
+    """
+    value = str(text or "")
+    if not value.strip():
+        return False
+    if locale == "en":
+        return not ARABIC_CHARS.search(value)
+    return True
 
 
 def esc(value) -> str:
@@ -329,6 +347,8 @@ def _t(key: str, locale: str) -> str:
 
 def _service(value: str, locale: str) -> str:
     base = str(value or "")
+    if locale == "en" and ARABIC_CHARS.search(base):
+        return "Offering"
     for marker in ("(starter content)", "(starter)", "(sample)", "(demo)"):
         base = base.replace(marker, "")
     base = base.strip()
@@ -339,6 +359,8 @@ def _service(value: str, locale: str) -> str:
 
 def _department(value: str, locale: str) -> str:
     key = str(value or "").strip().lower()
+    if locale == "en" and ARABIC_CHARS.search(str(value or "")):
+        return "unspecified"
     if locale == "ar":
         return DEPARTMENTS_AR.get(key) or "قسم غير محدد"
     return key.replace("_", " ") or "unspecified"
@@ -451,6 +473,8 @@ def render_report(data: dict, locale: str) -> str:
 
     # ---- executive summary
     summary = company.get("summary") or ""
+    if summary and not _fits(summary, locale):
+        summary = ""
     if summary:
         parts.append("<section class='card'>")
         parts.append(f"<h2>{esc(_t('summary', locale))}</h2>")
@@ -486,8 +510,9 @@ def render_report(data: dict, locale: str) -> str:
                          f"<span class='badge violet'>{esc(_department(match.get('department'), locale))}</span> "
                          f"<span class='badge'>{float(match.get('score') or 0):.1f}/100</span></div>")
             parts.append("</div>")
-            if match.get("rationale"):
-                parts.append(f"<p class='why'>{esc(match.get('rationale'))}</p>")
+            rationale = match.get("rationale") or ""
+            if rationale and _fits(rationale, locale):
+                parts.append(f"<p class='why'>{esc(rationale)}</p>")
             parts.append("<div class='charts'>")
             parts.append(score_gauge(float(match.get("score") or 0), _t("score", locale)))
             parts.append(bar_chart(axes, _t("score", locale) + " · " + ("محاور التقييم" if locale == "ar" else "score axes")))
@@ -544,9 +569,12 @@ def render_report(data: dict, locale: str) -> str:
             for item in group.get("items") or []:
                 link = item.get("source_url") or ""
                 link_cell = ('<a href="%s">%s</a>' % (esc(link), esc(link))) if link else "—"
+                statement = item.get("statement") or ""
+                if not _fits(statement, locale):
+                    continue
                 parts.append(
                     "<tr>"
-                    f"<td>{esc(item.get('statement'))}</td>"
+                    f"<td>{esc(statement)}</td>"
                     f"<td>{esc(_verification_word(item.get('validation_status'), locale))}</td>"
                     f"<td class='num'>{esc(item.get('confidence'))}</td>"
                     f"<td class='small'>{link_cell}</td>"
@@ -563,7 +591,9 @@ def render_report(data: dict, locale: str) -> str:
                      f"<th>{esc(_t('verification', locale))}</th></tr></thead><tbody>")
         for source in sources:
             url = source.get("url") or ""
-            title = source.get("title") or url
+            title = source.get("title") or ""
+            if not _fits(title, locale):
+                title = source.get("domain") or url
             link_cell = ('<a href="%s">%s</a>' % (esc(url), esc(title))) if url else "—"
             parts.append(
                 "<tr>"
@@ -582,11 +612,14 @@ def render_report(data: dict, locale: str) -> str:
                      f"<th>{esc(_t('seniority', locale))}</th><th>{esc(_t('relevance', locale))}</th>"
                      f"<th>{esc(_t('verification', locale))}</th></tr></thead><tbody>")
         for person in people:
+            role = person.get("role_title") or person.get("full_name") or ""
+            if not _fits(role, locale):
+                role = "—"
             parts.append(
                 "<tr>"
-                f"<td>{esc(person.get('role_title') or person.get('full_name') or '')}</td>"
+                f"<td>{esc(role)}</td>"
                 f"<td>{esc(_department(person.get('department'), locale))}</td>"
-                f"<td>{esc(person.get('seniority') or '')}</td>"
+                f"<td>{esc((person.get('seniority') or '') if _fits(person.get('seniority'), locale) else '—')}</td>"
                 f"<td class='num'>{float(person.get('relevance_score') or 0):.2f}</td>"
                 f"<td>{esc(_verification_word(person.get('verification_status'), locale))}</td>"
                 "</tr>"
@@ -599,18 +632,24 @@ def render_report(data: dict, locale: str) -> str:
         parts.append("<section class='card'>")
         parts.append(f"<h2>{esc(_t('strategy', locale))}</h2>")
         for key, value in content.items():
-            if locale == "ar" and str(key).endswith("_ar"):
+            if str(key).endswith("_ar"):
                 continue
             label = str(key).replace("_ar", "").replace("_", " ")
+            if isinstance(value, str) and value.strip() and not _fits(value, locale):
+                continue
             if isinstance(value, str) and value.strip():
                 parts.append(f"<p><b>{esc(label)}</b></p><p>{esc(value)}</p>")
             elif isinstance(value, list) and value:
-                parts.append(f"<p><b>{esc(label)}</b></p><ul>")
+                entries = []
                 for entry in value:
                     text = entry if isinstance(entry, str) else (entry.get("title") or entry.get("name") or entry.get("text") or "")
-                    if text:
+                    if text and _fits(text, locale):
+                        entries.append(text)
+                if entries:
+                    parts.append(f"<p><b>{esc(label)}</b></p><ul>")
+                    for text in entries:
                         parts.append(f"<li>{esc(text)}</li>")
-                parts.append("</ul>")
+                    parts.append("</ul>")
         parts.append("</section>")
 
     parts.append(f"<footer>{esc(_t('footer', locale))} · {esc(_t('generated', locale))}: {esc(str(meta.get('generated_at') or '')[:19])}</footer>")

@@ -4,7 +4,7 @@ Status vocabulary: **DONE** (implemented and verified by a test or an inspected 
 **PARTIAL** (implemented, not yet verified end to end), **BLOCKED** (needs a credential or a service
 that is not available here), **MISSING** (not built yet).
 
-Last updated: 2026-12-17, after commit `f27ad15` (design refinement of the six workspace screens).
+Last updated: 2026-12-17, after commit `ae47c3a` (the public demo login made read-only).
 
 ## 2. Company research engine
 | Requirement | Status | Evidence |
@@ -27,6 +27,9 @@ Last updated: 2026-12-17, after commit `f27ad15` (design refinement of the six w
 | Parsing, chunking, embeddings, vector search, metadata, versioning, RAG | DONE | `kb.py`, `kb_versions`, `kb_chunks`; versioning + retrieval tested |
 | pgvector in production | PARTIAL | migration adds `vector(768)` + ivfflat index; written, not live-verified (no Postgres here) |
 | Add / edit / delete / categorize / search / re-index | DONE | `/api/kb/documents` CRUD, `test_kb_document_lifecycle` |
+| Multi-file upload with a per-file queue | DONE | `POST /api/kb/upload-batch`; each file gets its own row and its own state (done, skipped, failed). Verified live on the public URL with a drop of three files: one imported, one duplicate skipped, one broken document failed. |
+| ZIP archive imported with its folder tree | DONE | `app/services/kb_archive.py`, `POST /api/kb/upload-archive`; server-side extraction, nested folders mapped to categories, zip-slip guard, entry/expanded/file-count caps, per-file failure containment, content-hash dedupe. Verified live: a nested archive imported two documents and reported the rest per file. |
+| A skipped file is never shown as an error | DONE | Distinct amber `skipped` state in the queue and in both languages; the archive row follows the summary counts. An unreadable document says "could not be read as a .docx document" with no exception text; the exception goes to the log and the audit trail (`kb.import_unreadable`), covered by `test_unreadable_document_is_a_failed_row_with_no_exception_text`. |
 
 ## 4. AI business matching
 | Requirement | Status | Evidence |
@@ -99,7 +102,7 @@ Last updated: 2026-12-17, after commit `f27ad15` (design refinement of the six w
 | Export tests (real files opened) | DONE |
 | Playwright end-to-end | DONE – 9 tests x 3 viewports (desktop, tablet, mobile); captures every screen, the context menu and the mobile drawer |
 | Responsive / Arabic RTL / accessibility automation | DONE – RTL shell, drawer collapse, long-press context menu and keyboard menu navigation covered; axe scan not included |
-| Gemini and SignalHire live integration tests | BLOCKED – need keys |
+| Gemini and SignalHire live integration tests | BLOCKED – the owner enters the key in Settings, presses Save key, then Test connection. His Gemini key reported a quota of zero on 2026-12-17, so even with a key stored the live call waits for his quota to reset. |
 | Lipton / Vezeeta scenarios | PARTIAL – used as simulated research scenarios; identity confirmation needs live search |
 
 ## 17. Deliverables
@@ -108,19 +111,28 @@ Last updated: 2026-12-17, after commit `f27ad15` (design refinement of the six w
 | Working application code | DONE |
 | Database schema and migrations (incl. pgvector) | DONE |
 | Architecture documentation | DONE (`docs/ARCHITECTURE.md`) |
-| API documentation | PARTIAL – OpenAPI at `/docs` + `docs/API.md` |
+| API documentation | DONE – OpenAPI at `/docs`, generated `docs/API.md` (1,397 lines) rebuilt by `backend/scripts/generate_api_reference.py`, with an `api-docs` CI job that fails when the file drifts from the routes |
 | User guide | DONE (`docs/USER-GUIDE.md`) |
 | Setup guide | DONE (`README.md`, `docs/DEPLOY-FREE.md`) |
 | Environment configuration example | DONE (`backend/.env.example`) |
 | Docker configuration | DONE (`docker-compose.yml`, Dockerfiles) |
-| Test reports | PARTIAL (`docs/TEST-REPORT.md`) |
+| Test reports | DONE – `docs/TEST-REPORT.md` plus the CI jobs `api-tests` (74 backend tests), `e2e` (9 Playwright tests x 3 viewports), `build` and `desktop` |
 | Screenshots of every screen | DONE – `docs/screenshots/` plus the `ayat-screenshots` artifact on every CI run |
 | HTML documentation dashboard | DONE (`docs/index.html`) |
 | Final acceptance checklist | DONE (this file) |
 | Free-tier deploy config (Render + Neon + Pages) | DONE (`render.yaml`, `docs/DEPLOY-FREE.md`, keep-warm workflow) |
-| Windows installer pipeline | PARTIAL – the build ran and the release asset `Ayat-ElectroPi-Setup-1.0.0.exe` (85.6 MB) exists on release `v1.0.0`; the download link does not work for anyone signed out while the repository is private. BLOCKED on the owner's choice: make the repo public, or publish the exe to a public host. |
+| Windows installer pipeline | DONE – release `v1.0.1` carries `Ayat.ElectroPi.Setup.1.0.1.exe` (91,662,491 bytes) and the repository is public, so the download works signed out: https://github.com/mahmoud-gala-dev/ayat-electropi/releases/download/v1.0.1/Ayat.ElectroPi.Setup.1.0.1.exe. The app defaults to the hosted API. `v1.0.0` still exists but points at localhost; do not hand it out. |
 | PWA manifest and offline shell | DONE (vite-plugin-pwa, maskable icons, update prompt; installable build verified in CI) |
 | Character art generated from the mockups | DONE (generated with the image model, re-matted alpha, proof sheets in `docs/screenshots/`) |
+
+## 17b. Authentication, access control and the public demo
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Sign-in screen built from the approved design | DONE | `frontend/src/pages/Login.tsx`: artwork panel beside the form on desktop, artwork band over a bottom sheet at 390 px, mirrored for Arabic, one-click demo first, manual email/password with a show/hide control, service URL field, EN/عربي switch, session-ended notice, light and dark themes. Captured at 1440 and 390 in both languages and both themes. |
+| One-click demo access | DONE | `demo@ayat.local`, credentials served by `GET /api/auth/demo` and pre-filled; the button signs in and lands on the dashboard. Verified live 2026-12-17. |
+| The demo account is read-only | DONE | Provisioned as `viewer`; every write dependency goes through `require_write_access`, which refuses the demo identity before the role with a plain message; startup forces the role back if a row is left writable; profile and password changes refused. Probed endpoint by endpoint: 19 write paths return 403, reads return 200. Tests in `tests/test_security_demo.py`. |
+| Admin password is not in the source or the screen | DONE | Generated, stored in the owner's vault against the app URL; the old documented password returns 401. `APP_SECRET_KEY` rotated so earlier sessions are dead. |
+| Role separation | DONE | admin / analyst / viewer; settings, keys, users and company delete are admin-only; settings, keys and audit refused for a viewer with "Insufficient permissions". |
 
 ## 18. Desktop shell, PWA and design
 | Requirement | Status | Evidence |
@@ -132,4 +144,4 @@ Last updated: 2026-12-17, after commit `f27ad15` (design refinement of the six w
 | Responsive layouts down to 390 px | DONE | Playwright runs desktop, tablet and Pixel 7; mobile bottom nav and card tables |
 | Design refinement of the six workspace screens to the supplied exports | DONE | Company Research, Knowledge Base, AI Matching, Contacts, Reports and Settings share the page hero, filter chips, count badges and agent rail in Arabic and English; captures in `docs/screenshots/` and `/downloads/six-final` |
 | Gemini and SignalHire live calls | BLOCKED – the owner enters the key in Settings, presses Save key, then Test connection |
-| Working Windows download link | BLOCKED – see the installer row above |
+| Working Windows download link | DONE – signed-out download of `v1.0.1` returns 200 (see the installer row) |

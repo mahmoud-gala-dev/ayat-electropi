@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from ..models import Claim, KbDocument, Match
 from . import kb as kb_service
 from .gemini import build_client, cosine, local_embed
+from .labels import arabic_service_label
 
 WEIGHTS = {
     "requirement_fit": 0.30,
@@ -291,7 +292,7 @@ def build_matches(
                 f"strategic fit {components['strategic_fit']:.2f}."
             ),
             rationale_ar=(
-                f"{document.title}: النتيجة {score}/100 — ملاءمة الاحتياج {components['requirement_fit']:.2f}، "
+                f"{arabic_service_label(document.title)}: النتيجة {score}/100 — ملاءمة الاحتياج {components['requirement_fit']:.2f}، "
                 f"إثبات القدرة {components['capability_evidence']:.2f}، "
                 f"الوصول إلى الإدارة {components['department_reachability']:.2f}، "
                 f"المؤشرات التجارية {components['commercial_signals']:.2f}، "

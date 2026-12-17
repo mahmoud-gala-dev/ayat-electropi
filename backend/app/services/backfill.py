@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from ..models import Claim, DecisionMaker, EmailDraft, Match, Strategy
 from . import gemini as gemini_service
+from .labels import arabic_service_label, starts_arabic
 
 logger = logging.getLogger("ayat.backfill")
 
@@ -148,13 +149,15 @@ def backfill_run(db: Session, run, *, client=None) -> dict:
 
     # 5. the matching rationale, rebuilt from the same stored numbers
     for match in db.query(Match).filter(Match.run_id == run.id).all():
-        if getattr(match, "rationale_ar", ""):
+        # A rationale written before the Arabic service name existed opens with an English title, so
+        # it is rebuilt even though it is not empty.
+        if getattr(match, "rationale_ar", "") and starts_arabic(match.rationale_ar):
             continue
         breakdown = match.breakdown or {}
         if not breakdown:
             continue
         match.rationale_ar = (
-            f"{match.service}: النتيجة {round(match.score or 0)}/100 — "
+            f"{arabic_service_label(match.service)}: النتيجة {round(match.score or 0)}/100 — "
             f"ملاءمة الاحتياج {float(breakdown.get('requirement_fit', 0)):.2f}، "
             f"إثبات القدرة {float(breakdown.get('capability_evidence', 0)):.2f}، "
             f"الوصول إلى الإدارة {float(breakdown.get('department_reachability', 0)):.2f}، "

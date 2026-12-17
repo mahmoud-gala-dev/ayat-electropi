@@ -41,6 +41,30 @@ const AUDIT_WORDS_AR: Record<string, string> = {
   import_unreadable: 'استيراد بلا نص', search_tested: 'اختبار البحث'
 }
 
+const ENTITY_NAMES: Record<string, { ar: string; en: string }> = {
+  research_run: { ar: 'بحث شركة', en: 'research run' },
+  kb_document: { ar: 'مستند معرفي', en: 'knowledge document' },
+  email_draft: { ar: 'مسودة بريد', en: 'email draft' },
+  settings: { ar: 'إعدادات', en: 'settings' },
+  integration: { ar: 'تكامل', en: 'integration' },
+  report: { ar: 'تقرير', en: 'report' },
+  user: { ar: 'مستخدم', en: 'user' },
+  company: { ar: 'شركة', en: 'company' },
+  contact: { ar: 'جهة اتصال', en: 'contact' },
+  match: { ar: 'مطابقة', en: 'match' },
+  strategy: { ar: 'استراتيجية', en: 'strategy' },
+  decision_maker: { ar: 'صاحب قرار', en: 'decision maker' }
+}
+
+/** The record a log line belongs to, named in the reader's language instead of its database key. */
+function entityLabel(value: string | null | undefined, locale: string): string {
+  const key = String(value || '').trim()
+  if (!key) return ''
+  const entry = ENTITY_NAMES[key]
+  if (entry) return locale === 'ar' ? entry.ar : entry.en
+  return locale === 'ar' ? 'سجل' : key.replace(/_/g, ' ')
+}
+
 /** Never print a snake_case key to an Arabic reader: compose a name from the words instead. */
 function auditLabel(action: string, locale: string): string {
   const key = String(action || '')
@@ -133,7 +157,7 @@ function AuditCard({ log }: { log: any }) {
         <Badge tone={log.status === 'ok' ? 'ok' : 'warn'}>{statusLabel(log.status, locale)}</Badge>
       </div>
       <p className="mt-1 text-[10px] text-muted">{log.ts?.slice(0, 19).replace('T', ' ')} · {log.user_email || '—'}</p>
-      <p className="mt-1 break-words text-[10px] text-muted">{log.entity_type} {log.entity_id?.slice(0, 8)}</p>
+      <p className="mt-1 break-words text-[10px] text-muted">{entityLabel(log.entity_type, locale)} {log.entity_id?.slice(0, 8)}</p>
     </div>
   )
 }
@@ -150,7 +174,7 @@ function AuditRow({ log }: { log: any }) {
       <td className="whitespace-nowrap p-3 text-muted tabular-nums">{formatDateTime(log.ts, locale)}</td>
       <td className="p-3 font-semibold">{auditLabel(log.action, locale)}</td>
       <td className="p-3 text-muted">{log.user_email || '—'}</td>
-      <td className="p-3 text-muted">{log.entity_type} {log.entity_id?.slice(0, 8)}</td>
+      <td className="p-3 text-muted">{entityLabel(log.entity_type, locale)} {log.entity_id?.slice(0, 8)}</td>
       <td className="p-3"><Badge tone={log.status === 'ok' ? 'ok' : 'warn'}>{statusLabel(log.status, locale)}</Badge></td>
     </tr>
   )

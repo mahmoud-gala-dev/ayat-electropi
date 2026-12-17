@@ -229,6 +229,8 @@ footer{margin-top:34px;color:var(--muted);font-size:12px;border-top:1px solid va
   .card,header.top{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
   header.top{background:#1b1f3b !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .lead,figure,table,.strip .tile{break-inside:avoid;page-break-inside:avoid}
+  .strip{grid-template-columns:repeat(2,1fr)}
+  .lead .charts{grid-template-columns:150px minmax(0,1fr)}
   h2{break-after:avoid;page-break-after:avoid}
   a{color:inherit}
 }

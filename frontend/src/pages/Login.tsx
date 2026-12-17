@@ -111,7 +111,7 @@ export default function Login() {
 
           {sessionEnded ? (
             <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-300" dir="auto">
-              {ar ? 'انتهت الجلسة. سجّل الدخول من جديد بحساب المدير.' : 'Your session ended. Sign in again with your admin account.'}
+              {ar ? 'انتهت الجلسة. سجّل الدخول من جديد للمتابعة.' : 'Your session ended. Sign in again to continue.'}
             </p>
           ) : null}
 

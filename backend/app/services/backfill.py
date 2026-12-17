@@ -66,7 +66,7 @@ def _chunks(items: list, size: int = BATCH) -> Iterable[list]:
 def backfill_run(db: Session, run, *, client=None) -> dict:
     """Write the Arabic twin of one run's stored content. Returns what changed."""
     client = client or _client(db)
-    changed = {"claims": 0, "decision_makers": 0, "strategy_fields": 0, "drafts": 0, "matches": 0}
+    changed = {"claims": 0, "decision_makers": 0, "strategy_fields": 0, "drafts": 0, "matches": 0, "summary": 0}
 
     # 1. claims
     claims = (db.query(Claim)
@@ -146,6 +146,17 @@ def backfill_run(db: Session, run, *, client=None) -> dict:
                           subject=subject or draft.subject, body=body, language="ar", status="draft"))
         changed["drafts"] += 1
     db.commit()
+
+    # 4b. the company summary, so the Arabic report does not open with an English paragraph
+    profile = dict(run.profile or {})
+    if run.summary and not profile.get("summary_ar"):
+        translated = _translate_pairs(client, [("summary", run.summary)], kind="a company summary")
+        arabic_summary = translated.get("summary")
+        if arabic_summary:
+            profile["summary_ar"] = arabic_summary
+            run.profile = profile
+            changed["summary"] = 1
+            db.commit()
 
     # 5. the matching rationale, rebuilt from the same stored numbers
     for match in db.query(Match).filter(Match.run_id == run.id).all():

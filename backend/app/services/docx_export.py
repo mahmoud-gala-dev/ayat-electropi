@@ -9,6 +9,33 @@ from __future__ import annotations
 
 from pathlib import Path
 
+STATUS_AR = {
+    "queued": "في الانتظار",
+    "running": "جاري",
+    "completed": "اكتمل",
+    "completed_with_warnings": "اكتمل مع ملاحظات",
+    "blocked": "متوقف",
+    "failed": "فشل",
+    "canceled": "أُلغي",
+}
+
+STATUS_EN = {
+    "queued": "Queued",
+    "running": "Running",
+    "completed": "Completed",
+    "completed_with_warnings": "Completed with warnings",
+    "blocked": "Blocked",
+    "failed": "Failed",
+    "canceled": "Canceled",
+}
+
+
+def status_word(status: str | None, locale: str) -> str:
+    key = str(status or "").lower()
+    table = STATUS_AR if locale == "ar" else STATUS_EN
+    return table.get(key) or (key.replace("_", " ") if locale != "ar" else "غير معروفة")
+
+
 DOCX_TEXT = {
     "ar": {
         "title": "تقرير آيات إلكتروبي",
@@ -195,7 +222,7 @@ def write_docx(data: dict, path: Path, locale: str) -> None:
     para(company.get("canonical_name") or company.get("name") or "—", size=16, bold=True)
     para(
         f"{text['run']}: {str(meta.get('generated_at') or '')[:10]} · "
-        f"{text['status']}: {meta.get('status') or '—'} · "
+        f"{text['status']}: {status_word(meta.get('status'), locale)} · "
         f"{text['score']}: {meta.get('score') if meta.get('score') is not None else '—'}",
         size=10,
         color="555555",

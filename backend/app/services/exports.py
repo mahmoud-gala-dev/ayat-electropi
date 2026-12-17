@@ -137,7 +137,12 @@ def payload(db: Session, run: ResearchRun, *, include_contacts: bool = False, lo
             "industry": company.industry if company else "",
             "identity_status": company.identity_status if company else "",
             "identity_notes": company.identity_notes if company else "",
-            "summary": run.summary or (profile.get("company", {}) or {}).get("summary", ""),
+            # An Arabic report carries the Arabic summary; it never falls back to an English body.
+            "summary": (
+                (profile.get("summary_ar") or "")
+                if locale == "ar"
+                else (run.summary or (profile.get("company", {}) or {}).get("summary", ""))
+            ),
         },
         "validation": profile.get("validation", {}),
         "claims": grouped,

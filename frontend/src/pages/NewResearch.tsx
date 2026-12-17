@@ -51,7 +51,7 @@ export default function NewResearch() {
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
-          <SectionTitle ar={t('new.title')} en="Company details" />
+          <SectionTitle ar={locale === 'ar' ? 'بيانات الشركة' : 'Company details'} en="Company details" />
           <form className="space-y-4" onSubmit={submit}>
             <label className="block text-xs font-semibold">
               {t('common.company')} · Company name

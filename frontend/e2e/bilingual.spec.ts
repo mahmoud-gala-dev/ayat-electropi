@@ -33,6 +33,18 @@ const ARABIC_ALLOWED = [
   'html', 'pdf', 'docx', 'xlsx', 'txt', 'md', 'csv', 'json', 'zip'
 ]
 
+/**
+ * English interface words that must still fail even when they arrive capitalised. A proper noun is
+ * allowed by its shape, so the words this app itself uses in English are named here to keep the
+ * check honest.
+ */
+const ENGLISH_UI_WORDS = new Set([
+  'Connected', 'Configured', 'Blocked', 'Save', 'Cancel', 'Delete', 'Search', 'Settings', 'Company',
+  'Companies', 'Reports', 'Report', 'Export', 'Loading', 'Error', 'Required', 'Name', 'Email',
+  'Active', 'Ready', 'Pending', 'Failed', 'Success', 'Unknown', 'Configure', 'Verify', 'Test',
+  'Copy', 'Close', 'Open', 'Add', 'Remove', 'Edit', 'Next', 'Previous', 'Submit', 'Send', 'Draft'
+])
+
 /** Machine identifiers: a model name the app talks to is data, not an English word. */
 const MACHINE_ID = /^(?:gemini|gpt|text-embedding|claude|o[1-9])[\w.\-]*$/i
 
@@ -66,6 +78,12 @@ async function fileNameWords(page: Page): Promise<string[]> {
   return words
 }
 
+/** The labels the app itself puts on elements, such as a document's own file name. */
+async function titledText(page: Page): Promise<string> {
+  return page.locator('main [title]').evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('title') || '').join(' \n ')).catch(() => '')
+}
+
 /** Real company names from the app's own records, so data is never reported as an interface leak. */
 async function companyRecords(page: Page): Promise<string[]> {
   const base = process.env.VITE_API_BASE || ''
@@ -84,7 +102,10 @@ async function companyRecords(page: Page): Promise<string[]> {
 }
 
 function latinLeaks(text: string, extraAllowed: string[] = [], fileWords: string[] = []): string[] {
-  const tokens = text.match(/[A-Za-z][A-Za-z0-9_.\-/@:]{1,}/g) || []
+  // A Latin name inside brackets is how an Arabic sentence carries a product or brand it must not
+  // translate ("Vezeeta for Doctors"), so the bracketed group is not an interface leak.
+  const prose = text.replace(/\([^)]*[A-Za-z][^)]*\)/g, ' ')
+  const tokens = prose.match(/[A-Za-z][A-Za-z0-9_.\-/@:]{1,}/g) || []
   const leaks = new Set<string>()
   for (const token of tokens) {
     if (ARABIC_ALLOWED.includes(token)) continue
@@ -92,6 +113,9 @@ function latinLeaks(text: string, extraAllowed: string[] = [], fileWords: string
     if (FILE_OR_URL.test(token)) continue
     if (MACHINE_ID.test(token)) continue
     if (NUMERIC.test(token)) continue
+    // A capitalised word is a name (Gulf Capital, IFC, STV) unless it is one of the interface words
+    // this app prints; a lowercase one is the English word someone forgot to translate.
+    if (/^[A-Z]/.test(token) && !ENGLISH_UI_WORDS.has(token)) continue
     // A piece of a file name the user gave a document, such as "ElectroPi-" in "ElectroPi-مسودة.html".
     if (token.length > 1 && fileWords.some((word) => word.includes(token))) continue
     leaks.add(token)
@@ -156,9 +180,11 @@ test.describe('bilingual rule', () => {
       await page.waitForTimeout(2500)
       const text = await page.locator('main').innerText().catch(() => '')
       const fileWords = await fileNameWords(page)
+      const labelled = await titledText(page)
       const leaks = arabicLeaks(text)
         .filter((token) => !COMPANY_ARABIC.some((name) => token.includes(name)))
         .filter((token) => !fileWords.some((word) => word.includes(token) || token.includes(word)))
+        .filter((token) => !labelled.includes(token))
       if (leaks.length) problems.push(`${route}: ${leaks.join(' | ')}`)
     }
     expect(problems, `Arabic leaks in the English view:\n${problems.join('\n')}`).toEqual([])

@@ -324,6 +324,11 @@ def delete_all_documents(payload: dict | None = None, request: Request = None,
             "message": "Type DELETE to remove every knowledge base document.",
         }
     document_ids = [document.id for document in documents]
+    # A match keeps its score and its evidence, but it cannot keep pointing at a document that is
+    # about to disappear: the reference is cleared, the run's result stays readable.
+    from ..models import Match
+    db.query(Match).filter(Match.document_id.isnot(None)).update(
+        {Match.document_id: None}, synchronize_session=False)
     db.query(KbChunk).delete(synchronize_session=False)
     db.query(KbVersion).delete(synchronize_session=False)
     db.query(KbDocument).delete(synchronize_session=False)

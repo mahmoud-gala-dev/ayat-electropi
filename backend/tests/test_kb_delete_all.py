@@ -46,3 +46,19 @@ def test_delete_all_empties_the_base_and_importing_again_works_once(client, admi
 
     listed = client.get("/api/kb/documents", headers=admin_headers).json()["documents"]
     assert [d["title"] for d in listed] == ["wipe-fixture-a.md"]
+
+
+def test_a_run_that_scored_against_the_base_does_not_block_the_wipe(client, admin_headers, completed_run):
+    from app.db import SessionLocal
+    from app.models import Match
+
+    wiped = client.post("/api/kb/delete-all", json={"confirm": "DELETE"}, headers=admin_headers)
+    assert wiped.status_code == 200, wiped.text
+    assert wiped.json()["remaining"]["documents"] == 0
+
+    session = SessionLocal()
+    try:
+        assert session.query(Match).filter(Match.document_id.isnot(None)).count() == 0
+        assert session.query(Match).count() >= 1, "match rows survive with their scores"
+    finally:
+        session.close()

@@ -97,7 +97,7 @@ export default function Usage() {
             </div>
             <p className="mt-1 text-[11px] text-ink">{operationLabel(event.operation, locale)}</p>
             <p className="mt-1 text-[10px] text-muted">
-              {formatNumber(event.tokens_in + event.tokens_out, locale)} tokens · {formatNumber(event.credits, locale)} credits · {formatDateTime(event.ts, locale)}
+              {formatNumber(event.tokens_in + event.tokens_out, locale)} {locale === 'ar' ? 'توكن' : 'tokens'} · {formatNumber(event.credits, locale)} {locale === 'ar' ? 'رصيد' : 'credits'} · {formatDateTime(event.ts, locale)}
             </p>
           </div>
         ))}

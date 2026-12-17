@@ -47,10 +47,11 @@ def init_db() -> None:
 def ensure_pgvector() -> None:
     """Make the native vector column real on Postgres, and fill it from the JSON embeddings.
 
-    The migration adds the column and the ivfflat index, but this app builds its schema with
-    create_all, so the column can be missing on a deployed database and the similarity search then
-    quietly falls back to Python. Doing it here, idempotently, means the vector index is there
-    whenever the database supports it.
+    The migration that adds the column never runs on a database this app builds with create_all, so
+    the similarity search quietly fell back to Python. Here, idempotently: find the dimension the
+    stored embeddings actually have, make the column and its ivfflat index match that dimension, and
+    mirror every chunk. The dimension is read from the data, because the fallback embedder and the
+    hosted one do not produce the same size.
     """
     import logging
 
@@ -62,15 +63,31 @@ def ensure_pgvector() -> None:
     try:
         with engine.begin() as connection:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-            connection.execute(text("ALTER TABLE kb_chunks ADD COLUMN IF NOT EXISTS embedding_vec vector(768)"))
+            dimension = connection.execute(text(
+                "SELECT jsonb_array_length(embedding::jsonb) AS d FROM kb_chunks "
+                "WHERE embedding IS NOT NULL AND jsonb_typeof(embedding::jsonb) = 'array' "
+                "GROUP BY 1 ORDER BY count(*) DESC LIMIT 1")).scalar()
+            if not dimension:
+                logger.info("pgvector ready; no embeddings to mirror yet")
+                return
+            current = connection.execute(text(
+                "SELECT atttypmod FROM pg_attribute WHERE attrelid = 'kb_chunks'::regclass "
+                "AND attname = 'embedding_vec'")).scalar()
+            if current is not None and current != dimension:
+                # A column built for another embedding size cannot hold these vectors.
+                connection.execute(text("DROP INDEX IF EXISTS ix_kb_chunks_embedding_vec"))
+                connection.execute(text("ALTER TABLE kb_chunks DROP COLUMN IF EXISTS embedding_vec"))
+                current = None
+            connection.execute(text(
+                f"ALTER TABLE kb_chunks ADD COLUMN IF NOT EXISTS embedding_vec vector({int(dimension)})"))
             connection.execute(text(
                 "CREATE INDEX IF NOT EXISTS ix_kb_chunks_embedding_vec "
                 "ON kb_chunks USING ivfflat (embedding_vec vector_cosine_ops) WITH (lists = 100)"))
-            # Mirror any chunk that only has the JSON embedding, so the index has something to hold.
             filled = connection.execute(text(
                 "UPDATE kb_chunks SET embedding_vec = CAST(embedding::text AS vector) "
                 "WHERE embedding_vec IS NULL AND embedding IS NOT NULL "
-                "AND jsonb_typeof(embedding::jsonb) = 'array' AND jsonb_array_length(embedding::jsonb) = 768"))
-            logger.info("pgvector ready; %s chunk vector(s) backfilled", filled.rowcount)
+                "AND jsonb_array_length(embedding::jsonb) = :dim"), {"dim": int(dimension)})
+            logger.info("pgvector ready at %s dimensions; %s chunk vector(s) backfilled",
+                        dimension, filled.rowcount)
     except Exception as exc:  # noqa: BLE001 - a database without pgvector still works on JSON embeddings
         logger.warning("pgvector unavailable, similarity search stays on JSON embeddings: %s", exc)

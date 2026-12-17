@@ -20,8 +20,9 @@ declare global {
 export const DEFAULT_API_BASE = 'https://ayat-electropi-production.up.railway.app'
 
 export function apiBase(): string {
-  const stored = localStorage.getItem(API_KEY)
-  if (stored) return stored.replace(/\/$/, '')
+  // The desktop app is told where the API lives by its own shell (AYAT_API_BASE), so that setting
+  // belongs there, not on the sign-in screen. A browser build talks to its own origin, which is why
+  // the old "service URL" field is gone and a value it once stored is ignored.
   if (window.ayatElectron?.apiBase) return window.ayatElectron.apiBase.replace(/\/$/, '')
   const env = (import.meta as any).env?.VITE_API_BASE
   if (env) return env.replace(/\/$/, '')
@@ -33,9 +34,14 @@ export function apiBase(): string {
   return DEFAULT_API_BASE
 }
 
-export function setApiBase(value: string): void {
-  if (value) localStorage.setItem(API_KEY, value.replace(/\/$/, ''))
-  else localStorage.removeItem(API_KEY)
+export function clearStoredApiBase(): void {
+  // Earlier builds let a person type a server address on the sign-in screen. Clear it on boot so an
+  // old value cannot point a browser build at the wrong server.
+  try {
+    localStorage.removeItem(API_KEY)
+  } catch {
+    // storage can be unavailable in a locked-down browser; nothing to do
+  }
 }
 
 export function getToken(): string | null {

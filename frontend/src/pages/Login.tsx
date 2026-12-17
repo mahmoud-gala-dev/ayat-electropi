@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Sparkles } from 'lucide-react'
-import { api, apiBase, setApiBase, setToken } from '../api/client'
+import { api, setToken } from '../api/client'
 import { useI18n } from '../i18n'
 import { AnimatedMark } from '../components/Splash'
 
@@ -17,7 +17,6 @@ export default function Login() {
   const [sessionEnded, setSessionEnded] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [service, setService] = useState(apiBase())
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -49,7 +48,6 @@ export default function Login() {
   const signIn = async (emailValue: string, passwordValue: string) => {
     setBusy(true)
     setError('')
-    setApiBase(service)
     try {
       const result = await api.login(emailValue.trim(), passwordValue)
       setToken(result.token)
@@ -169,15 +167,6 @@ export default function Login() {
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </span>
-            </label>
-            <label className="block text-[11px] font-semibold text-white/70">
-              <span dir="auto">{ar ? 'عنوان الخدمة' : 'Service URL'}</span>
-              <input
-                value={service}
-                onChange={(event) => setService(event.target.value)}
-                className="mt-1 min-h-12 w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 text-[11px] text-white/80 focus:border-violet/60 focus:outline-none"
-                dir="ltr"
-              />
             </label>
             {error ? (
               <p className="rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2 text-[11px] text-red-300" dir="auto">{error}</p>

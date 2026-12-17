@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Card, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
-import { useI18n, label, pickText, statusLabel, depthLabel } from '../i18n'
+import { useI18n, label, pickText, statusLabel, depthLabel, industryLabel, fitText } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
 /** How sure the app is that this is the right company, in the reader's language. */
@@ -46,7 +46,7 @@ export default function CompanyProfile() {
       <PageHero
         ar={company.canonical_name || company.name}
         en="Company research"
-        hint={`${company.country || '—'} · ${company.industry || '—'} · ${company.website || '—'}`}
+        hint={`${company.country || '—'} · ${industryLabel(company.industry, locale) || '—'} · ${company.website || '—'}`}
         action={
           <>
             <Badge tone={company.identity_status === 'confirmed' ? 'ok' : company.identity_status === 'ambiguous' ? 'warn' : 'neutral'}>
@@ -57,8 +57,12 @@ export default function CompanyProfile() {
           </>
         }
       >
-        {run?.summary ? <p className="max-w-3xl text-[11px] leading-relaxed text-muted">{run.summary}</p> : null}
-        {company.identity_notes ? <p className="text-[11px] text-muted">{company.identity_notes}</p> : null}
+        {fitText(run?.summary, locale) ? <p className="max-w-3xl text-[11px] leading-relaxed text-muted">{fitText(run?.summary, locale)}</p> : null}
+        {company.identity_notes
+          ? <p className="text-[11px] text-muted">{locale === 'ar'
+              ? 'تحتاج هوية الشركة إلى مراجعة — التفصيل في التقرير'
+              : company.identity_notes}</p>
+          : null}
         <div className="flex flex-wrap gap-2 text-[11px]">
           <span className="rounded-lg border border-line px-2 py-1">{t('common.score')}: <b>{run?.score ?? '—'}</b></span>
           <span className="rounded-lg border border-line px-2 py-1">{claimCount} claims</span>

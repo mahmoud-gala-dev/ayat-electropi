@@ -284,6 +284,35 @@ export function serviceLabel(title: string | null | undefined, locale: string, a
   return base
 }
 
+/**
+ * The part of a stored value written in this language.
+
+Some fields hold both languages in one string ("Arabic / English"). An Arabic screen must not print
+the English half, so the reader's own half is returned; a value with nothing in the reader's language
+comes back empty and the caller decides what to say instead.
+*/
+export function fitText(value: string | null | undefined, locale: string): string {
+  const body = String(value || '').trim()
+  if (!body) return ''
+  const hasArabic = /[\u0600-\u06FF]/.test(body)
+  const hasLatin = /[A-Za-z]/.test(body)
+  const arabicShare = (body.match(/[\u0600-\u06FF]/g) || []).length
+  const latinShare = (body.match(/[A-Za-z]/g) || []).length
+  const total = arabicShare + latinShare
+  const own = total ? (locale === 'ar' ? arabicShare / total >= 0.6 : latinShare / total >= 0.6) : true
+  if (own) return body
+  for (const piece of body.split(/\s+\/\s+|\n+/)) {
+    const part = piece.trim()
+    if (!part) continue
+    const ar = (part.match(/[\u0600-\u06FF]/g) || []).length
+    const la = (part.match(/[A-Za-z]/g) || []).length
+    const sum = ar + la
+    if (!sum) continue
+    if ((locale === 'ar' ? ar / sum >= 0.6 : la / sum >= 0.6)) return part
+  }
+  return hasArabic || hasLatin ? '' : body
+}
+
 /** A knowledge-base document title as the reader should see it.
 
 The five offerings the app seeds ship with English titles and a "(starter content)" marker. In Arabic

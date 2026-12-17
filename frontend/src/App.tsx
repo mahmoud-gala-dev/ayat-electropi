@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import AppShell from './components/AppShell'
 import Splash, { type SplashStep } from './components/Splash'
 import { ContextMenuProvider } from './components/ContextMenu'
+import { SelectionMenu } from './components/SelectionMenu'
 import { api, getToken } from './api/client'
 import { useI18n } from './i18n'
 import Login from './pages/Login'
@@ -103,6 +104,7 @@ export default function App() {
 
   return (
     <ContextMenuProvider locale={locale}>
+      <SelectionMenu />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route

@@ -40,6 +40,12 @@ export default function KnowledgeBase() {
 
   useEffect(() => {
     load()
+    // Arriving from "search the knowledge base" on a selection: run that search straight away.
+    const seeded = new URLSearchParams(window.location.hash.split('?')[1] || '').get('q')
+    if (seeded) {
+      setQuery(seeded)
+      api.kbSearch(seeded).then((payload) => setResults(payload.results)).catch(() => undefined)
+    }
     api.kbTaxonomy().then((payload) => setCategories(payload.categories)).catch(() => undefined)
     // A viewer (the public demo login) reads the base but cannot add to it, so say so instead of
     // offering controls the server will refuse.

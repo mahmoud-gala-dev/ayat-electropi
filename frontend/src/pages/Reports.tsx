@@ -6,6 +6,8 @@ import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
+import { FileTypeIcon } from '../components/fileType'
+import { formatBytes, formatDateTime } from '../components/format'
 
 const FORMATS = ['html', 'pdf', 'xlsx', 'json']
 
@@ -86,18 +88,7 @@ export default function Reports() {
             </div>
           ) : null}
           {visibleReports.map((report) => (
-            <Card key={report.id} className="lg:hidden">
-              <p className="break-all text-[12px] font-semibold">{report.filename}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted">
-                <Badge tone="violet">{report.format}</Badge>
-                <span>{report.locale}</span>
-                <span>{Math.round(report.size_bytes / 1024)} KB</span>
-              </div>
-              <div className="mt-3 flex gap-2">
-                <Button size="sm" variant="outline" className="min-h-11 flex-1" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
-                <Button size="sm" variant="danger" className="min-h-11" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button>
-              </div>
-            </Card>
+            <ReportCard key={report.id} report={report} load={load} />
           ))}
           {visibleReports.length ? (
             <Card className="hidden overflow-x-auto p-0 lg:block">
@@ -178,5 +169,36 @@ function ReportRow({ report, load }: { report: any; load: () => void }) {
         {canWrite ? <Button size="sm" variant="danger" className="ms-2" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button> : null}
       </td>
     </tr>
+  )
+}
+
+/** A report on a phone: the file type at a glance, its size and time, then the actions. */
+function ReportCard({ report, load }: { report: any; load: () => void }) {
+  const { t, locale } = useI18n()
+  const canWrite = useCanWrite()
+  const target = useContextTarget([
+    { id: 'download', ar: 'تنزيل', en: 'Download', action: () => api.download(report.id, report.filename) },
+    { id: 'copy', ar: 'نسخ المرجع', en: 'Copy reference', action: () => copyText(referenceFor([report.filename, report.format, report.locale])) },
+    ...(canWrite ? [{ id: 'delete', ar: 'حذف التقرير', en: 'Delete report', danger: true, action: () => api.deleteReport(report.id).then(load) }] : [])
+  ])
+  return (
+    <Card {...target} data-row="report" className="lg:hidden">
+      <div className="flex items-start gap-3">
+        <FileTypeIcon name={report.filename} mime={report.format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : report.format === 'pdf' ? 'application/pdf' : report.format === 'json' ? 'application/json' : 'text/html'} />
+        <div className="min-w-0">
+          <p className="break-all text-[12px] font-semibold">{report.filename}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted">
+            <Badge tone="violet">{report.format}</Badge>
+            <span>{report.locale}</span>
+            <span>{formatBytes(report.size_bytes, locale)}</span>
+            {report.created_at ? <span>{formatDateTime(report.created_at, locale)}</span> : null}
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex gap-2">
+        <Button size="sm" variant="outline" className="min-h-11 flex-1" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
+        {canWrite ? <Button size="sm" variant="danger" className="min-h-11" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button> : null}
+      </div>
+    </Card>
   )
 }

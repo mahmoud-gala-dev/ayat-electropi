@@ -451,8 +451,14 @@ def cleanup_test_runs(request: Request, payload: dict | None = None, admin: User
                           ResearchRun, ResearchStage, Source)
 
     confirm = bool((payload or {}).get("confirm"))
+    # scope="blocked_only" clears just the runs that never produced anything, and keeps every
+    # completed run, simulated demos included: a demo a client may be shown is not debris.
+    scope = str((payload or {}).get("scope") or "all").strip().lower()
     runs = db.query(ResearchRun).all()
-    doomed = [run for run in runs if run.simulated or (run.status or "").lower() in {"blocked", "failed"}]
+    if scope == "blocked_only":
+        doomed = [run for run in runs if (run.status or "").lower() in {"blocked", "failed"}]
+    else:
+        doomed = [run for run in runs if run.simulated or (run.status or "").lower() in {"blocked", "failed"}]
     preview = [{
         "id": run.id,
         "company": (run.profile or {}).get("company", {}).get("canonical_name", "") if isinstance(run.profile, dict) else "",
@@ -461,7 +467,10 @@ def cleanup_test_runs(request: Request, payload: dict | None = None, admin: User
         "created_at": run.created_at.isoformat() if run.created_at else None,
     } for run in doomed]
     if not confirm:
-        return {"dry_run": True, "would_delete": len(preview), "runs": preview, "kept": len(runs) - len(preview)}
+        return {"dry_run": True, "scope": scope, "would_delete": len(preview), "runs": preview,
+                "kept": len(runs) - len(preview),
+                "kept_completed": sum(1 for run in runs if run not in doomed
+                                      and (run.status or "").startswith("completed"))}
 
     ids = [run.id for run in doomed]
     if ids:

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone, PageHead } from '../components/ui'
-import { useI18n, pickText } from '../i18n'
+import { useI18n, pickText, statusLabel } from '../i18n'
 
 export default function Strategist() {
   const { t, locale } = useI18n()
@@ -100,7 +100,7 @@ export default function Strategist() {
                 <li key={draft.id} className="rounded-xl border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-bold">{draft.subject}</p>
-                    <Badge tone={statusTone(draft.status)}>{draft.status}</Badge>
+                    <Badge tone={statusTone(draft.status)}>{statusLabel(draft.status, locale)}</Badge>
                   </div>
                   <p className="text-[10px] text-muted">{t('strategy.toRole')}: {draft.to_role} · {draft.language}</p>
                   <pre className="bidi-text mt-2 whitespace-pre-wrap text-[11px] leading-5">{draft.body}</pre>

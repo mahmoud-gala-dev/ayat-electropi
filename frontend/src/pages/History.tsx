@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, statusTone, PageHead } from '../components/ui'
-import { useI18n } from '../i18n'
+import { useI18n, statusLabel } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
 import { formatDateTime, formatRelative, formatScore } from '../components/format'
 
 export default function History() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const navigate = useNavigate()
   const [runs, setRuns] = useState<any[] | null>(null)
   const [error, setError] = useState('')
@@ -32,7 +32,7 @@ export default function History() {
           <Input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && load()} placeholder={t('common.search')} className="w-44" />
           <select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs">
             <option value="">{t('common.all')}</option>
-            {['queued', 'running', 'completed', 'completed_with_warnings', 'blocked', 'failed', 'canceled'].map((value) => <option key={value} value={value}>{value}</option>)}
+            {['queued', 'running', 'completed', 'completed_with_warnings', 'blocked', 'failed', 'canceled'].map((value) => <option key={value} value={value}>{statusLabel(value, locale)}</option>)}
           </select>
           <Button variant="outline" onClick={load}>{t('common.search')}</Button>
           <Button onClick={() => navigate('/research/new')}>{t('new.title')}</Button>
@@ -100,7 +100,7 @@ function RunCard({ run, navigate }: { run: any; navigate: (path: string) => void
           : <span className="text-lg font-extrabold tabular-nums text-violet">{formatScore(run.score, locale)}</span>}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Badge tone={statusTone(run.status)}>{run.status}</Badge>
+        <Badge tone={statusTone(run.status)}>{statusLabel(run.status, locale)}</Badge>
         {run.simulated ? <Badge tone="warn">SIM</Badge> : null}
         <span className="text-[10px] text-muted">{formatRelative(run.created_at, locale)}</span>
       </div>
@@ -118,7 +118,7 @@ function RunRow({ run, navigate }: { run: any; navigate: (path: string) => void 
         <span className="block text-[10px] text-muted">{run.company?.country} · {run.depth}</span>
       </td>
       <td className="p-3">
-        <Badge tone={statusTone(run.status)}>{run.status}</Badge>
+        <Badge tone={statusTone(run.status)}>{statusLabel(run.status, locale)}</Badge>
         {run.simulated ? <Badge tone="warn" className="ms-1">SIM</Badge> : null}
       </td>
       <td className="p-3 text-end font-bold tabular-nums">{formatScore(run.score, locale)}</td>

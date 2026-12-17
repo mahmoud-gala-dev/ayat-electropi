@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
-import { useI18n } from '../i18n'
+import { useI18n, statusLabel } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
@@ -121,7 +121,7 @@ export default function Contacts() {
                 {requests.map((entry) => (
                   <li key={entry.id} className="rounded-xl border border-line px-3 py-2 text-[11px]">
                     <div className="flex items-center justify-between gap-2">
-                      <Badge tone={statusTone(entry.status)}>{entry.status}</Badge>
+                      <Badge tone={statusTone(entry.status)}>{statusLabel(entry.status, locale)}</Badge>
                       <span className="text-muted">{entry.created_at?.slice(0, 16).replace('T', ' ')}</span>
                     </div>
                     <p className="mt-1 text-muted">{entry.estimated_credits} credits estimated</p>

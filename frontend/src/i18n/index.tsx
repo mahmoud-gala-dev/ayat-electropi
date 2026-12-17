@@ -204,3 +204,29 @@ export function pickText(english: any, arabic: any, locale: string): any {
   if (locale === 'ar') return arabic || english
   return english || arabic
 }
+
+
+/** The run and stage statuses in the reader's language, shared by every screen. */
+const STATUS_TEXT: Record<string, { ar: string; en: string }> = {
+  queued: { ar: 'في الانتظار', en: 'Queued' },
+  running: { ar: 'جاري', en: 'Running' },
+  completed: { ar: 'اكتمل', en: 'Completed' },
+  completed_with_warnings: { ar: 'اكتمل مع ملاحظات', en: 'Completed with warnings' },
+  blocked: { ar: 'متوقف', en: 'Blocked' },
+  failed: { ar: 'فشل', en: 'Failed' },
+  canceled: { ar: 'أُلغي', en: 'Canceled' },
+  pending: { ar: 'قيد الانتظار', en: 'Pending' },
+  done: { ar: 'تم', en: 'Done' },
+  warning: { ar: 'تم مع ملاحظة', en: 'Done with a warning' },
+  skipped: { ar: 'لم يُنفَّذ', en: 'Skipped' },
+  draft: { ar: 'مسودة', en: 'Draft' },
+  approved: { ar: 'معتمد', en: 'Approved' },
+  sent: { ar: 'مُرسل', en: 'Sent' },
+  rejected: { ar: 'مرفوض', en: 'Rejected' }
+}
+
+export function statusLabel(status: string | null | undefined, locale: string): string {
+  const entry = STATUS_TEXT[String(status || '').toLowerCase()]
+  if (!entry) return String(status || '')
+  return locale === 'ar' ? entry.ar : entry.en
+}

@@ -560,7 +560,11 @@ def document_chunks(document_id: str, user: User = Depends(get_current_user), db
 @router.get("/search")
 def search(q: str = Query(min_length=2), category: str = "", top_k: int = Query(default=8, ge=1, le=30),
            user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    meta: dict = {}
     results = kb_service.search(
-        db, q, top_k=top_k, categories=[category] if category else None, client=build_client(db)
+        db, q, top_k=top_k, categories=[category] if category else None, client=build_client(db),
+        meta=meta,
     )
-    return {"results": results}
+    # Say how the answer was produced, so "pgvector is the path" is checkable from the response
+    # rather than assumed from a stage detail.
+    return {"results": results, **meta}

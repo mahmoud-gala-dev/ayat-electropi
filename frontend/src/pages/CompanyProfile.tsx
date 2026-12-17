@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Card, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
-import { useI18n, label, pickText } from '../i18n'
+import { useI18n, label, pickText, statusLabel } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
 export default function CompanyProfile() {
@@ -36,7 +36,7 @@ export default function CompanyProfile() {
               {t('profile.identity')}: {company.identity_status}
             </Badge>
             {run?.simulated ? <Badge tone="warn">SIMULATED</Badge> : null}
-            {run ? <Badge tone={statusTone(run.status)}>{run.status}</Badge> : null}
+            {run ? <Badge tone={statusTone(run.status)}>{statusLabel(run.status, locale)}</Badge> : null}
           </>
         }
       >
@@ -76,8 +76,8 @@ export default function CompanyProfile() {
         <AgentCard
           ar="آية · البحث"
           en="Aya · Research"
-          statusAr={run ? `اكتمل البحث · ${run.status}` : 'لا يوجد بحث'}
-          statusEn={run ? `Research ${run.status}` : 'No research yet'}
+          statusAr={run ? `البحث: ${statusLabel(run.status, 'ar')}` : 'لا يوجد بحث'}
+          statusEn={run ? `Research: ${statusLabel(run.status, 'en')}` : 'No research yet'}
         />
       </RightRail>
       </div>

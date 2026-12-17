@@ -245,7 +245,7 @@ def test_search_chain(request: Request, admin: User = Depends(require_admin), db
         google.update({"ok": True, "chunks": probe.get("chunks", 0)})
     except gemini_service.ProviderError as exc:
         google.update({"code": exc.code, "message": str(exc),
-                       "fallback_worthy": search_chain.is_not_enabled(exc)})
+                       "fallback_worthy": search_chain.refusal_is_about_grounding(exc, client)})
     tavily_key = tavily_service.pick_key(db)
     tavily = {"provider": "tavily", "configured": bool(tavily_key),
               "message": "Tavily is ready as the fallback" if tavily_key

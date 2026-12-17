@@ -202,7 +202,7 @@ class ResearchPipeline:
                 )
             except ProviderError as exc:
                 last_error = exc
-                if provider == "google" and search_chain.is_not_enabled(exc):
+                if provider == "google" and search_chain.refusal_is_about_grounding(exc, client):
                     # Grounding is not available to this project: continue the same run on Tavily.
                     google_error = exc
                     self.run.search_fallback = search_chain.GOOGLE_NOT_ENABLED

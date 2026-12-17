@@ -47,3 +47,21 @@ def test_exhausted_message_names_both_steps_and_the_fix():
     assert "not enabled" in text
     assert "Tavily API key" in text
     assert "grounding refused" in text
+
+
+class _ModelFine:
+    def model_answers_without_tools(self):
+        return True
+
+
+class _ModelRefused:
+    def model_answers_without_tools(self):
+        raise ProviderQuotaError("Gemini quota or rate limit reached")
+
+
+def test_the_probe_decides_between_grounding_and_model_quota():
+    ambiguous = ProviderQuotaError(
+        "Gemini quota or rate limit reached: You exceeded your current quota, please check your plan "
+        "and billing details.")
+    assert search_chain.refusal_is_about_grounding(ambiguous, _ModelFine()) is True
+    assert search_chain.refusal_is_about_grounding(ambiguous, _ModelRefused()) is False

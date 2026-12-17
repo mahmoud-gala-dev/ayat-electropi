@@ -14,16 +14,19 @@ class RefusingGoogleThenTavily:
 
     def __init__(self):
         self.calls: list[str] = []
+        self.probes = 0
+
+    def model_answers_without_tools(self) -> bool:
+        self.probes += 1
+        return True
 
     def research(self, name, country, website, depth="quick", preferences="", *,
                  search_provider="google", tavily_key="", tavily_max_results=8):
         self.calls.append(search_provider)
         if search_provider == "google":
-            refusal = ProviderQuotaError(
-                "Gemini quota or rate limit reached (model fake-model): "
-                "Google Search grounding requires a billing account")
-            refusal.grounding_refused = True
-            raise refusal
+            raise ProviderQuotaError(
+                "Gemini quota or rate limit reached: You exceeded your current quota, please check "
+                "your plan and billing details. (model fake-model)")
         return {
             "company": {"canonical_name": name, "industry": "Beverages"},
             "claims": [{"statement": f"{name} operates in Egypt.",
@@ -49,26 +52,30 @@ class RateLimitedChatModel:
 
     def __init__(self):
         self.calls: list[str] = []
+        self.probes = 0
+
+    def model_answers_without_tools(self) -> bool:
+        self.probes += 1
+        raise ProviderQuotaError("Gemini quota or rate limit reached (model fake-model)")
 
     def research(self, name, country, website, depth="quick", preferences="", *,
                  search_provider="google", tavily_key="", tavily_max_results=8):
         self.calls.append(search_provider)
-        refusal = ProviderQuotaError("Gemini quota or rate limit reached (model fake-model)")
-        refusal.grounding_refused = False
-        raise refusal
+        raise ProviderQuotaError("Gemini quota or rate limit reached (model fake-model)")
 
 
 class RefusingBoth:
     model = "fake-model"
     model_note = ""
 
+    def model_answers_without_tools(self) -> bool:
+        return True
+
     def research(self, name, country, website, depth="quick", preferences="", *,
                  search_provider="google", tavily_key="", tavily_max_results=8):
         if search_provider == "google":
-            refusal = ProviderQuotaError(
+            raise ProviderQuotaError(
                 "Gemini quota or rate limit reached: Google Search grounding is not supported")
-            refusal.grounding_refused = True
-            raise refusal
         raise ProviderError(
             "No Tavily API key is stored. Add it in Settings, then run the research again.",
             code="missing_tavily_key")
@@ -100,6 +107,7 @@ def test_a_chat_model_rate_limit_does_not_switch_the_search_provider(client, adm
     monkeypatch.setattr("app.pipeline.build_client", lambda db: fake)
     run = _start_run(client, admin_headers, "Rate Limited Foods")
     assert fake.calls == ["google"], "the fallback must not fire on a model rate limit"
+    assert fake.probes == 1, "the model was asked once without the search tool"
     assert run["status"] == "blocked"
     assert run["search_fallback"] in ("", None)
     assert "quota" in (run["error"] or "").lower()

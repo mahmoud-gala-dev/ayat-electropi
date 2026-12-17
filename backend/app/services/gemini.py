@@ -301,6 +301,16 @@ class GeminiClient:
             raise ProviderError("Gemini returned a non-JSON response", code="provider_bad_json") from exc
 
     # ------------------------------------------------------------------ probes
+    def model_answers_without_tools(self) -> bool:
+        """Can the model answer at all right now, with no search tool attached?
+
+        Tells two refusals apart that the provider reports with the same words: the project refusing
+        grounding, or the model itself being out of quota. True means the model is fine, so the
+        refusal was about the grounded call.
+        """
+        self.generate("Reply with the single word: ok", tools=False, max_tokens=8)
+        return True
+
     def grounding_probe(self) -> dict:
         """One tiny grounded call: does this project actually allow Google Search grounding?"""
         result = self.generate("Name the official website of ElectroPi in one short sentence.",

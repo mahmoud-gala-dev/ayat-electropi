@@ -28,9 +28,6 @@ export default function Usage() {
   }
   useEffect(load, [])
 
-  if (error) return <ErrorState message={error} onRetry={load} />
-  if (!summary) return <Skeleton className="h-48" />
-
   const daily = useMemo(() => {
     const rows = (summary?.daily_cost || []) as { date: string; cost_usd: number | string }[]
     const byDate = new Map<string, number>()
@@ -46,6 +43,10 @@ export default function Usage() {
     }
     return out
   }, [summary])
+
+
+  if (error) return <ErrorState message={error} onRetry={load} />
+  if (!summary) return <Skeleton className="h-48" />
 
   return (
     <div className="space-y-4">

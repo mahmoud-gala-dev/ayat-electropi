@@ -12,12 +12,12 @@ export function Card({ children, className, ...rest }: { children: ReactNode; cl
   )
 }
 
-export function SectionTitle({ ar, en, action }: { ar: string; en: string; action?: ReactNode }) {
+export function SectionTitle({ ar, en, action, size }: { ar: string; en: string; action?: ReactNode; size?: 'md' | 'lg' }) {
   const { locale } = useI18n()
   return (
-    <div className="mb-3 flex items-start justify-between gap-3">
+    <div className={size === 'lg' ? 'mb-4 flex items-start justify-between gap-3' : 'mb-3 flex items-start justify-between gap-3'}>
       <div className="min-w-0">
-        <h2 className="truncate text-[15px] font-bold leading-tight">{locale === 'en' ? en : ar}</h2>
+        <h2 className={size === 'lg' ? 'text-[19px] font-extrabold leading-snug' : 'truncate text-[15px] font-bold leading-tight'}>{locale === 'en' ? en : ar}</h2>
       </div>
       <div className="shrink-0">{action}</div>
     </div>

@@ -72,11 +72,11 @@ export default function Strategist() {
 
       {strategy ? (
         <>
-          <Card>
-            <SectionTitle ar="ملخص تنفيذي" en="Executive overview" action={<Badge tone="violet">{providerLabel(strategy.generated_by, locale)}</Badge>} />
-            <p className="bidi-text text-[15px] leading-8 text-ink sm:text-base">{pickText(content.executive_overview, content.executive_overview_ar, locale)}</p>
+          <Card className="p-5 sm:p-7">
+            <SectionTitle size="lg" ar="ملخص تنفيذي" en="Executive overview" action={<Badge tone="violet">{providerLabel(strategy.generated_by, locale)}</Badge>} />
+            <p className="bidi-text text-[17px] leading-9 text-ink sm:text-[18px] sm:leading-[2.1]">{pickText(content.executive_overview, content.executive_overview_ar, locale)}</p>
             {content.confidence ? (
-              <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted">
+              <p className="mt-4 flex flex-wrap items-center gap-2 text-[13px] text-muted">
                 <span className="font-semibold text-ink">{locale === 'ar' ? 'الثقة' : 'Confidence'}:</span>
                 <span className="tabular-nums">{content.confidence.level}</span>
                 {confidenceNote ? <span>· {confidenceNote}</span> : null}
@@ -85,36 +85,36 @@ export default function Strategist() {
           </Card>
 
           <div className="grid items-stretch gap-4 lg:grid-cols-2">
-            <Card>
-              <SectionTitle ar="لماذا عميل محتمل" en="Why this company" />
-              <ul className="space-y-2 text-[13px] leading-6 text-muted">{(pickText(content.why_prospect, content.why_prospect_ar, locale) || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2.5"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
+            <Card className="p-5 sm:p-7">
+              <SectionTitle size="lg" ar="لماذا عميل محتمل" en="Why this company" />
+              <ul className="space-y-3 text-[15px] leading-8 text-muted">{(pickText(content.why_prospect, content.why_prospect_ar, locale) || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2.5"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
-            <Card>
-              <SectionTitle ar="الخدمات المقترحة" en="Recommended services" />
-              <ul className="space-y-2 text-[13px] leading-6">{(pickText(content.recommended_services, content.recommended_services_ar, locale) || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2.5"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
+            <Card className="p-5 sm:p-7">
+              <SectionTitle size="lg" ar="الخدمات المقترحة" en="Recommended services" />
+              <ul className="space-y-3 text-[15px] leading-8">{(pickText(content.recommended_services, content.recommended_services_ar, locale) || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2.5"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
-            <Card>
-              <SectionTitle ar="بدايات المحادثة" en="Conversation starters" />
-              <ul className="space-y-2 text-[13px] leading-6 text-muted">{(pickText(content.conversation_starters, content.conversation_starters_ar, locale) || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2.5"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
+            <Card className="p-5 sm:p-7">
+              <SectionTitle size="lg" ar="بدايات المحادثة" en="Conversation starters" />
+              <ul className="space-y-3 text-[15px] leading-8 text-muted">{(pickText(content.conversation_starters, content.conversation_starters_ar, locale) || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2.5"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
-            <Card>
-              <SectionTitle ar="الاعتراضات المتوقعة" en="Objections" />
-              <ul className="space-y-2 text-[13px] leading-6 text-muted">{(pickText(content.objections, content.objections_ar, locale) || []).map((item: any) => <li key={item.objection} className="bidi-text"><b>{pickText(item.objection, item.objection_ar, locale)}</b> — {pickText(item.response, item.response_ar, locale)}</li>)}</ul>
+            <Card className="p-5 sm:p-7">
+              <SectionTitle size="lg" ar="الاعتراضات المتوقعة" en="Objections" />
+              <ul className="space-y-3 text-[15px] leading-8 text-muted">{(pickText(content.objections, content.objections_ar, locale) || []).map((item: any) => <li key={item.objection} className="bidi-text"><b>{pickText(item.objection, item.objection_ar, locale)}</b> — {pickText(item.response, item.response_ar, locale)}</li>)}</ul>
             </Card>
           </div>
 
-          <Card>
-            <SectionTitle ar="مسودات البريد" en="Email drafts (approval required)" />
+          <Card className="p-5 sm:p-7">
+            <SectionTitle size="lg" ar="مسودات البريد" en="Email drafts (approval required)" />
             {(strategy.email_drafts || []).filter((draft: any) => !draft.language || draft.language === locale || !(strategy.email_drafts || []).some((other: any) => other.language === locale)).length === 0 ? <p className="text-[11px] text-muted">{t('common.empty')}</p> : null}
             <ul className="space-y-2">
               {(strategy.email_drafts || []).filter((draft: any) => !draft.language || draft.language === locale || !(strategy.email_drafts || []).some((other: any) => other.language === locale)).map((draft: any) => (
-                <li key={draft.id} className="rounded-2xl border border-line p-4">
+                <li key={draft.id} className="rounded-2xl border border-line p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[14px] font-bold">{draft.subject}</p>
+                    <p className="text-[16px] font-bold">{draft.subject}</p>
                     <Badge tone={statusTone(draft.status)}>{statusLabel(draft.status, locale)}</Badge>
                   </div>
-                  <p className="text-[11px] text-muted">{t('strategy.toRole')}: {draft.to_role}{draft.language ? ` · ${draft.language === 'ar' ? (locale === 'ar' ? 'العربية' : 'Arabic') : (locale === 'ar' ? 'الإنجليزية' : 'English')}` : ''}</p>
-                  <pre className="bidi-text mt-2 whitespace-pre-wrap font-sans text-[13px] leading-6">{draft.body}</pre>
+                  <p className="text-[12px] text-muted">{t('strategy.toRole')}: {draft.to_role}{draft.language ? ` · ${draft.language === 'ar' ? (locale === 'ar' ? 'العربية' : 'Arabic') : (locale === 'ar' ? 'الإنجليزية' : 'English')}` : ''}</p>
+                  <pre className="bidi-text mt-3 whitespace-pre-wrap font-sans text-[15px] leading-8">{draft.body}</pre>
                   <div className="mt-2 flex gap-2">
                     <Button size="sm" onClick={() => api.approveDraft(draft.id).then(load)}>{t('strategy.approve')}</Button>
                     <Button size="sm" variant="outline" onClick={() => api.rejectDraft(draft.id).then(load)}>{t('common.reject')}</Button>

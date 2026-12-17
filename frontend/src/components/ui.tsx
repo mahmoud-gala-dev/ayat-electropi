@@ -17,9 +17,7 @@ export function SectionTitle({ ar, en, action }: { ar: string; en: string; actio
   return (
     <div className="mb-3 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="truncate text-[15px] font-bold leading-tight">{ar}</h2>
-        {/* The English eyebrow is a second line only for English readers: an Arabic screen stays Arabic. */}
-        {locale === 'en' ? <p className="truncate text-[10px] uppercase tracking-[0.1em] text-muted">{en}</p> : null}
+        <h2 className="truncate text-[15px] font-bold leading-tight">{locale === 'en' ? en : ar}</h2>
       </div>
       <div className="shrink-0">{action}</div>
     </div>
@@ -383,10 +381,7 @@ export function RightRail({ children, ar = 'التفاصيل', en = 'Details' }:
         aria-expanded={open}
         className="glass mb-3 flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-xs font-bold xl:hidden"
       >
-        <span className="text-start">
-          {ar}
-          {locale === 'en' ? <span className="ms-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted">{en}</span> : null}
-        </span>
+        <span className="text-start">{locale === 'en' ? en : ar}</span>
         <span aria-hidden className="text-base leading-none">{open ? '\u2212' : '+'}</span>
       </button>
       <div className={clsx('space-y-4', open ? 'block' : 'hidden xl:block')}>{children}</div>

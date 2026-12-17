@@ -317,18 +317,18 @@ export default function Settings() {
             <Input className="mt-1" defaultValue={settings.contact_retention_days} onBlur={(event) => saveGeneral({ contact_retention_days: event.target.value })} />
           </label>
           <label className="text-xs font-semibold">
-            Company branding
+            {locale === 'ar' ? 'هوية الشركة' : 'Company branding'}
             <Input className="mt-1" defaultValue={settings.company_brand_name} onBlur={(event) => saveGeneral({ company_brand_name: event.target.value })} />
           </label>
           <label className="text-xs font-semibold">
-            Language / اللغة
+            {locale === 'ar' ? 'اللغة' : 'Language'}
             <Select className="mt-1" value={locale} onChange={(event) => setLocale(event.target.value as 'ar' | 'en')}>
-              <option value="ar">العربية</option>
-              <option value="en">English</option>
+              <option value="ar">{locale === 'ar' ? 'العربية' : 'Arabic'}</option>
+              <option value="en">{locale === 'ar' ? 'الإنجليزية' : 'English'}</option>
             </Select>
           </label>
           <label className="text-xs font-semibold">
-            Theme
+            {locale === 'ar' ? 'المظهر' : 'Theme'}
             <Select className="mt-1" value={theme} onChange={(event) => setTheme(event.target.value as any)}>
               <option value="dark">Dark</option>
               <option value="light">Light</option>

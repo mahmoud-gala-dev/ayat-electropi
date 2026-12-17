@@ -425,8 +425,8 @@ export default function Reports() {
                 <div>
                   <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'لغة التقرير' : 'Report language'}</p>
                   <Select value={reportLocale} onChange={(event) => setReportLocale(event.target.value as 'ar' | 'en')}>
-                    <option value="ar">العربية</option>
-                    <option value="en">English</option>
+                    <option value="ar">{locale === 'ar' ? 'العربية' : 'Arabic'}</option>
+                    <option value="en">{locale === 'ar' ? 'الإنجليزية' : 'English'}</option>
                   </Select>
                 </div>
                 <div>

@@ -181,6 +181,8 @@ class ResearchPipeline:
         if provider not in {"tavily", "google"}:
             provider = "tavily"
         self.search_provider = provider
+        self.run.search_provider = provider
+        self.db.commit()
         tavily_key = tavily_service.pick_key(self.db) if provider == "tavily" else ""
         result = client.research(
             self.company.name,

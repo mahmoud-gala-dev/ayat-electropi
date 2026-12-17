@@ -110,9 +110,12 @@ def status(db) -> dict:
 
     key = settings_service.get(db, "tavily_api_key", "")
     provider = (settings_service.get(db, "research_search_provider", "tavily") or "tavily").strip().lower()
+    message = "Tavily is ready" if key else "Add a Tavily API key to run research without Google billing"
     return {
         "configured": bool(key),
         "active": provider == "tavily",
         "provider": "tavily",
-        "message": "Tavily is ready" if key else "Add a Tavily API key to run research without Google billing",
+        "message": message,
+        # The panel prints blocked_reason when a provider is not configured; keep both keys honest.
+        "blocked_reason": "" if key else message,
     }

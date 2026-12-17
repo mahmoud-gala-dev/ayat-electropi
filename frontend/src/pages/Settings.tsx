@@ -56,7 +56,13 @@ function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provi
     <Card>
       <SectionTitle ar={title} en={subtitle} action={<Badge tone={status?.configured ? 'ok' : 'bad'}>{status?.configured ? 'configured' : 'BLOCKED'}</Badge>} />
       <p className="mb-2 text-[11px] text-muted">
-        {status?.configured ? `Model: ${status.model || status.provider} · grounding: ${String(status.grounding ?? true)}` : status?.blocked_reason || ''}
+        {status?.configured
+          ? (provider === 'tavily'
+            ? (status.message || 'Tavily is ready')
+            : provider === 'gemini'
+              ? `Model: ${status.model || status.provider} · grounding: ${String(status.grounding ?? true)}`
+              : `Provider: ${status.provider || provider}`)
+          : (status?.blocked_reason || status?.message || '')}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input type="password" value={key} onChange={(event) => setKey(event.target.value)} placeholder={status?.configured ? '•••••••• (saved, encrypted)' : 'API key'} aria-label={`${title} API key`} />

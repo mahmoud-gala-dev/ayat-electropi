@@ -47,6 +47,7 @@ export interface Run {
   progress: number
   current_stage: string
   simulated: boolean
+  search_provider?: string
   grounding_used: boolean
   model: string
   summary: string

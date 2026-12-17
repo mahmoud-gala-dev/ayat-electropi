@@ -4,10 +4,16 @@ import { api } from '../api/client'
 import { Badge, Button, Card, ErrorState, ProgressBar, Skeleton, statusTone } from '../components/ui'
 import { useI18n } from '../i18n'
 
+// The search stage is named after the service that supplied this run's sources.
+const SEARCH_STAGE_LABELS: Record<string, { ar: string; en: string }> = {
+  tavily: { ar: 'بحث Tavily', en: 'Tavily search' },
+  google: { ar: 'Google Search grounding', en: 'Google Search grounding' }
+}
+
 const STAGE_LABELS: Record<string, { ar: string; en: string }> = {
   identification: { ar: 'تحديد هوية الشركة', en: 'Company identification' },
   planning: { ar: 'تخطيط البحث', en: 'Research planning' },
-  grounding: { ar: 'البحث المدعوم بمصادر', en: 'Google Search grounding' },
+  grounding: { ar: 'البحث عبر الويب', en: 'Web search' },
   source_validation: { ar: 'التحقق من المصادر', en: 'Source validation' },
   profile: { ar: 'ملف الشركة', en: 'Company profile' },
   knowledge_retrieval: { ar: 'استرجاع المعرفة', en: 'Knowledge retrieval' },
@@ -81,7 +87,9 @@ export default function ResearchProgress() {
             <li key={stage.name} className="flex items-start justify-between gap-3 rounded-xl border border-line px-3 py-2">
               <div className="min-w-0">
                 <p className="text-xs font-bold">
-                  {locale === 'ar' ? STAGE_LABELS[stage.name]?.ar : STAGE_LABELS[stage.name]?.en}
+                  {locale === 'ar'
+                    ? (stage.name === 'grounding' && SEARCH_STAGE_LABELS[run.search_provider]?.ar) || STAGE_LABELS[stage.name]?.ar
+                    : (stage.name === 'grounding' && SEARCH_STAGE_LABELS[run.search_provider]?.en) || STAGE_LABELS[stage.name]?.en}
                 </p>
                 <p className="truncate text-[11px] text-muted">{stage.detail || '—'}</p>
               </div>

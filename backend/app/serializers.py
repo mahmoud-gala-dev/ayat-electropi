@@ -49,6 +49,7 @@ def run(row, *, company_row=None, stages: Optional[Iterable] = None, include_pro
         "cancel_requested": row.cancel_requested,
         "simulated": row.simulated,
         "grounding_used": row.grounding_used,
+        "search_provider": getattr(row, "search_provider", "") or "",
         "model": row.model,
         "summary": row.summary,
         "score": row.score,

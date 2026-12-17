@@ -225,6 +225,7 @@ def integrations_status(user: User = Depends(get_current_user), db: Session = De
     return {
         "gemini": gemini_service.status(db),
         "signalhire": signalhire_service.status(db),
+        "tavily": tavily_service.status(db),
     }
 
 

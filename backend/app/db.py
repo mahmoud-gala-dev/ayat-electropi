@@ -43,6 +43,7 @@ def init_db() -> None:
     Base.metadata.create_all(bind=engine)
     ensure_kb_version_text()
     ensure_report_data()
+    ensure_run_search_provider()
     clear_embedder_on_empty_documents()
     ensure_pgvector()
 
@@ -58,6 +59,19 @@ def ensure_kb_version_text() -> None:
             connection.execute(text("ALTER TABLE kb_versions ADD COLUMN text TEXT"))
     except Exception as exc:  # noqa: BLE001 - the column is already there on a fresh database
         logging.getLogger("ayat.db").debug("kb_versions.text already present: %s", exc)
+
+
+def ensure_run_search_provider() -> None:
+    """Add research_runs.search_provider to a database created before runs recorded it."""
+    import logging
+
+    from sqlalchemy import text
+
+    try:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE research_runs ADD COLUMN search_provider VARCHAR(20)"))
+    except Exception as exc:  # noqa: BLE001 - already present on a fresh database
+        logging.getLogger("ayat.db").debug("research_runs.search_provider already present: %s", exc)
 
 
 def ensure_report_data() -> None:

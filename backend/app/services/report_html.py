@@ -722,7 +722,8 @@ def render_report(data: dict, locale: str) -> str:
         parts.append("<section class='card'>")
         parts.append(f"<h2>{esc(_t('strategy', locale))}</h2>")
         for key, value in content.items():
-            if str(key).endswith("_ar"):
+            # `_ar` holds the twin and `_other` the other language: neither belongs in this report.
+            if str(key).endswith("_ar") or str(key).endswith("_other"):
                 continue
             label = _strategy_label(str(key), locale)
             if locale == "ar":

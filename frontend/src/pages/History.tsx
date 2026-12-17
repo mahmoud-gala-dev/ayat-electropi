@@ -95,7 +95,9 @@ function RunCard({ run, navigate }: { run: any; navigate: (path: string) => void
           <span className="block truncate text-sm font-bold">{run.company?.canonical_name || run.company?.name || '—'}</span>
           <span className="block text-[10px] text-muted">{run.company?.country} · {run.depth}</span>
         </button>
-        <span className="text-lg font-extrabold tabular-nums text-violet">{formatScore(run.score, locale)}</span>
+        {run.score === null || run.score === undefined
+          ? <span className="text-[10px] text-muted">{locale === 'ar' ? 'بلا درجة' : 'no score'}</span>
+          : <span className="text-lg font-extrabold tabular-nums text-violet">{formatScore(run.score, locale)}</span>}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Badge tone={statusTone(run.status)}>{run.status}</Badge>

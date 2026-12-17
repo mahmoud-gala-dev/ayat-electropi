@@ -76,15 +76,15 @@ export default function Strategist() {
           <div className="grid gap-3 lg:grid-cols-2">
             <Card>
               <SectionTitle ar="لماذا عميل محتمل" en="Why this company" />
-              <ul className="space-y-1 text-[11px] text-muted">{(content.why_prospect || []).map((item: string) => <li key={item} className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
+              <ul className="space-y-1 text-[11px] text-muted">{(content.why_prospect || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="الخدمات المقترحة" en="Recommended services" />
-              <ul className="space-y-1 text-[11px]">{(content.recommended_services || []).map((item: string) => <li key={item} className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
+              <ul className="space-y-1 text-[11px]">{(content.recommended_services || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="بدايات المحادثة" en="Conversation starters" />
-              <ul className="space-y-1 text-[11px] text-muted">{(content.conversation_starters || []).map((item: string) => <li key={item} className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
+              <ul className="space-y-1 text-[11px] text-muted">{(content.conversation_starters || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="الاعتراضات المتوقعة" en="Objections" />

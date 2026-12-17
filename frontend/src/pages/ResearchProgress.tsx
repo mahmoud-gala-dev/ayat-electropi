@@ -227,12 +227,12 @@ export default function ResearchProgress() {
           <Card>
             <p className="text-xs font-bold">{t('common.score')}</p>
             <p className="mt-1 text-3xl font-extrabold text-violet">{run.score ?? 0}<span className="text-xs text-muted"> /100</span></p>
-            <p className="mt-1 text-[11px] text-muted">{run.counts?.claims ?? 0} claims · {run.counts?.sources ?? 0} sources</p>
+            <p className="mt-1 text-[11px] text-muted">{locale === 'ar' ? `${run.counts?.claims ?? 0} معلومة · ${run.counts?.sources ?? 0} مصدر` : `${run.counts?.claims ?? 0} claims · ${run.counts?.sources ?? 0} sources`}</p>
           </Card>
           <Card>
-            <p className="text-xs font-bold">Cost · التكلفة</p>
+            <p className="text-xs font-bold">{locale === 'ar' ? 'التكلفة' : 'Cost'}</p>
             <p className="mt-1 text-3xl font-extrabold text-cyan">${(run.cost_usd ?? 0).toFixed(4)}</p>
-            <p className="mt-1 text-[11px] text-muted">{(run.tokens_in || 0) + (run.tokens_out || 0)} tokens</p>
+            <p className="mt-1 text-[11px] text-muted">{(run.tokens_in || 0) + (run.tokens_out || 0)} {locale === 'ar' ? 'وحدة رموز' : 'tokens'}</p>
           </Card>
         </div>
       ) : null}

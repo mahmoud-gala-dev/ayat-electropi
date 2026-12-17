@@ -81,9 +81,11 @@ export default function Dashboard() {
         <div className="relative flex flex-col items-center gap-4 px-5 pb-5 pt-6 sm:px-8 sm:pb-6">
           <div className="text-center">
             <h1 className="text-lg font-extrabold text-white drop-shadow-[0_2px_12px_rgba(6,10,32,0.95)] sm:text-2xl">
-              آيات إلكتروبي · Ayat ElectroPi
+              {locale === 'ar' ? 'آيات إلكتروبي' : 'Ayat ElectroPi'}
             </h1>
-            <p className="mt-1 text-[11px] text-white/85 drop-shadow-[0_1px_6px_rgba(6,10,32,0.9)] sm:text-xs">من ذكاء الشركات إلى الفرص البيعية · From Company Intelligence to Sales Opportunities</p>
+            <p className="mt-1 text-[11px] text-white/85 drop-shadow-[0_1px_6px_rgba(6,10,32,0.9)] sm:text-xs">
+              {locale === 'ar' ? 'من ذكاء الشركات إلى الفرص البيعية' : 'From Company Intelligence to Sales Opportunities'}
+            </p>
           </div>
 
           {/* the characters live inside the artwork; their name pills ride on top of it */}
@@ -95,7 +97,6 @@ export default function Dashboard() {
             ].map((character) => (
               <span key={character.en} className={`rounded-lg px-2 py-1 text-[9px] font-extrabold text-white shadow-glow sm:px-3 sm:text-[10px] ${character.tone}`}>
                 {locale === 'ar' ? character.ar : character.en}
-                <span className="ms-1 hidden text-[9px] font-semibold opacity-85 sm:inline">{locale === 'ar' ? character.en : character.ar}</span>
               </span>
             ))}
           </div>
@@ -121,7 +122,7 @@ export default function Dashboard() {
               <div className="chain-step flex-1">
                 <span className="me-1 font-black text-violet">{index + 1}</span>
                 <span className="text-[11px] font-semibold">{locale === 'ar' ? step.ar : step.en}</span>
-                <span className="block text-[9px] text-muted">{locale === 'ar' ? step.en : step.ar}</span>
+                {locale === 'en' ? <span className="block text-[9px] text-muted">{step.ar}</span> : null}
               </div>
               {index < WORKFLOW.length - 1 ? <ArrowRight size={14} className="chain-arrow hidden sm:block" /> : null}
             </li>

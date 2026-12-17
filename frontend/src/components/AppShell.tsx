@@ -226,7 +226,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <p className="mt-2 truncate text-[10px] text-muted">{user?.email || '—'}</p>
           <div className="mt-1 flex items-center justify-between gap-2 text-[9px] text-muted/80">
-            <span>build {typeof __BUILD_STAMP__ === 'string' ? __BUILD_STAMP__ : 'dev'} UTC</span>
+            <span>{locale === 'ar' ? 'إصدار' : 'build'} {typeof __BUILD_STAMP__ === 'string' ? __BUILD_STAMP__ : 'dev'}</span>
             <button className="flex items-center gap-1 text-bad" onClick={logout}><LogOut size={11} /> {locale === 'ar' ? 'خروج' : 'Sign out'}</button>
           </div>
         </div>

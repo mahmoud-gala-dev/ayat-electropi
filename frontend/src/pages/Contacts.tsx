@@ -47,7 +47,7 @@ export default function Contacts() {
   const approve = async (id: string) => {
     try {
       const result = await api.approveEnrichment(id)
-      setMessage(`Enrichment ${result.status}. Contacts created: ${result.response_meta?.contacts_created ?? 0}.`)
+      setMessage(`Enrichment ${statusLabel(result.status, locale)}. Contacts created: ${result.response_meta?.contacts_created ?? 0}.`)
       load()
     } catch (err: any) {
       setError(err.message)

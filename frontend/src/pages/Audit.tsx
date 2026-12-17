@@ -6,6 +6,35 @@ import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { formatDateTime } from '../components/format'
 
+/** Audit actions are stored as machine keys; the screen names them in the reader's language. */
+const AUDIT_ACTIONS: Record<string, { ar: string; en: string }> = {
+  'research.created': { ar: 'تشغيل بحث جديد', en: 'Research created' },
+  'research.completed': { ar: 'اكتمال بحث', en: 'Research completed' },
+  'research.test_runs_cleared': { ar: 'حذف تشغيلات الاختبار', en: 'Test runs cleared' },
+  'auth.login': { ar: 'تسجيل دخول', en: 'Signed in' },
+  'auth.login_failed': { ar: 'محاولة دخول فاشلة', en: 'Sign-in failed' },
+  'integrations.settings': { ar: 'تعديل الإعدادات', en: 'Settings changed' },
+  'integrations.search_tested': { ar: 'اختبار سلسلة البحث', en: 'Search chain tested' },
+  'integrations.grounding_experiment': { ar: 'تجربة البحث المُسنَد', en: 'Grounding experiment' },
+  'report.exported': { ar: 'تصدير تقرير', en: 'Report exported' },
+  'kb.imported': { ar: 'استيراد مصدر', en: 'Source imported' },
+  'kb.deleted': { ar: 'حذف مصدر', en: 'Source deleted' },
+  'kb.reindexed': { ar: 'إعادة فهرسة', en: 'Re-indexed' }
+}
+
+function auditLabel(action: string, locale: string): string {
+  const entry = AUDIT_ACTIONS[action]
+  if (entry) return locale === 'ar' ? entry.ar : entry.en
+  if (locale !== 'ar') return action
+  const [area, verb] = String(action || '').split('.')
+  const areas: Record<string, string> = {
+    research: 'البحث', auth: 'الدخول', integrations: 'التكاملات', kb: 'القاعدة المعرفية',
+    report: 'التقارير', settings: 'الإعدادات', admin: 'الإدارة', contacts: 'جهات الاتصال',
+    strategy: 'الاستراتيجية'
+  }
+  return `${areas[area] || area}${verb ? `: ${verb}` : ''}`
+}
+
 export default function Audit() {
   const { t, locale } = useI18n()
   const [logs, setLogs] = useState<any[] | null>(null)
@@ -82,7 +111,7 @@ function AuditCard({ log }: { log: any }) {
   return (
     <div {...target} data-row="audit" className="glass rounded-2xl p-3">
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 break-words text-[12px] font-semibold">{log.action}</p>
+        <p className="min-w-0 break-words text-[12px] font-semibold">{auditLabel(log.action, locale)}</p>
         <Badge tone={log.status === 'ok' ? 'ok' : 'warn'}>{log.status}</Badge>
       </div>
       <p className="mt-1 text-[10px] text-muted">{log.ts?.slice(0, 19).replace('T', ' ')} · {log.user_email || '—'}</p>

@@ -59,7 +59,7 @@ const DICT: Dict = {
   'login.password': ['كلمة المرور', 'Password'],
   'login.submit': ['دخول', 'Sign in'],
   'login.api': ['عنوان الخدمة', 'Service URL'],
-  'login.hint': ['الحساب الافتراضي: admin@ayat.local', 'Default account: admin@ayat.local'],
+  'login.hint': ['استخدم حساب العرض للقراءة فقط، أو حسابك الإداري', 'Use the read-only demo account, or your own admin account'],
   'dash.overview': ['نظرة عامة', 'Overview'],
   'dash.companies': ['الشركات التي تم تحليلها', 'Researched Companies'],
   'dash.contacts': ['جهات الاتصال', 'Discovered Contacts'],

@@ -129,15 +129,24 @@ def chunk_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) 
     return chunks
 
 
-def _embed(client, texts: list[str]) -> list[list[float]]:
+def _embed(client, texts: list[str]) -> tuple[list[list[float]], str]:
+    """The vectors, and the name of what actually produced them.
+
+    The name matters: recording the chat model here made a knowledge base built by the local hasher
+    claim embeddings from a model that produces none, which is how a stale index stayed invisible.
+    """
     vectors: list[list[float]] = []
+    source = ""
     for start in range(0, len(texts), EMBED_BATCH):
         batch = texts[start:start + EMBED_BATCH]
         try:
-            vectors.extend(client.embed(batch))
+            produced = client.embed(batch)
+            vectors.extend(produced)
+            source = source or f"gemini:{getattr(client, 'embedding_model', '') or 'embedding'}"
         except Exception:  # noqa: BLE001 - keep ingestion working offline
             vectors.extend(local_embed(batch))
-    return vectors
+            source = "local-hash-256"
+    return vectors, source
 
 
 def create_document(
@@ -263,8 +272,7 @@ def _index_version(db: Session, document: KbDocument, version: Optional[KbVersio
         document.status = "failed"
         document.chunk_count = 0
         return
-    vectors = _embed(client, chunks)
-    model = getattr(client, "model", "") or "local-hash-256"
+    vectors, model = _embed(client, chunks)
     for ordinal, (chunk, vector) in enumerate(zip(chunks, vectors)):
         db.add(
             KbChunk(

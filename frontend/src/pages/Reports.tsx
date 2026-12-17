@@ -64,6 +64,14 @@ export default function Reports() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input className="flex-1" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={locale === 'ar' ? 'ابحث في التقارير…' : 'Search reports…'} />
         </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Badge tone="violet">{visibleReports.length} {locale === 'ar' ? 'تقرير' : 'reports'}</Badge>
+          <Badge tone="cyan">{formatBytes((visibleReports || []).reduce((sum, report) => sum + (Number(report.size_bytes) || 0), 0), locale)}</Badge>
+          {FORMATS.map((item) => {
+            const count = (reports || []).filter((report) => report.format === item).length
+            return count ? <Badge key={item} tone="neutral">{item.toUpperCase()} {count}</Badge> : null
+          })}
+        </div>
         <Chips
           value={formatFilter}
           onChange={setFormatFilter}

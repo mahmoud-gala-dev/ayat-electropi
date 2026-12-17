@@ -41,3 +41,36 @@ def init_db() -> None:
 
     settings.ensure_dirs()
     Base.metadata.create_all(bind=engine)
+    ensure_pgvector()
+
+
+def ensure_pgvector() -> None:
+    """Make the native vector column real on Postgres, and fill it from the JSON embeddings.
+
+    The migration adds the column and the ivfflat index, but this app builds its schema with
+    create_all, so the column can be missing on a deployed database and the similarity search then
+    quietly falls back to Python. Doing it here, idempotently, means the vector index is there
+    whenever the database supports it.
+    """
+    import logging
+
+    from sqlalchemy import text
+
+    logger = logging.getLogger("ayat.pgvector")
+    if engine.dialect.name != "postgresql":
+        return
+    try:
+        with engine.begin() as connection:
+            connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+            connection.execute(text("ALTER TABLE kb_chunks ADD COLUMN IF NOT EXISTS embedding_vec vector(768)"))
+            connection.execute(text(
+                "CREATE INDEX IF NOT EXISTS ix_kb_chunks_embedding_vec "
+                "ON kb_chunks USING ivfflat (embedding_vec vector_cosine_ops) WITH (lists = 100)"))
+            # Mirror any chunk that only has the JSON embedding, so the index has something to hold.
+            filled = connection.execute(text(
+                "UPDATE kb_chunks SET embedding_vec = CAST(embedding::text AS vector) "
+                "WHERE embedding_vec IS NULL AND embedding IS NOT NULL "
+                "AND jsonb_typeof(embedding::jsonb) = 'array' AND jsonb_array_length(embedding::jsonb) = 768"))
+            logger.info("pgvector ready; %s chunk vector(s) backfilled", filled.rowcount)
+    except Exception as exc:  # noqa: BLE001 - a database without pgvector still works on JSON embeddings
+        logger.warning("pgvector unavailable, similarity search stays on JSON embeddings: %s", exc)

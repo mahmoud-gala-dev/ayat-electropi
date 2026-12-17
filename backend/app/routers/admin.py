@@ -444,12 +444,25 @@ def vector_plan(admin: User = Depends(require_admin), db: Session = Depends(get_
     rows = db.execute(sql_text(statement), {"vec": vector}).all()
     plan = [row[0] for row in rows]
     joined = "\n".join(plan)
+    # A second plan with the sequential scan disallowed: it shows the index can serve this query even
+    # where the planner prefers to walk a small table.
+    forced: list[str] = []
+    try:
+        db.execute(sql_text("SET enable_seqscan = off"))
+        forced = [row[0] for row in db.execute(sql_text(statement), {"vec": vector}).all()]
+    finally:
+        db.execute(sql_text("SET enable_seqscan = on"))
+    indexed_chunks = db.execute(sql_text(
+        "SELECT count(*) FROM kb_chunks WHERE embedding_vec IS NOT NULL")).scalar() or 0
     return {
         "database": dialect,
         "supported": True,
         "plan": plan,
         "uses_index": "Index Scan" in joined or "Index Only Scan" in joined,
         "sequential_scan": "Seq Scan" in joined,
+        "forced_plan": forced,
+        "index_usable": any("Index Scan" in line for line in forced),
+        "chunks_with_vector": indexed_chunks,
         "indexes": [row[0] for row in db.execute(sql_text(
             "SELECT indexname FROM pg_indexes WHERE tablename = 'kb_chunks' ORDER BY indexname")).all()],
     }

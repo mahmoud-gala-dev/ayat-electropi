@@ -22,6 +22,10 @@ export default function Login() {
     const onEnded = () => setSessionEnded(true)
     window.addEventListener('ayat:session-ended', onEnded)
     if (window.location.hash.includes('session-ended')) setSessionEnded(true)
+    if (window.sessionStorage.getItem('ayat.sessionEnded')) {
+      window.sessionStorage.removeItem('ayat.sessionEnded')
+      setSessionEnded(true)
+    }
     return () => window.removeEventListener('ayat:session-ended', onEnded)
   }, [])
 

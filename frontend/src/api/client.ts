@@ -105,6 +105,8 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
       // A stale or revoked token is not a page error: end the session and send the person to sign in.
       setToken(null)
       if (!window.location.hash.startsWith('#/login')) {
+        // The login screen mounts after this runs, so leave a flag it can read.
+        window.sessionStorage.setItem('ayat.sessionEnded', '1')
         window.dispatchEvent(new CustomEvent('ayat:session-ended'))
         window.location.hash = '#/login'
       }

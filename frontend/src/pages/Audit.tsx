@@ -99,7 +99,7 @@ export default function Audit() {
         <div className="min-w-0">
           <PageHead ar={t('audit.title')} en="Activity and audit log" />
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Badge tone="violet">{shown.length} {locale === 'ar' ? 'حدث' : 'events'}</Badge>
+            {error ? null : <Badge tone="violet">{shown.length} {locale === 'ar' ? 'حدث' : 'events'}</Badge>}
             <Badge tone={failures ? 'warn' : 'ok'}>{failures} {locale === 'ar' ? 'غير ناجح' : 'not ok'}</Badge>
             <Badge tone="cyan">{people} {locale === 'ar' ? 'مستخدم' : 'users'}</Badge>
           </div>

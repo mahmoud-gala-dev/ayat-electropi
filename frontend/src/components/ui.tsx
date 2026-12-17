@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { clsx } from 'clsx'
-import { CalendarDays } from 'lucide-react'
+import { CalendarDays, Info } from 'lucide-react'
 import { formatNumber } from './format'
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
@@ -208,6 +208,24 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   const { locale } = useI18n()
   const known = ERROR_TEXT[message]
   const body = known ? (locale === 'ar' ? known.ar : known.en) : message
+  if (message === 'read_only') {
+    // Being signed in as a reader is not a failure: the page says what this account can do instead
+    // of dressing a permission boundary up as a broken request.
+    return (
+      <div className="rounded-2xl border border-violet/40 bg-violet/10 p-4">
+        <p className="flex items-center gap-2 text-sm font-bold text-ink">
+          <Info size={16} className="shrink-0 text-violet" aria-hidden />
+          {locale === 'ar' ? 'هذا الحساب للقراءة فقط' : 'This account is read-only'}
+        </p>
+        <p className="mt-1.5 text-start text-xs leading-6 text-ink/80" dir="auto">{body}</p>
+        <p className="mt-2 text-[11px] text-muted">
+          {locale === 'ar'
+            ? 'كل ما يمكن قراءته يعمل: الفرص، المطابقة، جهات الاتصال، الاستراتيجية والتقارير. التغيير يحتاج حساب المدير.'
+            : 'Everything readable still works: opportunities, matching, contacts, strategy and reports. Changing anything needs the admin account.'}
+        </p>
+      </div>
+    )
+  }
   return (
     <div className="rounded-2xl border border-bad/40 bg-bad/10 p-4 text-sm text-bad">
       <p className="font-bold" dir="auto">{locale === 'ar' ? 'تعذّر إكمال الطلب' : 'Request failed'}</p>

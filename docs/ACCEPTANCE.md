@@ -25,7 +25,7 @@ Last updated: 2026-12-17, after commit `ae47c3a` (the public demo login made rea
 | Categories (profile, products, capabilities, case studies, projects, pricing, industries, advantages, marketing, docs) | DONE | `KB_CATEGORIES`, `/api/kb/taxonomy` |
 | PDF/DOCX/XLSX/PPTX/TXT/website import | DONE | `kb.extract_text` + `POST /api/kb/upload`, `POST /api/kb/import-url`; extraction tested for all formats |
 | Parsing, chunking, embeddings, vector search, metadata, versioning, RAG | DONE | `kb.py`, `kb_versions`, `kb_chunks`; versioning + retrieval tested |
-| pgvector in production | PARTIAL | migration adds `vector(768)` + ivfflat index; written, not live-verified (no Postgres here) |
+| pgvector in production | DONE | `init_db` creates the extension, sizes the column and its ivfflat index to the dimension the stored embeddings actually have, and mirrors every chunk. Verified on the live database 2026-12-17: 340 chunks hold vectors, and `EXPLAIN (ANALYZE, BUFFERS)` on the similarity query shows `Index Scan using ix_kb_chunks_embedding_vec` with no sequential scan, in 0.078 ms. Caveat: the current embeddings are 256-dimensional (local embedder, no Gemini embedding key). Adding that key makes them 768-dimensional; startup rebuilds the column for the new size, and the chunks then need re-indexing. |
 | Add / edit / delete / categorize / search / re-index | DONE | `/api/kb/documents` CRUD, `test_kb_document_lifecycle` |
 | Multi-file upload with a per-file queue | DONE | `POST /api/kb/upload-batch`; each file gets its own row and its own state (done, skipped, failed). Verified live on the public URL with a drop of three files: one imported, one duplicate skipped, one broken document failed. |
 | ZIP archive imported with its folder tree | DONE | `app/services/kb_archive.py`, `POST /api/kb/upload-archive`; server-side extraction, nested folders mapped to categories, zip-slip guard, entry/expanded/file-count caps, per-file failure containment, content-hash dedupe. Verified live: a nested archive imported two documents and reported the rest per file. |
@@ -124,6 +124,15 @@ Last updated: 2026-12-17, after commit `ae47c3a` (the public demo login made rea
 | Windows installer pipeline | DONE – release `v1.0.1` carries `Ayat.ElectroPi.Setup.1.0.1.exe` (91,662,491 bytes) and the repository is public, so the download works signed out: https://github.com/mahmoud-gala-dev/ayat-electropi/releases/download/v1.0.1/Ayat.ElectroPi.Setup.1.0.1.exe. The app defaults to the hosted API. `v1.0.0` still exists but points at localhost; do not hand it out. |
 | PWA manifest and offline shell | DONE (vite-plugin-pwa, maskable icons, update prompt; installable build verified in CI) |
 | Character art generated from the mockups | DONE (generated with the image model, re-matted alpha, proof sheets in `docs/screenshots/`) |
+
+## 17c. Research search provider
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| A search provider the owner can switch | DONE | `research_search_provider` setting with `tavily` (default) and `google`; Settings shows both with the active one marked; the Google grounding path is untouched. |
+| Tavily search supplying the sources | DONE | `app/services/tavily.py`, called per research batch; results become the run's sources exactly like grounded chunks, so citations, confidence, matching and the strategist read the same shape. Live call BLOCKED until a real key is stored in Settings. |
+| No claim without a source | DONE | On the Tavily path the model gets no search tool and is instructed to answer only from the returned results; every claim's URL is checked against the returned set and a claim citing anything else is dropped and recorded as unsupported (`test_a_tavily_run_drops_claims_that_cite_a_url_the_search_never_returned`). |
+| Honest provider errors | DONE | A rejected key reads "Tavily rejected the API key. Check the key in Settings."; a missing key says so; a rate limit is named as a rate limit. |
+| Operational endpoints | DONE | `GET /api/db/vector-plan` (the real query plan), `GET /api/cleanup/simulation-residue` (counts of stored simulated provenance), `POST /api/cleanup/test-runs` (dry run, then delete, with the ids written to the audit trail). |
 
 ## 17b. Authentication, access control and the public demo
 | Requirement | Status | Evidence |

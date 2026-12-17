@@ -155,7 +155,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-bg/80 px-3 py-2.5 backdrop-blur sm:px-5">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-bg/95 px-3 py-2.5 backdrop-blur sm:px-5">
           <button className="grid min-h-11 min-w-11 place-items-center rounded-lg lg:hidden" onClick={() => setDrawer(true)} aria-label="open menu"><Menu size={20} /></button>
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="grid h-2 w-2 shrink-0 place-items-center rounded-full bg-ok shadow-[0_0_8px_rgba(34,197,94,0.8)]" aria-hidden />
@@ -192,7 +192,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg2/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.35)] lg:hidden"
         aria-label={locale === 'ar' ? 'التنقل السريع' : 'Primary navigation'}
       >
         <div className="grid grid-cols-5">

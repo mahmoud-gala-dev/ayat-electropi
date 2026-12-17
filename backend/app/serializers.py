@@ -255,7 +255,7 @@ def audit(row) -> dict:
     }
 
 
-def document(row, *, versions: Optional[Iterable] = None) -> dict:
+def document(row, *, versions: Optional[Iterable] = None, has_text: Optional[bool] = None) -> dict:
     payload = {
         "id": row.id,
         "title": row.title,
@@ -272,6 +272,12 @@ def document(row, *, versions: Optional[Iterable] = None) -> dict:
         "created_at": iso(row.created_at),
         "updated_at": iso(row.updated_at),
     }
+    if has_text is not None:
+        # A document whose stored text is gone can never be re-indexed; say so on its own row
+        # instead of leaving a ready-looking document that returns nothing.
+        payload["has_text"] = has_text
+        payload["text_state"] = "missing_text" if not has_text else (
+            "indexed" if (row.chunk_count or 0) > 0 else "needs_index")
     if versions is not None:
         payload["versions"] = [
             {

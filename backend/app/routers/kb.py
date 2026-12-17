@@ -138,7 +138,14 @@ def list_documents(
     if category:
         query = query.filter(KbDocument.category == category)
     rows = query.order_by(KbDocument.updated_at.desc()).all()
-    return {"documents": [serialize_document(d) for d in rows]}
+    ids = [d.id for d in rows]
+    with_text = set()
+    if ids:
+        with_text = {
+            document_id for (document_id,) in db.query(KbVersion.document_id).filter(
+                KbVersion.document_id.in_(ids), KbVersion.text != "").all()
+        }
+    return {"documents": [serialize_document(d, has_text=d.id in with_text) for d in rows]}
 
 
 @router.post("/documents", status_code=201)

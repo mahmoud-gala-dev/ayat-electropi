@@ -418,7 +418,7 @@ export default function KnowledgeBase() {
 }
 
 function DocumentRow({ document, onChange, readOnly }: { document: any; onChange: () => void; readOnly?: boolean }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [open, setOpen] = useState(false)
   const [chunks, setChunks] = useState<any[]>([])
   const target = useContextTarget([
@@ -438,10 +438,19 @@ function DocumentRow({ document, onChange, readOnly }: { document: any; onChange
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold" title={document.title}>{document.title}</h2>
             <p className="text-[11px] text-muted">{document.category} · v{document.current_version} · {document.chunk_count} chunks · {document.embedding_model}</p>
+            {document.text_state === 'missing_text' ? (
+              <p className="mt-1 text-[11px] font-bold text-bad">
+                {locale === 'ar'
+                  ? 'نص هذا المستند غير محفوظ — أعد رفع الملف نفسه ليُفهرس من جديد'
+                  : 'This document has no stored text - upload the same file again to index it'}
+              </p>
+            ) : null}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={document.status === 'ready' ? 'ok' : 'warn'}>{document.status}</Badge>
+          <Badge tone={document.text_state === 'missing_text' ? 'bad' : document.status === 'ready' ? 'ok' : 'warn'}>
+            {document.text_state === 'missing_text' ? (locale === 'ar' ? 'بدون نص' : 'no text') : document.status}
+          </Badge>
           <Button size="sm" variant="outline" onClick={() => { setOpen(!open); if (!open) api.kbChunks(document.id).then((payload) => setChunks(payload.chunks)) }}>{t('kb.chunks')}</Button>
           {readOnly ? null : (
             <>

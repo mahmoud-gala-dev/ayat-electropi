@@ -183,6 +183,8 @@ export interface KbDocument {
   status: string
   chunk_count: number
   embedding_model: string
+  has_text?: boolean
+  text_state?: 'indexed' | 'needs_index' | 'missing_text' 
   created_at: string
   updated_at: string
   versions?: { version: number; filename: string; change_note: string; created_at: string }[]

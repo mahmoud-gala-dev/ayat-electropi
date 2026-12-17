@@ -4,6 +4,14 @@ import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, Input, P
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
+type QueueRow = {
+  id: string
+  name: string
+  size: number
+  state: 'queued' | 'uploading' | 'extracting' | 'done' | 'failed'
+  reason?: string
+}
+
 export default function KnowledgeBase() {
   const { t, locale } = useI18n()
   const [documents, setDocuments] = useState<any[] | null>(null)
@@ -16,6 +24,8 @@ export default function KnowledgeBase() {
   const [busy, setBusy] = useState(false)
   const [url, setUrl] = useState('')
   const [filter, setFilter] = useState('all')
+  const [queue, setQueue] = useState<QueueRow[]>([])
+  const [dragging, setDragging] = useState(false)
 
   const load = () => {
     setError('')
@@ -72,6 +82,93 @@ export default function KnowledgeBase() {
     } finally {
       setBusy(false)
     }
+  }
+
+  /** One row per file the person handed us, with the state that file is actually in. */
+  const updateRow = (id: string, patch: Partial<QueueRow>) =>
+    setQueue((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)))
+
+  const ingest = async (files: File[]) => {
+    if (!files.length) return
+    const rows: QueueRow[] = files.map((file) => ({
+      id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 8)}`,
+      name: file.name,
+      size: file.size,
+      state: 'queued'
+    }))
+    setQueue((current) => [...rows, ...current])
+    setBusy(true)
+    try {
+      const archives = rows.filter((row) => row.name.toLowerCase().endsWith('.zip'))
+      const documents = rows.filter((row) => !row.name.toLowerCase().endsWith('.zip'))
+
+      if (documents.length) {
+        documents.forEach((row) => updateRow(row.id, { state: 'uploading' }))
+        const body = new FormData()
+        documents.forEach((row, index) => {
+          const file = files.find((candidate) => candidate.name === row.name && candidate.size === row.size)
+          if (file) body.append('files', file, file.name)
+          void index
+        })
+        body.append('category', form.category)
+        try {
+          const payload = await api.kbUploadBatch(body)
+          const byName = new Map<string, any>((payload.results || []).map((result: any) => [result.filename, result]))
+          documents.forEach((row) => {
+            const result = byName.get(row.name)
+            if (!result) return updateRow(row.id, { state: 'failed', reason: 'no answer for this file' })
+            updateRow(row.id, result.status === 'imported'
+              ? { state: 'done', reason: `${result.chunks ?? 0} chunks · ${result.category ?? ''}` }
+              : { state: 'failed', reason: result.reason || result.status })
+          })
+        } catch (err: any) {
+          documents.forEach((row) => updateRow(row.id, { state: 'failed', reason: err?.message || 'upload failed' }))
+        }
+      }
+
+      for (const row of archives) {
+        const file = files.find((candidate) => candidate.name === row.name && candidate.size === row.size)
+        if (!file) {
+          updateRow(row.id, { state: 'failed', reason: 'file was not readable' })
+          continue
+        }
+        updateRow(row.id, { state: 'extracting' })
+        const body = new FormData()
+        body.append('file', file, file.name)
+        body.append('category', form.category)
+        try {
+          const payload = await api.kbUploadArchive(body)
+          const summary = payload.summary || {}
+          updateRow(row.id, {
+            state: summary.imported ? 'done' : 'failed',
+            reason: `${summary.imported ?? 0} imported · ${summary.skipped ?? 0} skipped · ${summary.failed ?? 0} failed · ${summary.chunks ?? 0} chunks`
+          })
+          setQueue((current) => [
+            ...(payload.results || [])
+              .filter((result: any) => result.status !== 'imported')
+              .map((result: any, index: number) => ({
+                id: `${row.id}-${index}`,
+                name: result.path || result.filename,
+                size: 0,
+                state: 'failed' as const,
+                reason: result.reason || result.status
+              })),
+            ...current
+          ])
+        } catch (err: any) {
+          updateRow(row.id, { state: 'failed', reason: err?.message || 'the archive was refused' })
+        }
+      }
+      load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const onDrop = (event: React.DragEvent<HTMLLabelElement>) => {
+    event.preventDefault()
+    setDragging(false)
+    ingest(Array.from(event.dataTransfer.files || []))
   }
 
   const search = async () => {
@@ -141,12 +238,47 @@ export default function KnowledgeBase() {
               </Select>
             </div>
             <Textarea className="mt-2" rows={4} placeholder={locale === 'ar' ? 'الصق المحتوى المعتمد هنا…' : 'Paste approved content here…'} value={form.text} onChange={(event) => setForm({ ...form, text: event.target.value })} />
+            <label
+              onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={onDrop}
+              className={`mt-3 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition ${
+                dragging ? 'border-violet bg-violet/10' : 'border-line bg-white/[0.02]'
+              }`}
+            >
+              <span className="text-xs font-bold">{locale === 'ar' ? 'اسحب ملفات أو مجلداً مضغوطاً هنا، أو اختر ملفات' : 'Drop files or a zip archive here, or choose files'}</span>
+              <span className="text-[10px] text-muted">
+                {locale === 'ar'
+                  ? 'عدة ملفات في وقت واحد · ZIP يُفك على الخادم مع مجلداته'
+                  : 'Several files at once · a ZIP is extracted on the server with its folders'}
+              </span>
+              <input
+                type="file"
+                multiple
+                className="hidden"
+                accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.html,.htm,.zip"
+                onChange={(event) => ingest(Array.from(event.target.files || []))}
+              />
+            </label>
+            {queue.length ? (
+              <div className="mt-3 space-y-1">
+                {queue.map((row) => (
+                  <div key={row.id} className="flex items-center justify-between gap-2 rounded-lg border border-line px-2 py-1 text-[11px]">
+                    <span className="min-w-0 flex-1 truncate" dir="auto">{row.name}</span>
+                    <span className={row.state === 'done' ? 'text-ok' : row.state === 'failed' ? 'text-bad' : 'text-muted'}>
+                      {row.state === 'queued' ? (locale === 'ar' ? 'في الانتظار' : 'queued')
+                        : row.state === 'uploading' ? (locale === 'ar' ? 'جارٍ الرفع' : 'uploading')
+                        : row.state === 'extracting' ? (locale === 'ar' ? 'جارٍ فك الضغط' : 'extracting')
+                        : row.state === 'done' ? (locale === 'ar' ? 'تم' : 'done')
+                        : (locale === 'ar' ? 'فشل' : 'failed')}
+                    </span>
+                    {row.reason ? <span className="max-w-[45%] truncate text-muted" dir="auto">{row.reason}</span> : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button onClick={addText} disabled={busy || form.title.length < 2 || form.text.length < 20}>{t('kb.addText')}</Button>
-              <label className="cursor-pointer rounded-xl border border-line px-3 py-2 text-xs font-semibold">
-                {t('kb.upload')}
-                <input type="file" className="hidden" accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.html" onChange={(event) => upload(event.target.files?.[0] || null)} />
-              </label>
               <Input className="w-56" placeholder="https://…" value={url} onChange={(event) => setUrl(event.target.value)} />
               <Button variant="outline" onClick={importUrl} disabled={busy || !url}>{t('kb.importUrl')}</Button>
             </div>

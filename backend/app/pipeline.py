@@ -415,7 +415,9 @@ class ResearchPipeline:
         claims = self.db.query(Claim).filter(Claim.run_id == self.run.id).all()
         query = " ".join(c.statement for c in claims if c.category in
                          ("challenges", "technology", "expansion", "projects", "products_services"))[:2000]
-        results = kb_service.search(self.db, query or self.company.name, top_k=8) if query else []
+        search_meta: dict = {}
+        results = (kb_service.search(self.db, query or self.company.name, top_k=8, meta=search_meta)
+                   if query else [])
         profile = dict(self.run.profile or {})
         profile["kb_context"] = [
             {"document_id": r["document_id"], "document_title": r["document_title"], "score": r["score"]}
@@ -425,6 +427,16 @@ class ResearchPipeline:
         self.db.commit()
         status = "done" if results else "warning"
         detail = f"{len(results)} knowledge chunks retrieved" if results else "knowledge base is empty or has no matching content"
+        if search_meta.get("embedder") == "local":
+            # Say it out loud: the local hasher is not the configured model, and a search answered
+            # by it is a weaker answer, not a normal one.
+            detail += " (the embedding model failed, so this used local embeddings)"
+            status = "warning"
+            self.warnings.append(
+                f"knowledge_retrieval: the embedding call failed ({search_meta.get('embedder_error')}), "
+                "so retrieval used local embeddings")
+        elif search_meta.get("ranked_by"):
+            detail += f" ({search_meta['ranked_by']})"
         self._finish(row, status, detail, items=len(results))
         if not results:
             self.warnings.append("No knowledge base documents matched this company; matching will be limited.")
@@ -545,6 +557,44 @@ def finalize_run(db: Session, run: ResearchRun, *, warnings: Optional[list[str]]
     return run.status
 
 
+STALE_RUN_MINUTES = 15
+
+
+def mark_abandoned(db: Session, run: ResearchRun, *, force: bool = False) -> bool:
+    """Stop a run with no worker from claiming it is still running.
+
+    The inline worker lives in the web process, so a restart ends it silently. On boot the caller
+    forces this; when a run is merely read, it only fires once its open stage has been untouched for
+    STALE_RUN_MINUTES, which is longer than any single provider call can take.
+    """
+    if run.status not in ("running", "queued"):
+        return False
+    if settings.redis_url:
+        # A Redis-backed worker outlives this process and may still pick the run up.
+        return False
+    stages = db.query(ResearchStage).filter(ResearchStage.run_id == run.id).all()
+    open_stages = [stage for stage in stages if stage.status in ("pending", "running")]
+    if not open_stages:
+        return False
+    if not force:
+        newest = max((stage.started_at for stage in open_stages if stage.started_at), default=None)
+        newest = newest or run.started_at
+        if newest is None:
+            return False
+        now = dt.datetime.now(dt.timezone.utc)
+        if now - newest < dt.timedelta(minutes=STALE_RUN_MINUTES):
+            return False
+    for stage in open_stages:
+        stage.status = "skipped"
+        stage.detail = stage.detail or "stopped before this stage finished"
+    run.status = "blocked"
+    run.error = ("The server restarted while this run was working, so it stopped. "
+                 "Start it again from the research page.")
+    run.finished_at = run.finished_at or dt.datetime.now(dt.timezone.utc)
+    db.commit()
+    return True
+
+
 def reconcile_runs(db: Session) -> int:
     """Finalize runs whose stages all finished but whose status never landed."""
     stuck = db.query(ResearchRun).filter(ResearchRun.status.in_(("running", "queued"))).all()
@@ -555,22 +605,8 @@ def reconcile_runs(db: Session) -> int:
             if finalize_run(db, run) != before:
                 fixed += 1
                 continue
-            if settings.redis_url:
-                # A Redis-backed worker service outlives this web process and will pick the run up.
-                continue
-            # The inline worker does not survive a restart, so a run still open at boot has no
-            # worker left. Say that plainly instead of leaving it at "running" for ever.
-            stages = db.query(ResearchStage).filter(ResearchStage.run_id == run.id).all()
-            for stage in stages:
-                if stage.status in ("pending", "running"):
-                    stage.status = "skipped"
-                    stage.detail = stage.detail or "stopped when the server restarted"
-            run.status = "blocked"
-            run.error = ("The server restarted while this run was working, so it stopped. "
-                         "Start it again from the research page.")
-            run.finished_at = run.finished_at or dt.datetime.now(dt.timezone.utc)
-            db.commit()
-            fixed += 1
+            if mark_abandoned(db, run, force=True):
+                fixed += 1
         except Exception:  # noqa: BLE001 - reconciliation must never stop the app from booting
             db.rollback()
             logger.exception("could not reconcile run %s", run.id)

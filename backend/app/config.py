@@ -40,7 +40,7 @@ class Settings:
         self.seed_analyst_password = os.getenv("SEED_ANALYST_PASSWORD", "AyatAnalyst!2026")
         self.inline_worker = _bool("WORKER_INLINE", "1")
         self.gemini_model_default = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
-        self.embedding_model_default = os.getenv("GEMINI_EMBEDDING_MODEL", "text-embedding-004")
+        self.embedding_model_default = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
         self.gemini_base_url = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta")
         self.signalhire_base_url = os.getenv("SIGNALHIRE_BASE_URL", "https://www.signalhire.com/api/v1")
         self.retention_days_default = int(os.getenv("RETENTION_DAYS", "365"))

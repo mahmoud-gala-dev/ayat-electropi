@@ -19,7 +19,7 @@ from ..serializers import run as serialize_run
 from ..serializers import source as serialize_source
 from ..services.sources import domain_of
 from ..services.taxonomy import STAGES
-from ..pipeline import finalize_run
+from ..pipeline import finalize_run, mark_abandoned
 from ..worker import enqueue
 
 router = APIRouter(prefix="/api/research", tags=["research"])
@@ -73,6 +73,14 @@ def list_runs(
     if q:
         query = query.filter(Company.name.ilike(f"%{q.lower()}%"))
     rows = query.order_by(ResearchRun.created_at.desc()).limit(limit).all()
+    for run, _company in rows:
+        # A run whose worker died must not keep saying "running" in the list while its own page says
+        # something else.
+        if run.status in {"running", "queued"}:
+            try:
+                mark_abandoned(db, run)
+            except Exception:  # noqa: BLE001 - a read must never fail because of the guard
+                db.rollback()
     return {"runs": [serialize_run(run, company_row=company, include_profile=False) for run, company in rows]}
 
 
@@ -83,7 +91,8 @@ def get_run(run_id: str, user: User = Depends(get_current_user), db: Session = D
         raise HTTPException(status_code=404, detail="Research run not found")
     if run.status in {"running", "queued"}:
         try:
-            finalize_run(db, run)
+            if not finalize_run(db, run):
+                mark_abandoned(db, run)
         except Exception:  # noqa: BLE001 - a read must never fail because of the guard
             db.rollback()
     company = db.get(Company, run.company_id)

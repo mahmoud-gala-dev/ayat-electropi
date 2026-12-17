@@ -105,12 +105,16 @@ def reindex_status(user: User = Depends(get_current_user), db: Session = Depends
     stored_dimension = max(set(dimensions), key=dimensions.count) if dimensions else None
     target_dimension = 768 if has_key else 256
     documents = db.query(KbDocument).count()
-    needs_reindex = bool(documents) and (stored_dimension is None or stored_dimension != target_dimension)
+    other_models = [name for name in stored_models if name != f"gemini:{target_model}"]
+    needs_reindex = bool(documents) and (
+        stored_dimension is None or stored_dimension != target_dimension or bool(other_models))
     return {
         "needs_reindex": needs_reindex,
         "stored_dimension": stored_dimension,
         "target_dimension": target_dimension,
         "stored_models": stored_models,
+        "chunks_from_other_models": {name: db.query(KbChunk).filter(KbChunk.embedding_model == name).count()
+                                     for name in other_models},
         "target_model": target_model,
         "has_embedding_key": has_key,
         "documents": db.query(KbDocument).count(),

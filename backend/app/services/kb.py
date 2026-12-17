@@ -378,17 +378,25 @@ def search(
     categories: Optional[Iterable[str]] = None,
     document_ids: Optional[Iterable[str]] = None,
     client=None,
+    meta: Optional[dict] = None,
 ) -> list[dict]:
     if not query.strip():
         return []
     from .gemini import build_client
 
     client = client or build_client(db)
+    embedder = "gemini"
+    embedder_error = ""
     try:
         query_vector = client.embed([query])[0]
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - the reason travels back to the caller
+        embedder = "local"
+        embedder_error = f"{type(exc).__name__}: {exc}"[:300]
         query_vector = local_embed([query])[0]
     vector_results = _pg_search(db, query_vector, top_k, categories, document_ids)
+    if meta is not None:
+        meta.update({"embedder": embedder, "embedder_error": embedder_error,
+                     "ranked_by": "pgvector" if vector_results else "portable cosine"})
     if vector_results:
         return vector_results
     statement = select(KbChunk).join(KbDocument, KbDocument.id == KbChunk.document_id)

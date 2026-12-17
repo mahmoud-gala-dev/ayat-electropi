@@ -89,3 +89,57 @@ def test_non_text_models_stay_out_of_the_picker():
     assert not gemini._is_text_model("gemini-2.5-flash-preview-tts")
     assert not gemini._is_text_model("gemini-3.1-flash-image")
     assert not gemini._is_text_model("text-embedding-004")
+
+
+class ThinkingClient(FakeClient):
+    """Answers like a key whose model refuses one spelling of thinkingConfig."""
+
+    def __init__(self, *, reject_budget: bool = True, reject_level: bool = False):
+        super().__init__(["gemini-3.8-flash"])
+        self.reject_budget = reject_budget
+        self.reject_level = reject_level
+        self.payloads: list[dict] = []
+
+    def _request(self, method, path, payload=None, params=None):
+        if method == "POST":
+            self.payloads.append(payload)
+            config = (payload or {}).get("generationConfig") or {}
+            thinking = config.get("thinkingConfig") or {}
+            if "thinkingBudget" in thinking and self.reject_budget:
+                raise gemini.ProviderError(
+                    "Gemini error 400: Invalid JSON payload received. Unknown name "
+                    '"thinkingBudget" at generationConfig.thinkingConfig', status=400)
+            if "thinkingLevel" in thinking and self.reject_level:
+                raise gemini.ProviderError(
+                    "Gemini error 400: thinkingLevel is not supported by this model", status=400)
+        return super()._request(method, path, payload=payload, params=params)
+
+
+def test_thinking_is_held_back_so_the_answer_has_room_to_finish():
+    client = ThinkingClient(reject_budget=False)
+
+    client.generate("hello", tools=True)
+
+    config = client.payloads[0]["generationConfig"]
+    assert config["thinkingConfig"] == {"thinkingBudget": 0}
+    assert config["maxOutputTokens"] >= 6000
+
+
+def test_an_unknown_thinking_spelling_falls_back_to_the_next_one():
+    client = ThinkingClient(reject_budget=True, reject_level=False)
+
+    result = client.generate("hello", tools=True)
+
+    assert result["text"] == '{"ok": true}'
+    spellings = [p["generationConfig"].get("thinkingConfig") for p in client.payloads]
+    assert spellings[0] == {"thinkingBudget": 0}
+    assert {"thinkingLevel": "low"} in spellings
+
+
+def test_a_model_that_refuses_every_thinking_setting_is_called_without_one():
+    client = ThinkingClient(reject_budget=True, reject_level=True)
+
+    result = client.generate("hello", tools=True)
+
+    assert result["text"] == '{"ok": true}'
+    assert client.payloads[-1]["generationConfig"].get("thinkingConfig") is None

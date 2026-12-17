@@ -425,14 +425,34 @@ class GeminiClient:
         }
 
     # --------------------------------------------------------------- generation
-    def generate(self, prompt: str, *, tools: bool = True, temperature: float = 0.2, max_tokens: int = 6000) -> dict:
+    def _generation_config(self, temperature: float, max_tokens: int, style: str) -> dict:
+        config: dict[str, Any] = {"temperature": temperature, "maxOutputTokens": max_tokens}
+        # Gemini 3 spends part of the output budget on thinking unless it is told how much to spend,
+        # and a grounded answer then gets cut off before its JSON closes. Ask for the smallest budget
+        # the key accepts and fall back through the other spelling when the model refuses one.
+        if style == "budget_zero":
+            config["thinkingConfig"] = {"thinkingBudget": 0}
+        elif style == "level_low":
+            config["thinkingConfig"] = {"thinkingLevel": "low"}
+        return config
+
+    def _build_payload(self, prompt: str, *, tools: bool, temperature: float, max_tokens: int,
+                       style: str) -> dict:
         payload: dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
+            "generationConfig": self._generation_config(temperature, max_tokens, style),
         }
         if tools and self.grounding:
             payload["tools"] = [{"google_search": {}}]
+        return payload
+
+    @staticmethod
+    def _thinking_rejection(exc: Exception) -> bool:
+        message = str(exc).lower()
+        return "thinking" in message and ("400" in message or "invalid" in message)
+
+    def _post(self, payload: dict) -> dict:
         # A retired model answers 404 with "no longer available to new users", and the models
         # endpoint keeps listing it, so the only trustworthy test is the call itself. Try at most
         # three models, never the same one twice, and record which one answered.
@@ -440,8 +460,7 @@ class GeminiClient:
         last_error: Optional[ProviderError] = None
         for _attempt in range(3):
             try:
-                data = self._request("POST", f"models/{self.model}:generateContent", payload)
-                break
+                return self._request("POST", f"models/{self.model}:generateContent", payload)
             except ProviderQuotaError as exc:
                 raised = ProviderQuotaError(f"{exc} (model {self.model})")
                 raised.grounding_refused = bool(payload.get("tools")) and _grounding_specific(str(exc))
@@ -465,10 +484,28 @@ class GeminiClient:
                 )
                 self.model = replacement
                 self.model_source = "fallback"
-        else:
-            raise ProviderError(
-                f"Gemini rejected every model tried ({', '.join(rejected)}): {last_error}", status=502
-            )
+        raise ProviderError(
+            f"Gemini rejected every model tried ({', '.join(rejected)}): {last_error}", status=502
+        )
+
+    def generate(self, prompt: str, *, tools: bool = True, temperature: float = 0.2, max_tokens: int = 6000) -> dict:
+        style = getattr(self, "_thinking_style", "budget_zero")
+        tried = {style}
+        while True:
+            payload = self._build_payload(prompt, tools=tools, temperature=temperature,
+                                          max_tokens=max_tokens, style=style)
+            try:
+                data = self._post(payload)
+                self._thinking_style = style
+                break
+            except ProviderError as exc:
+                if not self._thinking_rejection(exc):
+                    raise
+                nxt = next((candidate for candidate in ("level_low", "none") if candidate not in tried), None)
+                if not nxt:
+                    raise
+                tried.add(nxt)
+                style = nxt
         candidates = data.get("candidates") or []
         if not candidates:
             raise ProviderError("Gemini returned no candidates", code="provider_empty_response")

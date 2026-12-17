@@ -15,6 +15,9 @@ DEFAULTS: dict[str, Any] = {
     "demo_login_email": "demo@ayat.local",
     "gemini_model": settings.gemini_model_default,
     "gemini_embedding_model": settings.embedding_model_default,
+    # Output size asked of the embedder. 768 keeps the vectors in the pgvector column built
+    # for text-embedding-004, so swapping models does not rebuild the index.
+    "gemini_embedding_dimensions": "768",
     "gemini_grounding_enabled": "true",
     # Which service finds the sources a research run reads: tavily (free tier) or google (grounding).
     "research_search_provider": "tavily",

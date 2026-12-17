@@ -583,12 +583,14 @@ class GeminiClient:
         if not texts:
             return []
         model = getattr(self, "embedding_model", "") or settings.embedding_model_default
-        payload = {
-            "requests": [
-                {"model": f"models/{model}", "content": {"parts": [{"text": text[:8000]}]}}
-                for text in texts
-            ]
-        }
+        dimension = int(getattr(self, "embedding_dimensions", 0) or 0)
+        requests = []
+        for text in texts:
+            item = {"model": f"models/{model}", "content": {"parts": [{"text": text[:8000]}]}}
+            if dimension:
+                item["outputDimensionality"] = dimension
+            requests.append(item)
+        payload = {"requests": requests}
         data = self._request("POST", f"models/{model}:batchEmbedContents", payload)
         vectors = [item.get("values", []) for item in data.get("embeddings", [])]
         if len(vectors) != len(texts):
@@ -679,6 +681,10 @@ def build_client(db) -> Any:
         )
         # The embedding model is a setting, not a build constant: it changes when a model retires.
         client.embedding_model = get(db, "gemini_embedding_model") or settings.embedding_model_default
+        try:
+            client.embedding_dimensions = int(get(db, "gemini_embedding_dimensions") or 0)
+        except (TypeError, ValueError):
+            client.embedding_dimensions = 0
         try:
             client.ensure_model()
         except ProviderError:

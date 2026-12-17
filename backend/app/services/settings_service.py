@@ -15,6 +15,9 @@ SECRET_KEYS = {"gemini_api_key", "signalhire_api_key", "tavily_api_key", "demo_l
 # as the analyst's own guidance; the output contract around it stays fixed so a run's result is still
 # readable by the pipeline.
 DEFAULT_RESEARCH_PROMPT = (
+    "اعتمد أولاً على ما ينشره الموقع الرسمي للشركة وعلى الأخبار الحديثة، لا على الأدلة والمجمّعات. "
+    "علّم أي رقم كتقدير عندما لا تذكره صفحة صراحةً، وقل بوضوح أي تصنيف لم تغطه المصادر بدلاً من ملء الفراغ. "
+    "عند تعارض مصدرين استخدم الأحدث، واذكر السنة داخل العبارة إذا كانت المعلومة مرتبطة بزمن.\n"
     "Prioritise pages the company publishes itself and current news over directories and aggregators. "
     "Mark a figure as an estimate when no page states it directly, and say plainly which categories the "
     "sources did not cover instead of filling the gap. Prefer the most recent page when two sources "

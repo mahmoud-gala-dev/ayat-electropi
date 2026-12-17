@@ -306,8 +306,8 @@ export default function Settings() {
           </Button>
           <span className="text-[10px] text-muted">
             {locale === 'ar'
-              ? 'التعليمات الافتراضية مكتوبة بالعربية وتُستخدم كما هي.'
-              : 'The default instructions are written in English and used as they are.'}
+              ? 'التعليمات الافتراضية مكتوبة بالعربية والإنجليزية معاً وتُستخدم كما هي.'
+              : 'The default instructions are written in both Arabic and English and used as they are.'}
           </span>
         </div>
       </Card>

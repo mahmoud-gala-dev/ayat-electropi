@@ -6,6 +6,7 @@ import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
 import { useCanWrite } from '../components/useViewer'
+import { formatDateTime, formatRelative, formatScore } from '../components/format'
 
 export default function History() {
   const { t } = useI18n()
@@ -52,7 +53,7 @@ export default function History() {
       {runs && runs.length > 0 ? (
         <Card className="hidden overflow-x-auto p-0 lg:block">
           <table className="w-full min-w-[640px] text-xs">
-            <thead className="text-[10px] uppercase tracking-wide text-muted">
+            <thead className="sticky top-0 z-10 bg-panelSolid text-[10px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="p-3 text-start">{t('common.company')}</th>
                 <th className="p-3 text-start">{t('common.status')}</th>
@@ -85,6 +86,7 @@ function useRunMenu(run: any, navigate: (path: string) => void) {
 
 /** Phone layout: one card per run instead of a table that has to scroll sideways. */
 function RunCard({ run, navigate }: { run: any; navigate: (path: string) => void }) {
+  const { locale } = useI18n()
   const target = useRunMenu(run, navigate)
   return (
     <div {...target} data-row="run" className="glass lift rounded-2xl p-3">
@@ -93,31 +95,35 @@ function RunCard({ run, navigate }: { run: any; navigate: (path: string) => void
           <span className="block truncate text-sm font-bold">{run.company?.canonical_name || run.company?.name || '—'}</span>
           <span className="block text-[10px] text-muted">{run.company?.country} · {run.depth}</span>
         </button>
-        <span className="text-lg font-extrabold text-violet">{run.score ?? '—'}</span>
+        <span className="text-lg font-extrabold tabular-nums text-violet">{formatScore(run.score, locale)}</span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Badge tone={statusTone(run.status)}>{run.status}</Badge>
         {run.simulated ? <Badge tone="warn">SIM</Badge> : null}
-        <span className="text-[10px] text-muted">{run.created_at?.slice(0, 16).replace('T', ' ')}</span>
+        <span className="text-[10px] text-muted">{formatRelative(run.created_at, locale)}</span>
       </div>
     </div>
   )
 }
 
 function RunRow({ run, navigate }: { run: any; navigate: (path: string) => void }) {
+  const { locale } = useI18n()
   const target = useRunMenu(run, navigate)
   return (
     <tr {...target} data-row="run" className="border-t border-line hover:bg-white/[0.03]">
-      <td className="p-3 font-semibold">
-        <button className="text-start hover:underline" onClick={() => navigate(`/research/${run.id}`)}>{run.company?.canonical_name || run.company?.name || '—'}</button>
+      <td className="max-w-[280px] p-3 font-semibold">
+        <button className="block w-full truncate text-start hover:underline" title={run.company?.canonical_name || run.company?.name || ''} onClick={() => navigate(`/research/${run.id}`)}>{run.company?.canonical_name || run.company?.name || '—'}</button>
         <span className="block text-[10px] text-muted">{run.company?.country} · {run.depth}</span>
       </td>
       <td className="p-3">
         <Badge tone={statusTone(run.status)}>{run.status}</Badge>
         {run.simulated ? <Badge tone="warn" className="ms-1">SIM</Badge> : null}
       </td>
-      <td className="p-3 font-bold">{run.score ?? '—'}</td>
-      <td className="p-3 text-muted">{run.created_at?.slice(0, 16).replace('T', ' ')}</td>
+      <td className="p-3 text-end font-bold tabular-nums">{formatScore(run.score, locale)}</td>
+      <td className="p-3 text-muted">
+        <span className="block">{formatDateTime(run.created_at, locale)}</span>
+        <span className="block text-[10px] text-muted/70">{formatRelative(run.created_at, locale)}</span>
+      </td>
     </tr>
   )
 }

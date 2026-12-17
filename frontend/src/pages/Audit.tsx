@@ -4,6 +4,7 @@ import { Badge, Card, ErrorState, Input, Skeleton, PageHead } from '../component
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
+import { formatDateTime } from '../components/format'
 
 export default function Audit() {
   const { t } = useI18n()
@@ -39,18 +40,12 @@ export default function Audit() {
       {logs?.length ? (
         <Card className="hidden overflow-x-auto p-0 lg:block">
           <table className="w-full min-w-[640px] text-xs">
-            <thead className="text-[10px] uppercase tracking-wide text-muted">
+            <thead className="sticky top-0 z-10 bg-panelSolid text-[10px] uppercase tracking-wide text-muted">
               <tr><th className="p-3 text-start">{t('col.when')}</th><th className="p-3 text-start">{t('col.action')}</th><th className="p-3 text-start">{t('col.user')}</th><th className="p-3 text-start">{t('col.entity')}</th><th className="p-3 text-start">{t('col.status')}</th></tr>
             </thead>
             <tbody>
               {logs.map((log) => (
-                <tr key={log.id} className="border-t border-line">
-                  <td className="p-3 text-muted">{log.ts?.slice(0, 19).replace('T', ' ')}</td>
-                  <td className="p-3 font-semibold">{log.action}</td>
-                  <td className="p-3 text-muted">{log.user_email || '—'}</td>
-                  <td className="p-3 text-muted">{log.entity_type} {log.entity_id?.slice(0, 8)}</td>
-                  <td className="p-3"><Badge tone={log.status === 'ok' ? 'ok' : 'warn'}>{log.status}</Badge></td>
-                </tr>
+                <AuditRow key={log.id} log={log} />
               ))}
             </tbody>
           </table>
@@ -75,5 +70,23 @@ function AuditCard({ log }: { log: any }) {
       <p className="mt-1 text-[10px] text-muted">{log.ts?.slice(0, 19).replace('T', ' ')} · {log.user_email || '—'}</p>
       <p className="mt-1 break-words text-[10px] text-muted">{log.entity_type} {log.entity_id?.slice(0, 8)}</p>
     </div>
+  )
+}
+
+/** One audit entry in the desktop table: a formatted time, and the row menu on right click. */
+function AuditRow({ log }: { log: any }) {
+  const { locale } = useI18n()
+  const target = useContextTarget([
+    { id: 'copy-row', ar: 'نسخ السطر', en: 'Copy row', action: () => copyText(referenceFor([log.ts, log.action, log.user_email, log.entity_type, log.entity_id])) },
+    { id: 'copy-action', ar: 'نسخ الإجراء', en: 'Copy action', action: () => copyText(log.action) }
+  ])
+  return (
+    <tr {...target} data-row="audit" className="border-t border-line hover:bg-white/[0.03]">
+      <td className="whitespace-nowrap p-3 text-muted tabular-nums">{formatDateTime(log.ts, locale)}</td>
+      <td className="p-3 font-semibold">{log.action}</td>
+      <td className="p-3 text-muted">{log.user_email || '—'}</td>
+      <td className="p-3 text-muted">{log.entity_type} {log.entity_id?.slice(0, 8)}</td>
+      <td className="p-3"><Badge tone={log.status === 'ok' ? 'ok' : 'warn'}>{log.status}</Badge></td>
+    </tr>
   )
 }

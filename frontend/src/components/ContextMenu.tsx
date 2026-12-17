@@ -7,6 +7,8 @@ export interface MenuItem {
   en: string
   danger?: boolean
   disabled?: boolean
+  /** Only for a shortcut that is really bound; nothing is bound today, so nothing shows. */
+  hint?: string
   action: () => void
 }
 
@@ -117,7 +119,7 @@ export function ContextMenuProvider({ children, locale }: { children: React.Reac
                 )}
               >
                 <span>{locale === 'ar' ? item.ar : item.en}</span>
-                <span className="text-[9px] uppercase tracking-wide text-muted">{locale === 'ar' ? 'EN' : 'ع'}</span>
+                {item.hint ? <span className="text-[9px] font-semibold uppercase tracking-wide text-muted">{item.hint}</span> : null}
               </button>
             </div>
           ))}

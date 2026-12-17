@@ -68,8 +68,8 @@ export default function Opportunities() {
         <div className="rounded-2xl border border-line bg-white/[0.02] px-3 py-2.5">
           <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'الشركات المشمولة' : 'Companies covered'}</p>
           <p className="mt-0.5 text-2xl font-extrabold leading-none tabular-nums text-ink">
-            {formatNumber(companies.length, locale)}
-            <span className="ms-1.5 text-[12px] font-semibold text-muted">{locale === 'ar' ? 'شركات' : 'companies'}</span>
+            {locale === 'ar' ? arabicCount(companies.length) : `${companies.length}`}
+            {locale === 'ar' ? null : <span className="ms-1.5 text-[12px] font-semibold text-muted">companies</span>}
           </p>
         </div>
         <div className="rounded-2xl border border-line bg-white/[0.02] px-3 py-2.5">
@@ -157,7 +157,7 @@ export default function Opportunities() {
             </div>
           </div>
           <ol className="relative space-y-3 px-4 py-4 ps-16">
-            <span aria-hidden className="absolute inset-y-6 start-[23px] w-px bg-gradient-to-b from-violet/70 via-line to-transparent" />
+            <span aria-hidden className="absolute inset-y-6 start-[23px] w-[2px] rounded bg-line" />
             {group.rows.map((row: any) => (
               <OpportunityRow key={`${row.runId}-${row.id}`} row={row} navigate={navigate} openLabel={t('common.open')} locale={locale} />
             ))}
@@ -166,6 +166,14 @@ export default function Opportunities() {
       ))}
     </div>
   )
+}
+
+/** An Arabic count in words for the small numbers, because ٥ at a glance reads as a zero. */
+function arabicCount(count: number): string {
+  const words = ['لا شركات', 'شركة واحدة', 'شركتان', 'ثلاث شركات', 'أربع شركات', 'خمس شركات',
+    'ست شركات', 'سبع شركات', 'ثماني شركات', 'تسع شركات', 'عشر شركات']
+  if (count >= 0 && count < words.length) return words[count]
+  return `${count.toLocaleString('ar-EG')} شركة`
 }
 
 /** One scored opportunity, as a step on the company's timeline. Right click keeps its three actions. */
@@ -193,20 +201,16 @@ function OpportunityRow({ row, navigate, openLabel, locale }: { row: any; naviga
         data-row="opportunity"
         className="rounded-2xl border border-line bg-white/[0.03] p-3.5 transition hover:border-violet/40 hover:bg-white/[0.05]"
       >
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-[16px] font-extrabold leading-snug text-ink">{serviceLabel(row.service, locale)}</p>
-            <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
-              <span className="rounded-full border border-line px-2 py-0.5 font-semibold text-ink">{departmentLabel(row.department, locale)}</span>
-              {row.simulated ? <span className="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 font-semibold text-warn">{locale === 'ar' ? 'محاكاة' : 'Simulated'}</span> : null}
-            </p>
-          </div>
+        <p className="text-[16px] font-extrabold leading-snug text-ink">{serviceLabel(row.service, locale)}</p>
+        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
+          <span className="rounded-full border border-line px-2 py-0.5 font-semibold text-ink">{departmentLabel(row.department, locale)}</span>
           <Badge tone={tone}>
             {locale === 'ar'
               ? ({ high: 'أولوية عالية', medium: 'أولوية متوسطة', low: 'أولوية منخفضة' } as Record<string, string>)[row.priority] || row.priority
               : row.priority}
           </Badge>
-        </div>
+          {row.simulated ? <span className="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 font-semibold text-warn">{locale === 'ar' ? 'محاكاة' : 'Simulated'}</span> : null}
+        </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={() => navigate(`/reports?run=${row.runId}`)}>
             {locale === 'ar' ? 'فتح التقرير' : 'Open report'}

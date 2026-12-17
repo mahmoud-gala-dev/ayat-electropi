@@ -7,7 +7,7 @@ Version 1.0.0. This file is generated from the OpenAPI schema by
 - Interactive docs: `/docs` (Swagger UI) and `/openapi.json`
 - Base URL: `https://ayat-electropi-production.up.railway.app`
 - Auth: `Authorization: Bearer <jwt>` from `POST /api/auth/login`
-- Endpoints documented here: 65 across 57 paths
+- Endpoints documented here: 66 across 58 paths
 
 ## Contents
 
@@ -433,6 +433,20 @@ Auth: none (public)
 | `200` | Successful Response | untyped in the schema |
 
 ## Integrations and connection tests
+
+### `GET /api/integrations/gemini/models`
+
+**Gemini Models**
+
+The models this key's own account offers, so the picker never shows a retired name.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
 
 ### `GET /api/integrations/signalhire/credits`
 

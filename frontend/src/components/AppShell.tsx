@@ -19,9 +19,16 @@ const NAV = [
   { to: '/contacts', key: 'nav.contacts', icon: Users },
   { to: '/opportunities', key: 'nav.opportunities', icon: Target },
   { to: '/strategist', key: 'nav.strategist', icon: Sparkles },
-  { to: '/reports', key: 'nav.reports', icon: BarChart3 },
-  { to: '/usage', key: 'nav.usage', icon: Wallet },
+  { to: '/reports', key: 'nav.reports', icon: BarChart3 }
+]
+
+/**
+ * The three utility destinations live in the top toolbar, not the sidebar: they are app housekeeping
+ * rather than a section of the product. Same page, same actions, one click from every screen.
+ */
+const TOOLBAR_NAV = [
   { to: '/audit', key: 'nav.audit', icon: Activity },
+  { to: '/usage', key: 'nav.usage', icon: Wallet },
   { to: '/settings', key: 'nav.settings', icon: Settings }
 ]
 
@@ -246,9 +253,33 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <button onClick={() => setLocale('en')} className={clsx('min-h-11 min-w-11 rounded-lg px-2', locale === 'en' ? 'btn-primary' : 'text-muted')}>EN</button>
             <button onClick={() => setLocale('ar')} className={clsx('min-h-11 min-w-11 rounded-lg px-2', locale === 'ar' ? 'btn-primary' : 'text-muted')}>عربي</button>
           </div>
-          <button onClick={toggle} className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-line p-1.5" aria-label="toggle theme">
+          <button onClick={toggle} className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-line p-1.5" aria-label={locale === 'ar' ? 'تبديل الوضع' : 'Toggle theme'} title={locale === 'ar' ? 'الوضع الفاتح أو الداكن' : 'Light or dark mode'}>
             {resolved === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
+          <div className="flex items-center gap-1">
+            {TOOLBAR_NAV.map((item) => {
+              const Icon = item.icon
+              const label = LABELS[item.key]?.[locale === 'ar' ? 0 : 1] || item.to
+              const active = location.pathname === item.to
+              return (
+                <button
+                  key={item.to}
+                  type="button"
+                  onClick={() => navigate(item.to)}
+                  title={label}
+                  aria-label={label}
+                  aria-current={active ? 'page' : undefined}
+                  className={clsx(
+                    'flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-2 text-[11px] font-semibold transition',
+                    active ? 'btn-primary text-white' : 'text-muted hover:text-ink'
+                  )}
+                >
+                  <Icon size={16} className="shrink-0" />
+                  <span className="hidden xl:inline">{label}</span>
+                </button>
+              )
+            })}
+          </div>
           {window.ayatElectron?.isElectron ? (
             <div className="hidden items-center gap-1 sm:flex">
               <button onClick={() => window.ayatElectron?.minimize()} className="rounded-lg px-2 py-1 text-muted hover:text-ink" aria-label="minimize">—</button>
@@ -278,7 +309,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <ul className="mt-3 space-y-1 text-[11px]">
               {shortcuts.map((entry) => (
                 <li key={entry.keys} className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.03] px-2 py-1">
-                  <span>{LABELS[NAV.find((nav) => nav.to === entry.to)?.key || '']?.[locale === 'ar' ? 0 : 1] || entry.to}</span>
+                  <span>{LABELS[[...NAV, ...TOOLBAR_NAV].find((nav) => nav.to === entry.to)?.key || '']?.[locale === 'ar' ? 0 : 1] || entry.to}</span>
                   <kbd className="rounded border border-line px-1.5 py-0.5 text-[10px] font-bold text-muted" dir="ltr">{entry.keys}</kbd>
                 </li>
               ))}

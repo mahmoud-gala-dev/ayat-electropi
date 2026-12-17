@@ -348,8 +348,12 @@ def _pg_search(db: Session, query_vector: list[float], limit: int,
             }
             for row in rows
         ]
-    except Exception:  # noqa: BLE001
-        logger.warning("pgvector query unavailable; using portable cosine ranking")
+    except Exception as exc:  # noqa: BLE001
+        # Postgres aborts the whole transaction when a statement fails, so the portable query that
+        # follows would fail too ("current transaction is aborted"). Roll back first, otherwise the
+        # caller gets a dead session and the run stalls with no error to show for it.
+        db.rollback()
+        logger.warning("pgvector query unavailable (%s); using portable cosine ranking", exc)
         return []
 
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, ProgressBar, RightRail, SectionTitle, Skeleton } from '../components/ui'
+import CompanyContext from '../components/CompanyContext'
 import { departmentLabel, depthLabel, pickText, PRIORITY_TEXT, serviceLabel, statusLabel, useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
@@ -35,6 +36,8 @@ export default function Matching() {
   const averageScore = matches && matches.length ? Math.round(matches.reduce((sum, match) => sum + (Number(match.score) || 0), 0) / matches.length) : null
   const topMatch = matches && matches.length ? [...matches].sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))[0] : null
 
+  const currentRun = runs.find((run: any) => run.id === runId) || runs[0]
+
   return (
     <div className="space-y-4">
       <PageHero
@@ -66,6 +69,16 @@ export default function Matching() {
           ]}
         />
       </PageHero>
+
+      {currentRun ? (
+        <CompanyContext
+          company={currentRun.company?.canonical_name || currentRun.company?.name || ''}
+          runId={currentRun.id}
+          score={currentRun.score}
+          runDate={currentRun.finished_at || currentRun.created_at}
+          current="matching"
+        />
+      ) : null}
 
       {error ? <ErrorState message={error} /> : null}
       {!matches ? <div className="space-y-2">{[0, 1, 2].map((index) => <Skeleton key={index} className="h-24" />)}</div> : null}

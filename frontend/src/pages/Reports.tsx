@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, DateField, EmptyState, ErrorState, Input, Pager, RightRail, SectionTitle, Select, Skeleton, Toolbar } from '../components/ui'
+import CompanyContext from '../components/CompanyContext'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
@@ -192,8 +193,20 @@ export default function Reports() {
     setCompanyFilter(''); setLocaleFilter(''); setFormatFilter(''); setFromDate(''); setToDate(''); setQuery('')
   }
 
+  const currentRun = runs.find((run: any) => run.id === runId)
+
   return (
     <div className="space-y-4">
+
+      {currentRun ? (
+        <CompanyContext
+          company={currentRun.company?.canonical_name || currentRun.company?.name || ''}
+          runId={currentRun.id}
+          score={currentRun.score}
+          runDate={currentRun.finished_at || currentRun.created_at}
+          current="report"
+        />
+      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="display-face text-xl font-extrabold">{t('reports.title')}</h1>

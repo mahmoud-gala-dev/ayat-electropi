@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
+import CompanyContext from '../components/CompanyContext'
 import { departmentLabel, pickText, statusLabel, useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 import { copyText, referenceFor } from '../components/clipboard'
@@ -56,6 +57,8 @@ export default function Contacts() {
 
   const visible = (makers || []).filter((maker) => filter === 'all' || (filter === 'verified' ? maker.verification_status === 'verified' : maker.verification_status !== 'verified'))
 
+  const currentRun = runs.find((run: any) => run.id === runId) || runs[0]
+
   return (
     <div className="space-y-4">
       <PageHero
@@ -86,6 +89,16 @@ export default function Contacts() {
           ]}
         />
       </PageHero>
+
+      {currentRun ? (
+        <CompanyContext
+          company={currentRun.company?.canonical_name || currentRun.company?.name || ''}
+          runId={currentRun.id}
+          score={currentRun.score}
+          runDate={currentRun.finished_at || currentRun.created_at}
+          current="contacts"
+        />
+      ) : null}
 
       {error ? <ErrorState message={error} /> : null}
       {message ? <Card className="text-[11px] text-ok">{message}</Card> : null}

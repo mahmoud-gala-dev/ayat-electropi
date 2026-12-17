@@ -4,7 +4,7 @@ import { Cell, Pie, PieChart, Tooltip } from 'recharts'
 import { ArrowRight, Building2, Search, Sparkles } from 'lucide-react'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, Input, ProgressBar, SectionTitle, Skeleton, Stat, statusTone, useNarrow } from '../components/ui'
-import { useI18n, depthLabel , formatDay } from '../i18n'
+import { useI18n, depthLabel , formatDay, industryLabel } from '../i18n'
 import { useContextMenu, useContextTarget } from '../components/ContextMenu'
 import { useCanWrite } from '../components/useViewer'
 
@@ -62,7 +62,7 @@ export default function Dashboard() {
   const start = () => navigate(query.trim().length >= 2 ? `/research/new?company=${encodeURIComponent(query.trim())}` : '/research/new')
   const totals = data?.totals || {}
   const donut = (data?.opportunities_by_industry || []).map((row: any, index: number) => ({
-    name: row.industry || (locale === 'ar' ? 'غير مصنف' : 'Unclassified'),
+    name: industryLabel(row.industry, locale),
     value: Number(row.count) || 0,
     fill: COLORS[index % COLORS.length]
   }))

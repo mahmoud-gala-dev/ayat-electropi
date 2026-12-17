@@ -361,3 +361,37 @@ export function formatDay(iso: string | null | undefined, locale: string): strin
     day: 'numeric', month: 'short', year: 'numeric'
   })
 }
+
+
+const INDUSTRY_NAMES: Record<string, { ar: string; en: string }> = {
+  'food and beverage manufacturing': { ar: 'تصنيع الأغذية والمشروبات', en: 'Food and beverage manufacturing' },
+  'food and beverage': { ar: 'الأغذية والمشروبات', en: 'Food and beverage' },
+  'food & beverage': { ar: 'الأغذية والمشروبات', en: 'Food & beverage' },
+  packaging: { ar: 'التعبئة والتغليف', en: 'Packaging' },
+  services: { ar: 'الخدمات', en: 'Services' },
+  technology: { ar: 'التقنية', en: 'Technology' },
+  retail: { ar: 'التجزئة', en: 'Retail' },
+  manufacturing: { ar: 'التصنيع', en: 'Manufacturing' },
+  unclassified: { ar: 'غير مصنف', en: 'Unclassified' }
+}
+
+/** An industry as this reader names it: the Arabic view never prints the stored English label. */
+export function industryLabel(value: string | null | undefined, locale: string): string {
+  const raw = String(value || '').trim()
+  const key = raw.toLowerCase()
+  const direct = INDUSTRY_NAMES[key]
+  if (direct) return locale === 'ar' ? direct.ar : direct.en
+  if (locale !== 'ar') return raw || 'Unclassified'
+  for (const [name, labels] of Object.entries(INDUSTRY_NAMES)) {
+    if (name && key.includes(name)) return labels.ar
+  }
+  const words: Record<string, string> = {
+    food: 'الأغذية', beverage: 'المشروبات', beverages: 'المشروبات', dairy: 'الألبان',
+    packaging: 'التعبئة والتغليف', services: 'الخدمات', technology: 'التقنية',
+    retail: 'التجزئة', manufacturing: 'التصنيع', industrial: 'الصناعي', chemicals: 'الكيماويات',
+    pharmaceutical: 'الأدوية', textiles: 'المنسوجات', agriculture: 'الزراعة', energy: 'الطاقة'
+  }
+  const mapped = key.split(/[^a-z]+/).filter(Boolean).map((word) => words[word]).filter(Boolean)
+  if (mapped.length) return Array.from(new Set(mapped)).join(' و')
+  return raw
+}

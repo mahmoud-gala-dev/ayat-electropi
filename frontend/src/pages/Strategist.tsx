@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone, PageHead } from '../components/ui'
+import CompanyContext from '../components/CompanyContext'
 import { useI18n, pickText, providerLabel, statusLabel } from '../i18n'
 import { formatNumber } from '../components/format'
 
@@ -47,11 +48,23 @@ export default function Strategist() {
     ? (/[\u0600-\u06FF]/.test(noteText) ? noteText : '')
     : noteText
 
+  const currentRun = runs.find((run: any) => run.id === runId) || runs[0]
+
   return (
     <div className="space-y-4">
       <Card className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <PageHead ar={t('strategy.title')} en="Sales strategy" />
+
+      {currentRun ? (
+        <CompanyContext
+          company={currentRun.company?.canonical_name || currentRun.company?.name || ''}
+          runId={currentRun.id}
+          score={currentRun.score}
+          runDate={currentRun.finished_at || currentRun.created_at}
+          current="strategist"
+        />
+      ) : null}
           {strategy?.generated_by ? (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Badge tone="violet">{providerLabel(strategy.generated_by, locale)}</Badge>

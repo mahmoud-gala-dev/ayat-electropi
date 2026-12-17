@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Cell, Pie, PieChart, Tooltip } from 'recharts'
 import { ArrowRight, Building2, Search, Sparkles } from 'lucide-react'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, Input, ProgressBar, SectionTitle, Skeleton, Stat, statusTone } from '../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorState, Input, ProgressBar, SectionTitle, Skeleton, Stat, statusTone, useNarrow } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextMenu, useContextTarget } from '../components/ContextMenu'
 
@@ -38,6 +38,8 @@ function RecentRow({ row, navigate }: { row: any; navigate: (path: string) => vo
 
 export default function Dashboard() {
   const { t, locale } = useI18n()
+  const narrow = useNarrow()
+  const companyPlaceholder = narrow ? (locale === 'ar' ? 'اسم الشركة' : 'Company name') : t('dash.placeholder')
   const navigate = useNavigate()
   const { open } = useContextMenu()
   const [data, setData] = useState<any>(null)
@@ -101,7 +103,7 @@ export default function Dashboard() {
             <div className="flex flex-1 items-center gap-2 rounded-xl border border-white/20 bg-[#0b1030]/55 px-3 py-2 backdrop-blur">
               <Building2 size={16} className="text-muted" />
               <Input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && start()}
-                placeholder={t('dash.placeholder')} className="border-0 bg-transparent px-0 py-1" aria-label={t('dash.researchCta')} />
+                placeholder={companyPlaceholder} className="border-0 bg-transparent px-0 py-1" aria-label={t('dash.researchCta')} />
             </div>
             <Button onClick={start} className="sm:px-6"><Search size={16} /> {t('dash.start')}</Button>
           </div>

@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Building2, Search } from 'lucide-react'
 import { api } from '../api/client'
-import { AgentCard, Button, Card, Chips, ErrorState, Input, PageHero, RightRail, SectionTitle } from '../components/ui'
+import { AgentCard, Button, Card, Chips, ErrorState, Input, PageHero, RightRail, SectionTitle, useNarrow } from '../components/ui'
 import { useI18n } from '../i18n'
 
 export default function NewResearch() {
   const { t, locale } = useI18n()
+  const narrow = useNarrow()
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [country, setCountry] = useState('Egypt')
@@ -57,7 +58,7 @@ export default function NewResearch() {
               {t('common.company')} · Company name
               <div className="mt-1 flex items-center gap-2">
                 <Building2 size={16} className="text-muted" />
-                <Input required minLength={2} value={name} onChange={(event) => setName(event.target.value)} placeholder={t('dash.placeholder')} />
+                <Input required minLength={2} value={name} onChange={(event) => setName(event.target.value)} placeholder={narrow ? (locale === 'ar' ? 'اسم الشركة' : 'Company name') : t('dash.placeholder')} />
               </div>
             </label>
             <div className="grid gap-3 sm:grid-cols-2">

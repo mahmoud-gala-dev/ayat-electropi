@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { clsx } from 'clsx'
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
@@ -268,4 +268,18 @@ export function RightRail({ children, ar = 'التفاصيل', en = 'Details' }:
       <div className={clsx('space-y-4', open ? 'block' : 'hidden xl:block')}>{children}</div>
     </div>
   )
+}
+
+/** True below the given width. Used where a placeholder or label has to shorten on phones. */
+export function useNarrow(maxWidth = 480) {
+  const query = `(max-width: ${maxWidth}px)`
+  const [narrow, setNarrow] = useState(() => (typeof window === 'undefined' ? false : window.matchMedia(query).matches))
+  useEffect(() => {
+    const media = window.matchMedia(query)
+    const update = () => setNarrow(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [query])
+  return narrow
 }

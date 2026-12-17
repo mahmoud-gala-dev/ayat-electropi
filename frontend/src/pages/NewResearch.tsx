@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Building2, Search } from 'lucide-react'
 import { api } from '../api/client'
-import { Button, Card, ErrorState, Input, PageHead, Select } from '../components/ui'
+import { AgentCard, Button, Card, Chips, ErrorState, Input, PageHero, SectionTitle } from '../components/ui'
 import { useI18n } from '../i18n'
 
 export default function NewResearch() {
@@ -30,41 +30,75 @@ export default function NewResearch() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <PageHead ar={t('new.title')} en="New company research" hint={t('new.hint')} />
+    <div className="space-y-4">
+      <PageHero
+        ar={t('new.title')}
+        en="New company research"
+        hint={t('new.hint')}
+      >
+        <Chips
+          value={depth}
+          onChange={(id) => setDepth(id as 'quick' | 'deep' | 'advanced')}
+          items={[
+            { id: 'quick', ar: 'بحث سريع', en: 'Quick' },
+            { id: 'deep', ar: 'بحث عميق', en: 'Deep' },
+            { id: 'advanced', ar: 'بحث متقدم', en: 'Advanced' }
+          ]}
+        />
+      </PageHero>
+
       {error ? <ErrorState message={error} /> : null}
-      <Card>
-        <form className="space-y-4" onSubmit={submit}>
-          <label className="block text-xs font-semibold">
-            {t('common.company')} · Company name
-            <div className="mt-1 flex items-center gap-2">
-              <Building2 size={16} className="text-muted" />
-              <Input required minLength={2} value={name} onChange={(event) => setName(event.target.value)} placeholder={t('dash.placeholder')} />
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <Card>
+          <SectionTitle ar={t('new.title')} en="Company details" />
+          <form className="space-y-4" onSubmit={submit}>
+            <label className="block text-xs font-semibold">
+              {t('common.company')} · Company name
+              <div className="mt-1 flex items-center gap-2">
+                <Building2 size={16} className="text-muted" />
+                <Input required minLength={2} value={name} onChange={(event) => setName(event.target.value)} placeholder={t('dash.placeholder')} />
+              </div>
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-xs font-semibold">
+                {t('common.country')}
+                <Input className="mt-1" value={country} onChange={(event) => setCountry(event.target.value)} />
+              </label>
+              <label className="block text-xs font-semibold">
+                {t('common.website')} (optional)
+                <Input className="mt-1" value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="https://" />
+              </label>
             </div>
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-semibold">
-              {t('common.country')}
-              <Input className="mt-1" value={country} onChange={(event) => setCountry(event.target.value)} />
-            </label>
-            <label className="block text-xs font-semibold">
-              {t('common.website')} (optional)
-              <Input className="mt-1" value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="https://" />
-            </label>
-          </div>
-          <label className="block text-xs font-semibold">
-            {t('new.depth')}
-            <Select className="mt-1" value={depth} onChange={(event) => setDepth(event.target.value as any)}>
-              <option value="quick">{locale === 'ar' ? 'سريع' : 'Quick'}</option>
-              <option value="deep">{locale === 'ar' ? 'عميق' : 'Deep'}</option>
-              <option value="advanced">{locale === 'ar' ? 'متقدم' : 'Advanced'}</option>
-            </Select>
-          </label>
-          <Button type="submit" disabled={busy || name.trim().length < 2} className="sticky bottom-20 z-20 w-full shadow-glow lg:static lg:bottom-auto lg:shadow-none">
-            <Search size={16} /> {busy ? t('common.loading') : t('new.submit')}
-          </Button>
-        </form>
-      </Card>
+            <Button type="submit" disabled={busy || name.trim().length < 2} className="sticky bottom-20 z-20 w-full shadow-glow lg:static lg:bottom-auto lg:shadow-none">
+              <Search size={16} /> {busy ? t('common.loading') : t('new.submit')}
+            </Button>
+          </form>
+        </Card>
+
+        <div className="min-w-0 space-y-4">
+          <Card>
+            <SectionTitle ar="ما الذي يحدث بعد ذلك" en="What happens next" />
+            <ol className="space-y-2 text-[11px]">
+              {(locale === 'ar'
+                ? ['تحديد هوية الشركة وتأكيدها', 'بحث موسّع بمصادر وروابط وتواريخ استرجاع', 'تصنيف كل ادعاء: موثق أو تقدير أو استنتاج', 'درجة ملاءمة من 100 مع تفسير كل عامل', 'تقرير جاهز للتصدير']
+                : ['Identify and confirm the company identity', 'Grounded research with source URLs and retrieval dates', 'Every claim typed verified, estimate, inference or unavailable', 'A 0-100 fit score with each factor explained', 'A report ready to export']
+              ).map((step, index) => (
+                <li key={step} className="flex items-start gap-2 rounded-xl border border-line px-3 py-2">
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-violet/20 text-[10px] font-bold text-violet">{index + 1}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+          <AgentCard
+            ar="آية · البحث"
+            en="Aya · Research"
+            statusAr="جاهزة لبدء بحث جديد"
+            statusEn="Ready for a new research run"
+          />
+        </div>
+      </div>
     </div>
   )
 }

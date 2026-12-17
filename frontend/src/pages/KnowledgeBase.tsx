@@ -7,6 +7,14 @@ import { formatNumber } from '../components/format'
 /** Category keys the importer writes, in the reader's language, for the row line. */
 const CATEGORY_LABEL: Record<string, { ar: string; en: string }> = {
   company_profile: { ar: 'ملف تعريفي للشركة', en: 'Company profile' },
+  products_services: { ar: 'المنتجات والخدمات', en: 'Products & services' },
+  technical_capabilities: { ar: 'القدرات التقنية', en: 'Technical capabilities' },
+  case_studies: { ar: 'حالات دراسية', en: 'Case studies' },
+  previous_projects: { ar: 'مشاريع سابقة', en: 'Previous projects' },
+  target_industries: { ar: 'القطاعات المستهدفة', en: 'Target industries' },
+  competitive_advantages: { ar: 'الميزة التنافسية', en: 'Competitive advantages' },
+  marketing_materials: { ar: 'مواد تسويقية', en: 'Marketing materials' },
+  technical_documentation: { ar: 'توثيق تقني', en: 'Technical documentation' },
   service_offering: { ar: 'عرض خدمة', en: 'Service offering' },
   case_study: { ar: 'دراسة حالة', en: 'Case study' },
   pricing: { ar: 'التسعير', en: 'Pricing' },

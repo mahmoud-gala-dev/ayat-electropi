@@ -28,8 +28,13 @@ const ARABIC_ALLOWED = [
   'AYAT', 'ELECTROPI', 'ElectroPi', 'HTML', 'PDF', 'XLSX', 'JSON', 'Word', 'DOCX', 'SIM',
   'Alt', 'EN', 'Esc', 'Cairo', 'Gemini', 'Tavily', 'SignalHire', 'OpenAI', 'Railway', 'Link', 'API',
   'v1.0', 'B2B', 'AI', 'KPI', 'CSV', 'URL', 'RTL', 'MIME', 'KB', 'QA', 'OK', 'ID', 'ZIP',
-  'S.A.E.', 'S.A.E', 'ISO', 'FSSC', 'OEE', 'CMMS', 'ERP'
+  'S.A.E.', 'S.A.E', 'ISO', 'FSSC', 'OEE', 'CMMS', 'ERP',
+  // File extensions named on their own in the upload hint.
+  'html', 'pdf', 'docx', 'xlsx', 'txt', 'md', 'csv', 'json', 'zip'
 ]
+
+/** Machine identifiers: a model name the app talks to is data, not an English word. */
+const MACHINE_ID = /^(?:gemini|gpt|text-embedding|claude|o[1-9])[\w.\-]*$/i
 
 const FILE_OR_URL = /^[\w./:@-]+\.(?:txt|pdf|xlsx|docx|json|html|md|png|jpg|csv|woff2)$|^https?:\/\//i
 const NUMERIC = /^[\d.,:%\-–—/]+$/
@@ -44,14 +49,51 @@ async function companyWords(page: Page): Promise<string[]> {
   return texts.flatMap((text) => text.split(/[^\p{L}\p{N}]+/u)).filter((word) => word.length > 1)
 }
 
-function latinLeaks(text: string, extraAllowed: string[] = []): string[] {
+/**
+ * A document the user uploaded keeps the name he gave the file, and the rule allows file names. Such
+ * a title mixes Arabic and Latin in one string ("ElectroPi-مسودة-المبادرة.html"), so its words are
+ * read from the knowledge-base rows and allowed on both sides instead of being reported as leaks.
+ */
+async function fileNameWords(page: Page): Promise<string[]> {
+  const titles = await page.locator('[data-row="document"] h2').allInnerTexts().catch(() => [])
+  const attributes = await page.locator('main [title]').evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('title') || '')).catch(() => [])
+  const words: string[] = []
+  for (const title of [...titles, ...attributes]) {
+    if (!/\.(?:txt|pdf|xlsx|docx|json|html?|md|png|jpe?g|csv|zip)\s*$/i.test(title.trim())) continue
+    words.push(...title.split(/[^\p{L}\p{N}_.\-]+/u).filter((word) => word.length > 1))
+  }
+  return words
+}
+
+/** Real company names from the app's own records, so data is never reported as an interface leak. */
+async function companyRecords(page: Page): Promise<string[]> {
+  const base = process.env.VITE_API_BASE || ''
+  const names = await page.evaluate(async (apiBase) => {
+    const token = localStorage.getItem('ayat.token') || ''
+    try {
+      const response = await fetch(apiBase + '/api/companies', { headers: { Authorization: 'Bearer ' + token } })
+      const body = await response.json()
+      const rows = body.companies || body.items || []
+      return rows.flatMap((row: any) => [row.name, row.canonical_name]).filter(Boolean) as string[]
+    } catch {
+      return []
+    }
+  }, base).catch(() => [])
+  return names.flatMap((name) => name.split(/[^\p{L}\p{N}]+/u)).filter((word) => word.length > 1)
+}
+
+function latinLeaks(text: string, extraAllowed: string[] = [], fileWords: string[] = []): string[] {
   const tokens = text.match(/[A-Za-z][A-Za-z0-9_.\-/@:]{1,}/g) || []
   const leaks = new Set<string>()
   for (const token of tokens) {
     if (ARABIC_ALLOWED.includes(token)) continue
     if (extraAllowed.includes(token)) continue
     if (FILE_OR_URL.test(token)) continue
+    if (MACHINE_ID.test(token)) continue
     if (NUMERIC.test(token)) continue
+    // A piece of a file name the user gave a document, such as "ElectroPi-" in "ElectroPi-مسودة.html".
+    if (token.length > 1 && fileWords.some((word) => word.includes(token))) continue
     leaks.add(token)
   }
   return [...leaks]
@@ -61,6 +103,19 @@ function arabicLeaks(text: string): string[] {
   const tokens = text.match(/[\u0600-\u06FF][\u0600-\u06FF\s]{1,}/g) || []
   // A company may keep its own Arabic name, so the check reports the tokens and the test decides.
   return [...new Set(tokens.map((token) => token.trim()).filter(Boolean))]
+}
+
+/** Navigate, tolerating the app's own redirect that can interrupt the first load of a route. */
+async function openRoute(page: Page, route: string) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await page.goto('/?v=' + Date.now() + '#' + route, { waitUntil: 'domcontentloaded' })
+      return
+    } catch (error) {
+      if (attempt === 2) throw error
+      await page.waitForTimeout(600)
+    }
+  }
 }
 
 async function signIn(page, locale: 'ar' | 'en') {
@@ -80,10 +135,14 @@ test.describe('bilingual rule', () => {
     await signIn(page, 'ar')
     const problems: string[] = []
     for (const route of ROUTES) {
-      await page.goto('/?v=' + Date.now() + '#' + route)
+      await openRoute(page, route)
       await page.waitForTimeout(2500)
       const text = await page.locator('main').innerText().catch(() => '')
-      const leaks = latinLeaks(text, await companyWords(page))
+      const leaks = latinLeaks(
+        text,
+        [...(await companyWords(page)), ...(await companyRecords(page))],
+        await fileNameWords(page)
+      )
       if (leaks.length) problems.push(`${route}: ${leaks.join(', ')}`)
     }
     expect(problems, `Latin leaks in the Arabic view:\n${problems.join('\n')}`).toEqual([])
@@ -93,10 +152,13 @@ test.describe('bilingual rule', () => {
     await signIn(page, 'en')
     const problems: string[] = []
     for (const route of ROUTES) {
-      await page.goto('/?v=' + Date.now() + '#' + route)
+      await openRoute(page, route)
       await page.waitForTimeout(2500)
       const text = await page.locator('main').innerText().catch(() => '')
-      const leaks = arabicLeaks(text).filter((token) => !COMPANY_ARABIC.some((name) => token.includes(name)))
+      const fileWords = await fileNameWords(page)
+      const leaks = arabicLeaks(text)
+        .filter((token) => !COMPANY_ARABIC.some((name) => token.includes(name)))
+        .filter((token) => !fileWords.some((word) => word.includes(token) || token.includes(word)))
       if (leaks.length) problems.push(`${route}: ${leaks.join(' | ')}`)
     }
     expect(problems, `Arabic leaks in the English view:\n${problems.join('\n')}`).toEqual([])

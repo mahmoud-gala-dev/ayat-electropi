@@ -11,6 +11,16 @@ from ..security import decrypt_secret, encrypt_secret
 
 SECRET_KEYS = {"gemini_api_key", "signalhire_api_key", "tavily_api_key", "demo_login_password"}
 
+# The research instructions the user can edit in Settings. It is written into every research prompt
+# as the analyst's own guidance; the output contract around it stays fixed so a run's result is still
+# readable by the pipeline.
+DEFAULT_RESEARCH_PROMPT = (
+    "Prioritise pages the company publishes itself and current news over directories and aggregators. "
+    "Mark a figure as an estimate when no page states it directly, and say plainly which categories the "
+    "sources did not cover instead of filling the gap. Prefer the most recent page when two sources "
+    "disagree, and name the year in the statement when the fact is time-bound."
+)
+
 DEFAULTS: dict[str, Any] = {
     "demo_login_email": "demo@ayat.local",
     "gemini_model": settings.gemini_model_default,
@@ -36,6 +46,7 @@ DEFAULTS: dict[str, Any] = {
     "company_brand_name": "ElectroPi",
     "export_template": "premium",
     "research_preferences": "prioritize verified sources; flag estimates explicitly",
+    "research_prompt": DEFAULT_RESEARCH_PROMPT,
     "audit_retention_days": "365",
 }
 
@@ -103,6 +114,7 @@ def public_snapshot(db: Session) -> dict[str, Any]:
     snapshot: dict[str, Any] = {}
     for key in DEFAULTS:
         snapshot[key] = get(db, key)
+    snapshot["research_prompt_default"] = DEFAULT_RESEARCH_PROMPT
     snapshot["gemini_api_key_set"] = bool(gemini_key(db))
     snapshot["gemini_api_key_source"] = (
         "database" if get(db, "gemini_api_key") else ("environment" if settings.gemini_api_key_env else "none")

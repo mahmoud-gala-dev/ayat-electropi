@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone, PageHead } from '../components/ui'
 import CompanyContext from '../components/CompanyContext'
-import { useI18n, pickText, providerLabel, statusLabel } from '../i18n'
+import { useI18n, pickText, providerLabel, statusLabel, roleLabel } from '../i18n'
 import { formatNumber } from '../components/format'
 
 export default function Strategist() {
@@ -127,7 +127,7 @@ export default function Strategist() {
                     <p className="text-[16px] font-bold">{draft.subject}</p>
                     <Badge tone={statusTone(draft.status)}>{statusLabel(draft.status, locale)}</Badge>
                   </div>
-                  <p className="text-[12px] text-muted">{t('strategy.toRole')}: {draft.to_role}{draft.language ? ` · ${draft.language === 'ar' ? (locale === 'ar' ? 'العربية' : 'Arabic') : (locale === 'ar' ? 'الإنجليزية' : 'English')}` : ''}</p>
+                  <p className="text-[12px] text-muted">{t('strategy.toRole')}: {roleLabel(draft.to_role, locale)}{draft.language ? ` · ${draft.language === 'ar' ? (locale === 'ar' ? 'العربية' : 'Arabic') : (locale === 'ar' ? 'الإنجليزية' : 'English')}` : ''}</p>
                   <pre className="bidi-text mt-3 whitespace-pre-wrap font-sans text-[15px] leading-8">{draft.body}</pre>
                   <div className="mt-2 flex gap-2">
                     <Button size="sm" onClick={() => api.approveDraft(draft.id).then(load)}>{t('strategy.approve')}</Button>

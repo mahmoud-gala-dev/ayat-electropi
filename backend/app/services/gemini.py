@@ -613,7 +613,8 @@ class GeminiClient:
 
     # ---------------------------------------------------------------- research
     def research(self, name: str, country: str, website: str, depth: str = "quick", preferences: str = "",
-                 search_provider: str = "google", tavily_key: str = "", tavily_max_results: int = 8) -> dict:
+                 search_provider: str = "google", tavily_key: str = "", tavily_max_results: int = 8,
+                 instructions: str = "") -> dict:
         depth = depth if depth in DEPTH_BATCHES else "quick"
         batches = DEPTH_BATCHES[depth]
         max_tokens = DEPTHS[depth]["max_tokens"]
@@ -638,13 +639,15 @@ class GeminiClient:
                                         "reason": "the search returned no results for this part of the profile"})
                     continue
                 prompt = self._tavily_research_prompt(name, country, website, categories, preferences,
-                                                      hits, part=index + 1, parts=len(batches))
+                                                      hits, part=index + 1, parts=len(batches),
+                                                      instructions=instructions)
                 result = self.generate(prompt, tools=False, max_tokens=max_tokens)
                 allowed = tavily_service.allowed_urls(hits)
                 chunks.extend({"url": hit["url"], "title": hit["title"]} for hit in hits)
                 queries.append(query)
             else:
-                prompt = self._research_prompt(name, country, website, categories, preferences, part=index + 1, parts=len(batches))
+                prompt = self._research_prompt(name, country, website, categories, preferences,
+                                               part=index + 1, parts=len(batches), instructions=instructions)
                 result = self.generate(prompt, tools=True, max_tokens=max_tokens)
                 allowed = None
                 chunks.extend(result["grounding_chunks"])
@@ -738,7 +741,8 @@ class GeminiClient:
         }
 
     def _tavily_research_prompt(self, name: str, country: str, website: str, categories: list[str],
-                                 preferences: str, hits: list[dict], *, part: int, parts: int) -> str:
+                                 preferences: str, hits: list[dict], *, part: int, parts: int,
+                                 instructions: str = "") -> str:
         """The strict prompt for a searched, non-grounded run: answer from these results only."""
         from . import tavily as tavily_service
 
@@ -749,6 +753,7 @@ class GeminiClient:
             + (f" (website: {website})" if website else "")
             + f".\n\nCover exactly these categories: {', '.join(categories)}.\n"
             + (f"Analyst preferences: {preferences}\n" if preferences else "")
+            + (f"Analyst instructions, set in the app's settings: {instructions}\n" if instructions else "")
             + f"This is part {part} of {parts}; return only the requested categories.\n\n"
             "You have no search tool. The only information you may use is in the numbered results below.\n"
             "Rules, in order of importance:\n"
@@ -772,7 +777,7 @@ class GeminiClient:
         )
 
     def _research_prompt(self, name: str, country: str, website: str, categories: list[str],
-                         preferences: str, *, part: int, parts: int) -> str:
+                         preferences: str, *, part: int, parts: int, instructions: str = "") -> str:
         return (
             f"Research the company \"{name}\""
             + (f" in {country}" if country else "")
@@ -780,6 +785,7 @@ class GeminiClient:
             + f".\n\nUse Google Search to find current, verifiable information.\n"
             f"Cover exactly these categories: {', '.join(categories)}.\n"
             + (f"Analyst preferences: {preferences}\n" if preferences else "")
+            + (f"Analyst instructions, set in the app's settings: {instructions}\n" if instructions else "")
             + f"This is part {part} of {parts}; return only the requested categories.\n\n"
             "Also list the decision-making roles a B2B vendor should approach (executive, technology, "
             "operations, procurement, maintenance, engineering, digital transformation) with the reason "

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { Badge, Button, Card, ErrorState, Input, PageHero, SectionTitle, Select, Skeleton, Toast } from '../components/ui'
+import { Badge, Button, Card, ErrorState, Input, PageHero, SectionTitle, Select, Skeleton, Textarea, Toast } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useTheme } from '../theme'
 
@@ -92,6 +92,8 @@ export default function Settings() {
   const { t, locale, setLocale } = useI18n()
   const { theme, setTheme } = useTheme()
   const [settings, setSettings] = useState<Record<string, any> | null>(null)
+  // The research instructions are edited as a draft so a half-typed sentence never drives a run.
+  const [promptDraft, setPromptDraft] = useState('')
   const [integrations, setIntegrations] = useState<any>(null)
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
@@ -167,6 +169,10 @@ export default function Settings() {
       setError(err.message)
     }
   }
+
+  useEffect(() => {
+    if (settings && typeof settings.research_prompt === 'string') setPromptDraft(settings.research_prompt)
+  }, [settings?.research_prompt])
 
   const saveGeneral = async (values: Record<string, string>) => {
     setSaving(true)
@@ -267,6 +273,42 @@ export default function Settings() {
               </p>
             </div>
           ) : null}
+        </div>
+      </Card>
+
+      <Card>
+        <SectionTitle ar="تعليمات البحث" en="Research instructions" />
+        <p className="mb-2 text-[11px] leading-6 text-muted">
+          {locale === 'ar'
+            ? 'هذه التعليمات تُرسل مع كل بحث جديد وتوجه ما يبحث عنه النموذج وكيف يصنّف ما يجده. مخطط الإخراج يظل ثابتاً حتى يبقى التقرير قابلاً للقراءة.'
+            : 'These instructions travel with every new research run and steer what the model looks for and how it labels what it finds. The output contract stays fixed so the report is still readable.'}
+        </p>
+        <Textarea
+          className="min-h-[120px] text-[12px] leading-7"
+          value={promptDraft}
+          onChange={(event) => setPromptDraft(event.target.value)}
+          dir="auto"
+        />
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button onClick={() => saveGeneral({ research_prompt: promptDraft })} disabled={saving || promptDraft === settings.research_prompt}>
+            {locale === 'ar' ? 'حفظ التعليمات' : 'Save instructions'}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              const fallback = settings.research_prompt_default || ''
+              setPromptDraft(fallback)
+              saveGeneral({ research_prompt: fallback })
+            }}
+            disabled={saving || promptDraft === (settings.research_prompt_default || '')}
+          >
+            {locale === 'ar' ? 'استعادة الافتراضي' : 'Restore default'}
+          </Button>
+          <span className="text-[10px] text-muted">
+            {locale === 'ar'
+              ? 'التعليمات الافتراضية مكتوبة بالعربية وتُستخدم كما هي.'
+              : 'The default instructions are written in English and used as they are.'}
+          </span>
         </div>
       </Card>
 

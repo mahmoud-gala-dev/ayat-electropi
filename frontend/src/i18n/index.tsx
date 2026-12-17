@@ -433,6 +433,33 @@ export function industryLabel(value: string | null | undefined, locale: string):
  * "مدير المشتريات وسلاسل التوريد (Head of Procurement)". The Arabic reader gets the Arabic part; the
  * English view keeps the full stored title.
  */
+const FUNCTION_NAMES_AR: Record<string, string> = {
+  operations: 'العمليات', operation: 'العمليات', operational: 'العمليات',
+  maintenance: 'الصيانة', engineering: 'الهندسة', quality: 'الجودة',
+  procurement: 'المشتريات', purchasing: 'المشتريات', 'supply chain': 'سلسلة الإمداد',
+  technology: 'التقنية', 'information technology': 'تقنية المعلومات', it: 'تقنية المعلومات',
+  'digital transformation': 'التحول الرقمي', digitization: 'التحول الرقمي',
+  production: 'الإنتاج', manufacturing: 'التصنيع', plant: 'المصنع', factory: 'المصنع',
+  finance: 'المالية', 'human resources': 'الموارد البشرية', hr: 'الموارد البشرية',
+  sales: 'المبيعات', marketing: 'التسويق', executive: 'الإدارة العليا', commercial: 'التجاري',
+  technical: 'الفني', reliability: 'الموثوقية', 'health and safety': 'الصحة والسلامة', hse: 'الصحة والسلامة'
+}
+
+function functionInArabic(text: string): string {
+  const key = text.toLowerCase().replace(/\s+/g, ' ').trim()
+  if (FUNCTION_NAMES_AR[key]) return FUNCTION_NAMES_AR[key]
+  for (const [word, arabic] of Object.entries(FUNCTION_NAMES_AR)) {
+    if (key.includes(word)) return arabic
+  }
+  return ''
+}
+
+/** A job title the Arabic screen can print.
+
+An English title is not left in the Arabic view: the known shape ("Chief Operating Officer", "Head of
+Maintenance", "Operations Manager") is rebuilt in Arabic from the function it names, and an unfamiliar
+title falls back to a neutral Arabic word rather than showing English inside an Arabic sentence.
+*/
 export function roleLabel(value: string | null | undefined, locale: string): string {
   const raw = String(value || '').trim()
   if (!raw) return '—'
@@ -441,5 +468,24 @@ export function roleLabel(value: string | null | undefined, locale: string): str
     .replace(/\s*\(([^)]*)\)\s*/g, (match, inner) => (/[\u0600-\u06FF]/.test(inner) ? match : ' '))
     .replace(/\s{2,}/g, ' ')
     .trim()
-  return stripped || raw
+  if (/[\u0600-\u06FF]/.test(stripped)) return stripped
+  const base = stripped || raw
+  let match = /^chief\s+(.+?)\s+officer$/i.exec(base)
+  if (match) {
+    const fn = functionInArabic(match[1])
+    return fn ? `المدير التنفيذي ل${fn}` : 'مسؤول تنفيذي'
+  }
+  match = /^(?:head|director|vp|vice president|leader)\s+of\s+(.+)$/i.exec(base)
+  if (match) {
+    const fn = functionInArabic(match[1])
+    return fn ? `رئيس ${fn}` : 'مسؤول'
+  }
+  match = /^(.+?)\s+(?:manager|director|lead|head|supervisor)$/i.exec(base)
+  if (match) {
+    const fn = functionInArabic(match[1])
+    return fn ? `مدير ${fn}` : 'مدير'
+  }
+  const whole = functionInArabic(base)
+  if (whole) return `مسؤول ${whole}`
+  return 'مسؤول'
 }

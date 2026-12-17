@@ -38,6 +38,34 @@ function RecentRow({ row, navigate }: { row: any; navigate: (path: string) => vo
   )
 }
 
+/** The integration names on the status card, in the reader's language. */
+const INTEGRATION_NAMES: Record<string, { ar: string; en: string }> = {
+  search_provider: { ar: 'مزوّد البحث', en: 'Search provider' },
+  search: { ar: 'مزوّد البحث', en: 'Search provider' },
+  llm: { ar: 'موديل اللغة', en: 'Language model' },
+  model: { ar: 'موديل اللغة', en: 'Language model' },
+  gemini: { ar: 'جيميناي', en: 'Gemini' },
+  tavily: { ar: 'تافلي', en: 'Tavily' },
+  signalhire: { ar: 'سيجنال هاير', en: 'SignalHire' },
+  embeddings: { ar: 'التضمين النصي', en: 'Embeddings' },
+  database: { ar: 'قاعدة البيانات', en: 'Database' },
+  storage: { ar: 'التخزين', en: 'Storage' },
+  railway: { ar: 'ريلواي', en: 'Railway' },
+  email: { ar: 'البريد', en: 'Email' }
+}
+
+function integrationLabel(key: string, locale: string): string {
+  const entry = INTEGRATION_NAMES[String(key || '').toLowerCase()]
+  if (entry) return locale === 'ar' ? entry.ar : entry.en
+  return locale === 'ar' ? 'تكامل' : String(key || '').replace(/_/g, ' ')
+}
+
+/** The machine name a blocked integration is waiting on, such as GEMINI_API_KEY. */
+function keyForReason(reason: string): string {
+  const match = String(reason || '').match(/[A-Z][A-Z0-9_]{3,}/)
+  return match ? match[0] : '—'
+}
+
 export default function Dashboard() {
   const { t, locale } = useI18n()
   const narrow = useNarrow()
@@ -214,10 +242,16 @@ export default function Dashboard() {
                 {Object.entries(data.integrations).map(([key, value]: [string, any]) => (
                   <div key={key} className="flex items-center justify-between rounded-xl border border-line px-3 py-2 text-[11px]">
                     <div>
-                      <p className="font-bold capitalize">{key}</p>
-                      <p className="text-muted">{value.configured ? (value.model || 'configured') : value.blocked_reason}</p>
+                      <p className="font-bold">{integrationLabel(key, locale)}</p>
+                      <p className="text-muted" dir="auto">
+                        {value.configured
+                          ? (value.model || (locale === 'ar' ? 'مفعّل' : 'configured'))
+                          : (locale === 'ar' ? `يحتاج مفتاحاً: ${keyForReason(value.blocked_reason)}` : value.blocked_reason)}
+                      </p>
                     </div>
-                    <Badge tone={value.configured ? 'ok' : 'bad'}>{value.configured ? 'configured' : 'BLOCKED'}</Badge>
+                    <Badge tone={value.configured ? 'ok' : 'bad'}>
+                      {value.configured ? (locale === 'ar' ? 'جاهز' : 'ready') : (locale === 'ar' ? 'محجوب' : 'blocked')}
+                    </Badge>
                   </div>
                 ))}
               </div>
@@ -256,7 +290,6 @@ export function ExampleCompanies() {
   const navigate = useNavigate()
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState('')
-  if (!canWrite) return null
 
   const run = async (example: { name: string; country: string }) => {
     setBusy(example.name)
@@ -279,7 +312,9 @@ export function ExampleCompanies() {
       {EXAMPLES.map((example) => (
         <button
           key={example.name}
-          onClick={() => run(example)}
+          onClick={() => (canWrite ? run(example) : setFailure(locale === 'ar'
+            ? 'هذا الحساب للقراءة فقط — سجّل الدخول بحسابك لبدء بحث'
+            : 'This account is read-only - sign in with your own account to start a run'))}
           disabled={!!busy}
           className="min-h-9 rounded-full border border-white/25 bg-white/10 px-3 text-[11px] font-semibold text-white backdrop-blur transition hover:border-white/45 hover:bg-white/20 disabled:opacity-50"
         >

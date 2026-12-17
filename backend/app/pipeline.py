@@ -207,6 +207,7 @@ class ResearchPipeline:
                     search_provider=provider,
                     tavily_key=tavily_key,
                     tavily_max_results=int(get(self.db, "tavily_max_results", "8") or 8),
+                    instructions=get(self.db, "research_prompt") or "",
                 )
             except ProviderError as exc:
                 last_error = exc

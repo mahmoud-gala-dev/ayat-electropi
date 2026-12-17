@@ -324,7 +324,7 @@ export default function KnowledgeBase() {
               </div>
             ) : null}
             <div className="grid gap-3 xl:grid-cols-2">
-              {visible.map((document) => <DocumentRow key={document.id} document={document} onChange={load} />)}
+              {visible.map((document) => <DocumentRow key={document.id} document={document} onChange={load} readOnly={readOnly} />)}
             </div>
           </div>
         </div>
@@ -353,14 +353,17 @@ export default function KnowledgeBase() {
   )
 }
 
-function DocumentRow({ document, onChange }: { document: any; onChange: () => void }) {
+function DocumentRow({ document, onChange, readOnly }: { document: any; onChange: () => void; readOnly?: boolean }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [chunks, setChunks] = useState<any[]>([])
   const target = useContextTarget([
     { id: 'open', ar: 'عرض المقاطع', en: 'View chunks', action: () => { setOpen(true); api.kbChunks(document.id).then((payload) => setChunks(payload.chunks)) } },
-    { id: 'reindex', ar: 'إعادة الفهرسة', en: 'Re-index', action: () => api.kbReindex(document.id).then(onChange) },
-    { id: 'delete', ar: 'حذف', en: 'Delete', danger: true, action: () => api.kbDelete(document.id).then(onChange) }
+    // A read-only visitor sees only what it can actually do.
+    ...(readOnly ? [] : [
+      { id: 'reindex', ar: 'إعادة الفهرسة', en: 'Re-index', action: () => api.kbReindex(document.id).then(onChange) },
+      { id: 'delete', ar: 'حذف', en: 'Delete', danger: true, action: () => api.kbDelete(document.id).then(onChange) }
+    ])
   ])
   return (
     <Card {...target}>
@@ -372,8 +375,12 @@ function DocumentRow({ document, onChange }: { document: any; onChange: () => vo
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={document.status === 'ready' ? 'ok' : 'warn'}>{document.status}</Badge>
           <Button size="sm" variant="outline" onClick={() => { setOpen(!open); if (!open) api.kbChunks(document.id).then((payload) => setChunks(payload.chunks)) }}>{t('kb.chunks')}</Button>
-          <Button size="sm" variant="outline" onClick={() => api.kbReindex(document.id).then(onChange)}>{t('kb.reindex')}</Button>
-          <Button size="sm" variant="danger" onClick={() => api.kbDelete(document.id).then(onChange)}>{t('common.delete')}</Button>
+          {readOnly ? null : (
+            <>
+              <Button size="sm" variant="outline" onClick={() => api.kbReindex(document.id).then(onChange)}>{t('kb.reindex')}</Button>
+              <Button size="sm" variant="danger" onClick={() => api.kbDelete(document.id).then(onChange)}>{t('common.delete')}</Button>
+            </>
+          )}
         </div>
       </div>
       {open ? (

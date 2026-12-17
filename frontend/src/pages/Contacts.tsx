@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone, PageHead } from '../components/ui'
+import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, SectionTitle, Skeleton, statusTone } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
 export default function Contacts() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [params] = useSearchParams()
   const [runId, setRunId] = useState(params.get('run') || '')
   const [runs, setRuns] = useState<any[]>([])
@@ -14,6 +14,7 @@ export default function Contacts() {
   const [requests, setRequests] = useState<any[]>([])
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [filter, setFilter] = useState('all')
 
   const load = () => {
     if (!runId) return
@@ -51,50 +52,101 @@ export default function Contacts() {
     }
   }
 
+  const visible = (makers || []).filter((maker) => filter === 'all' || (filter === 'verified' ? maker.verification_status === 'verified' : maker.verification_status !== 'verified'))
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <PageHead ar={t('contacts.title')} en="Contacts and enrichment" />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select value={runId} onChange={(event) => setRunId(event.target.value)} className="rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs">
+      <PageHero
+        ar={t('contacts.title')}
+        en="Contacts and enrichment"
+        hint={locale === 'ar'
+          ? 'صنّاع القرار في الشركة، مع حالة التحقق وموافقة صريحة قبل أي إثراء مدفوع.'
+          : 'Company decision makers with verification state and explicit approval before any paid enrichment.'}
+        action={<Button onClick={request} disabled={!runId}>{t('contacts.approval')}</Button>}
+      >
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <select
+            value={runId}
+            onChange={(event) => setRunId(event.target.value)}
+            className="min-h-11 flex-1 rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs font-semibold"
+            aria-label={locale === 'ar' ? 'الشركة' : 'Company'}
+          >
             {runs.map((run) => <option key={run.id} value={run.id}>{run.company?.canonical_name || run.company?.name}</option>)}
           </select>
-          <Button onClick={request} disabled={!runId}>{t('contacts.approval')}</Button>
         </div>
-      </div>
+        <Chips
+          value={filter}
+          onChange={setFilter}
+          items={[
+            { id: 'all', ar: 'كل الأدوار', en: 'All roles' },
+            { id: 'verified', ar: 'موثّق', en: 'Verified' },
+            { id: 'unverified', ar: 'غير موثّق', en: 'Unverified' }
+          ]}
+        />
+      </PageHero>
 
       {error ? <ErrorState message={error} /> : null}
       {message ? <Card className="text-[11px] text-ok">{message}</Card> : null}
 
-      {requests.length ? (
-        <Card>
-          <SectionTitle ar="طلبات الإثراء" en="Enrichment requests" />
-          <ul className="space-y-2">
-            {requests.map((request) => (
-              <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2 text-[11px]">
-                <span>
-                  <Badge tone={statusTone(request.status)}>{request.status}</Badge>
-                  <span className="ms-2 text-muted">{request.estimated_credits} credits · {request.created_at?.slice(0, 16).replace('T', ' ')}</span>
-                  {request.error ? <span className="ms-2 text-bad">{request.error}</span> : null}
-                </span>
-                {request.status === 'pending_approval' ? (
-                  <span className="flex gap-2">
-                    <Button size="sm" onClick={() => approve(request.id)}>{t('common.approve')}</Button>
-                    <Button size="sm" variant="outline" onClick={() => api.rejectEnrichment(request.id).then(load)}>{t('common.reject')}</Button>
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold">{locale === 'ar' ? 'صنّاع القرار' : 'Decision makers'}</h2>
+              <p className="text-[10px] uppercase tracking-[0.12em] text-muted">Decision makers</p>
+            </div>
+            <Badge tone="cyan">{visible.length}</Badge>
+          </div>
+          {!makers ? <div className="space-y-2">{[0, 1, 2].map((index) => <Skeleton key={index} className="h-20" />)}</div> : null}
+          {makers && makers.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-[11px] text-muted">
+              {locale === 'ar' ? 'تظهر أدوار صنّاع القرار بعد اكتمال بحث.' : 'Decision-maker roles appear after a research run completes.'}
+            </div>
+          ) : null}
+          {makers && makers.length > 0 && visible.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-[11px] text-muted">
+              {locale === 'ar' ? 'لا يوجد دور بهذه الحالة.' : 'No role with this state.'}
+            </div>
+          ) : null}
+          {visible.map((maker) => <MakerRow key={maker.id} maker={maker} onChange={load} labelDelete={t('common.delete')} />)}
+        </div>
 
-      {!makers ? <div className="space-y-2">{[0, 1, 2].map((index) => <Skeleton key={index} className="h-20" />)}</div> : null}
-      {makers && makers.length === 0 ? <EmptyState title={t('common.empty')} body="Decision-maker roles appear after a research run completes." /> : null}
-
-      {makers?.map((maker) => <MakerRow key={maker.id} maker={maker} onChange={load} labelDelete={t('common.delete')} />)}
+        <div className="min-w-0 space-y-4">
+          <Card>
+            <SectionTitle ar="سجل الإثراء" en="Enrichment activity" action={<Badge tone="neutral">{requests.length}</Badge>} />
+            {requests.length ? (
+              <ul className="space-y-2">
+                {requests.map((entry) => (
+                  <li key={entry.id} className="rounded-xl border border-line px-3 py-2 text-[11px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone={statusTone(entry.status)}>{entry.status}</Badge>
+                      <span className="text-muted">{entry.created_at?.slice(0, 16).replace('T', ' ')}</span>
+                    </div>
+                    <p className="mt-1 text-muted">{entry.estimated_credits} credits estimated</p>
+                    {entry.error ? <p className="mt-1 text-bad">{entry.error}</p> : null}
+                    {entry.status === 'pending_approval' ? (
+                      <div className="mt-2 flex gap-2">
+                        <Button size="sm" onClick={() => approve(entry.id)}>{t('common.approve')}</Button>
+                        <Button size="sm" variant="outline" onClick={() => api.rejectEnrichment(entry.id).then(load)}>{t('common.reject')}</Button>
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="rounded-xl border border-dashed border-line px-3 py-8 text-center text-[11px] text-muted">
+                {locale === 'ar' ? 'لا توجد طلبات إثراء بعد.' : 'No enrichment requests yet.'}
+              </div>
+            )}
+          </Card>
+          <AgentCard
+            ar="آية · جهات الاتصال"
+            en="Aya · Contacts"
+            statusAr={makers ? `${makers.length} دور محفوظ` : 'جارٍ التحميل'}
+            statusEn={makers ? `${makers.length} roles stored` : 'Loading'}
+          />
+        </div>
+      </div>
     </div>
   )
 }

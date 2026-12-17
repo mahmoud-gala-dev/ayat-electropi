@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Card, ErrorState, SectionTitle, Skeleton, statusTone } from '../components/ui'
+import { AgentCard, Badge, Card, ErrorState, PageHero, SectionTitle, Skeleton, statusTone } from '../components/ui'
 import { useI18n, label } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
 export default function CompanyProfile() {
   const { companyId = '' } = useParams()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [payload, setPayload] = useState<any>(null)
   const [error, setError] = useState('')
 
@@ -22,32 +22,36 @@ export default function CompanyProfile() {
 
   const company = payload.company
   const run = payload.run
+  const claimCount = payload.categories.reduce((sum: number, category: any) => sum + category.claims.length, 0)
 
   return (
     <div className="space-y-4">
-      <Card>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-extrabold">{company.canonical_name || company.name}</h1>
-            <p className="text-xs text-muted">{company.country} · {company.industry || '—'} · {company.website || '—'}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHero
+        ar={company.canonical_name || company.name}
+        en="Company research"
+        hint={`${company.country || '—'} · ${company.industry || '—'} · ${company.website || '—'}`}
+        action={
+          <>
             <Badge tone={company.identity_status === 'confirmed' ? 'ok' : company.identity_status === 'ambiguous' ? 'warn' : 'neutral'}>
               {t('profile.identity')}: {company.identity_status}
             </Badge>
             {run?.simulated ? <Badge tone="warn">SIMULATED</Badge> : null}
             {run ? <Badge tone={statusTone(run.status)}>{run.status}</Badge> : null}
-          </div>
-        </div>
-        {run?.summary ? <p className="mt-3 text-xs text-muted">{run.summary}</p> : null}
-        {company.identity_notes ? <p className="mt-2 text-[11px] text-muted">{company.identity_notes}</p> : null}
-        <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+          </>
+        }
+      >
+        {run?.summary ? <p className="max-w-3xl text-[11px] leading-relaxed text-muted">{run.summary}</p> : null}
+        {company.identity_notes ? <p className="text-[11px] text-muted">{company.identity_notes}</p> : null}
+        <div className="flex flex-wrap gap-2 text-[11px]">
           <span className="rounded-lg border border-line px-2 py-1">{t('common.score')}: <b>{run?.score ?? '—'}</b></span>
-          <span className="rounded-lg border border-line px-2 py-1">{payload.categories.reduce((sum: number, c: any) => sum + c.claims.length, 0)} claims</span>
+          <span className="rounded-lg border border-line px-2 py-1">{claimCount} claims</span>
           <span className="rounded-lg border border-line px-2 py-1">${(run?.cost_usd ?? 0).toFixed(4)}</span>
+          <span className="rounded-lg border border-line px-2 py-1">{payload.categories.filter((category: any) => category.claims.length).length} categories</span>
         </div>
-      </Card>
+      </PageHero>
 
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 space-y-3">
       {payload.categories.filter((category: any) => category.claims.length).map((category: any) => (
         <Card key={category.category}>
           <SectionTitle ar={label(category.label, 'ar')} en={label(category.label, 'en')} />
@@ -56,6 +60,27 @@ export default function CompanyProfile() {
           </ul>
         </Card>
       ))}
+      </div>
+
+      <div className="min-w-0 space-y-4">
+        <Card>
+          <SectionTitle ar="درجة الملاءمة" en="AI fit score" />
+          <p className="text-4xl font-extrabold text-violet">{run?.score ?? '—'}</p>
+          <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'من 100 · قابل للتفسير' : 'out of 100 · explainable'}</p>
+          <dl className="mt-3 space-y-2 text-[11px]">
+            <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'الادعاءات الموثقة' : 'Claims'}</dt><dd className="font-bold">{claimCount}</dd></div>
+            <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'التكلفة' : 'Cost'}</dt><dd className="font-bold">${(run?.cost_usd ?? 0).toFixed(4)}</dd></div>
+            <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'العمق' : 'Depth'}</dt><dd className="font-bold">{run?.depth || '—'}</dd></div>
+          </dl>
+        </Card>
+        <AgentCard
+          ar="آية · البحث"
+          en="Aya · Research"
+          statusAr={run ? `اكتمل البحث · ${run.status}` : 'لا يوجد بحث'}
+          statusEn={run ? `Research ${run.status}` : 'No research yet'}
+        />
+      </div>
+      </div>
     </div>
   )
 }

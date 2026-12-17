@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, Input, SectionTitle, Select, Skeleton, Textarea, Toast, PageHead } from '../components/ui'
+import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, SectionTitle, Select, Skeleton, Textarea, Toast } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
@@ -15,6 +15,7 @@ export default function KnowledgeBase() {
   const [form, setForm] = useState({ title: '', category: 'company_profile', description: '', text: '' })
   const [busy, setBusy] = useState(false)
   const [url, setUrl] = useState('')
+  const [filter, setFilter] = useState('all')
 
   const load = () => {
     setError('')
@@ -83,42 +84,42 @@ export default function KnowledgeBase() {
     }
   }
 
+  const visible = (documents || []).filter((document) => filter === 'all' || document.category === filter)
+  const totalChunks = (documents || []).reduce((sum, document) => sum + (Number(document.chunk_count) || 0), 0)
+  const readyCount = (documents || []).filter((document) => document.status === 'ready').length
+
   return (
     <div className="space-y-4">
-      <div>
-        <PageHead ar={t('kb.title')} en="Knowledge base" />
-      </div>
+      <PageHero
+        ar={t('kb.title')}
+        en="Knowledge base"
+        hint={locale === 'ar'
+          ? 'المصادر المعتمدة التي يستند إليها البحث والمطابقة، وكل إجابة تُقتبس منها مع مرجعها.'
+          : 'Approved sources behind research and matching. Every answer cites these documents with its reference.'}
+      >
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            className="flex-1"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => event.key === 'Enter' && search()}
+            placeholder={locale === 'ar' ? 'ابحث في القاعدة المعرفية…' : 'Search the knowledge base…'}
+          />
+          <Button onClick={search}>{t('common.search')}</Button>
+        </div>
+        <Chips
+          value={filter}
+          onChange={setFilter}
+          items={[{ id: 'all', ar: 'كل المصادر', en: 'All sources' }, ...categories.map((category) => ({ id: category.key, ar: category.label.ar, en: category.label.en }))]}
+        />
+      </PageHero>
 
       {error ? <ErrorState message={error} onRetry={load} /> : null}
 
-      <Card>
-        <SectionTitle ar="إضافة محتوى" en="Add knowledge" />
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Input placeholder="Title" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
-          <Select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
-            {categories.map((category) => <option key={category.key} value={category.key}>{locale === 'ar' ? category.label.ar : category.label.en}</option>)}
-          </Select>
-        </div>
-        <Textarea className="mt-2" rows={4} placeholder="Paste approved content here…" value={form.text} onChange={(event) => setForm({ ...form, text: event.target.value })} />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Button onClick={addText} disabled={busy || form.title.length < 2 || form.text.length < 20}>{t('kb.addText')}</Button>
-          <label className="cursor-pointer rounded-xl border border-line px-3 py-2 text-xs font-semibold">
-            {t('kb.upload')}
-            <input type="file" className="hidden" accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.html" onChange={(event) => upload(event.target.files?.[0] || null)} />
-          </label>
-          <Input className="w-56" placeholder="https://…" value={url} onChange={(event) => setUrl(event.target.value)} />
-          <Button variant="outline" onClick={importUrl} disabled={busy || !url}>{t('kb.importUrl')}</Button>
-        </div>
-      </Card>
-
-      <Card>
-        <SectionTitle ar="بحث دلالي" en="Semantic search" />
-        <div className="flex gap-2">
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && search()} placeholder="maintenance planning CMMS…" />
-          <Button variant="outline" onClick={search}>{t('common.search')}</Button>
-        </div>
-        {results.length ? (
-          <ul className="mt-2 space-y-2 text-[11px]">
+      {results.length ? (
+        <Card>
+          <SectionTitle ar="نتائج البحث الدلالي" en="Semantic results" action={<Badge tone="cyan">{results.length}</Badge>} />
+          <ul className="space-y-2 text-[11px]">
             {results.map((result) => (
               <li key={result.chunk_id} className="rounded-xl border border-line px-3 py-2">
                 <p className="font-bold">{result.document_title} <span className="text-muted">· {result.score}</span></p>
@@ -126,13 +127,75 @@ export default function KnowledgeBase() {
               </li>
             ))}
           </ul>
-        ) : null}
-      </Card>
+        </Card>
+      ) : null}
 
-      {!documents ? <Skeleton className="h-40" /> : null}
-      {documents && documents.length === 0 ? <EmptyState title={t('common.empty')} body="Upload a PDF, DOCX, XLSX or PPTX, or paste text to build the knowledge base." /> : null}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          <Card>
+            <SectionTitle ar="رفع مصدر جديد" en="Upload a source" />
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Input placeholder={locale === 'ar' ? 'العنوان' : 'Title'} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
+              <Select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
+                {categories.map((category) => <option key={category.key} value={category.key}>{locale === 'ar' ? category.label.ar : category.label.en}</option>)}
+              </Select>
+            </div>
+            <Textarea className="mt-2" rows={4} placeholder={locale === 'ar' ? 'الصق المحتوى المعتمد هنا…' : 'Paste approved content here…'} value={form.text} onChange={(event) => setForm({ ...form, text: event.target.value })} />
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Button onClick={addText} disabled={busy || form.title.length < 2 || form.text.length < 20}>{t('kb.addText')}</Button>
+              <label className="cursor-pointer rounded-xl border border-line px-3 py-2 text-xs font-semibold">
+                {t('kb.upload')}
+                <input type="file" className="hidden" accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.html" onChange={(event) => upload(event.target.files?.[0] || null)} />
+              </label>
+              <Input className="w-56" placeholder="https://…" value={url} onChange={(event) => setUrl(event.target.value)} />
+              <Button variant="outline" onClick={importUrl} disabled={busy || !url}>{t('kb.importUrl')}</Button>
+            </div>
+          </Card>
 
-      {documents?.map((document) => <DocumentRow key={document.id} document={document} onChange={load} />)}
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold">{locale === 'ar' ? 'المصادر المحفوظة' : 'Saved sources'}</h2>
+                <p className="text-[10px] uppercase tracking-[0.12em] text-muted">Saved sources</p>
+              </div>
+              <Badge tone="cyan">{visible.length}</Badge>
+            </div>
+            {!documents ? <Skeleton className="h-40" /> : null}
+            {documents && documents.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-[11px] text-muted">
+                {locale === 'ar' ? 'لا توجد مصادر بعد — ارفع ملفاً أو الصق نصاً لبناء القاعدة المعرفية.' : 'No sources yet — upload a file or paste text to build the knowledge base.'}
+              </div>
+            ) : null}
+            {documents && documents.length > 0 && visible.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-[11px] text-muted">
+                {locale === 'ar' ? 'لا يوجد مصدر في هذا التصنيف.' : 'No source in this category.'}
+              </div>
+            ) : null}
+            <div className="grid gap-3 2xl:grid-cols-2">
+              {visible.map((document) => <DocumentRow key={document.id} document={document} onChange={load} />)}
+            </div>
+          </div>
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <Card>
+            <SectionTitle ar="حالة القاعدة" en="Base status" />
+            <dl className="space-y-2 text-[11px]">
+              <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'المصادر' : 'Sources'}</dt><dd className="font-bold">{documents ? documents.length : '—'}</dd></div>
+              <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'مفهرسة وجاهزة' : 'Ready'}</dt><dd className="font-bold">{documents ? readyCount : '—'}</dd></div>
+              <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'إجمالي المقاطع' : 'Chunks'}</dt><dd className="font-bold">{documents ? totalChunks : '—'}</dd></div>
+              <div className="flex items-center justify-between"><dt className="text-muted">{locale === 'ar' ? 'التصنيفات' : 'Categories'}</dt><dd className="font-bold">{categories.length || '—'}</dd></div>
+            </dl>
+          </Card>
+          <AgentCard
+            ar="آية · قاعدة المعرفة"
+            en="Aya · Knowledge"
+            statusAr={documents ? `${documents.length} مصدر جاهز للاقتباس` : 'جارٍ التحميل'}
+            statusEn={documents ? `${documents.length} sources ready to cite` : 'Loading'}
+          />
+        </div>
+      </div>
+
       {toast ? <Toast message={toast} onClose={() => setToast('')} /> : null}
     </div>
   )

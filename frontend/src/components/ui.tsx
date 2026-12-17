@@ -173,3 +173,70 @@ export function statusTone(status: string): 'ok' | 'warn' | 'bad' | 'neutral' | 
   if (['running', 'queued'].includes(status)) return 'violet'
   return 'neutral'
 }
+
+/**
+ * The page hero every workspace screen opens with: one panel holding the screen title, its English
+ * subtitle, any actions, and the search / filter controls that belong to that screen.
+ */
+export function PageHero({
+  ar, en, hint, action, children
+}: { ar: string; en: string; hint?: string; action?: ReactNode; children?: ReactNode }) {
+  return (
+    <section className="glass rise rounded-2xl p-4 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="display-face text-xl font-extrabold leading-tight sm:text-2xl">{ar}</h1>
+          <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{en}</p>
+          {hint ? <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-muted">{hint}</p> : null}
+        </div>
+        {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
+      </div>
+      {children ? <div className="mt-4 space-y-3">{children}</div> : null}
+    </section>
+  )
+}
+
+/** Single-select filter pills, the row the workspace screens use under their search field. */
+export function Chips({
+  items, value, onChange
+}: { items: { id: string; ar: string; en: string }[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {items.map((item) => {
+        const active = item.id === value
+        return (
+          <button
+            key={item.id}
+            onClick={() => onChange(item.id)}
+            className={clsx(
+              'rounded-full border px-3 py-1 text-[11px] font-semibold transition',
+              active ? 'border-violet/60 bg-violet/15 text-ink' : 'border-line bg-white/[0.02] text-muted hover:text-ink'
+            )}
+            aria-pressed={active}
+          >
+            {item.ar}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** The Aya agent card that sits in the right rail of the research, knowledge and matching screens. */
+export function AgentCard({ ar, en, statusAr, statusEn }: { ar: string; en: string; statusAr: string; statusEn: string }) {
+  return (
+    <div className="glass rounded-2xl p-4">
+      <div className="flex items-center gap-3">
+        <img src="./characters/aya-content.webp" alt="" className="h-12 w-12 rounded-xl object-cover object-top" draggable={false} />
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-extrabold">{ar}</p>
+          <p className="truncate text-[10px] uppercase tracking-[0.12em] text-muted">{en}</p>
+        </div>
+      </div>
+      <div className="mt-3 rounded-xl border border-line bg-white/[0.02] px-3 py-2">
+        <p className="text-[11px] font-semibold">{statusAr}</p>
+        <p className="text-[10px] text-muted">{statusEn}</p>
+      </div>
+    </div>
+  )
+}

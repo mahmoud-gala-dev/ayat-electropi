@@ -136,19 +136,33 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="absolute bottom-3 start-3 end-3 rounded-xl border border-line bg-white/[0.03] p-3 text-[10px] text-muted">
-          <p className="font-bold text-ink">Ayat ElectroPi · v1.0</p>
-          <p className="truncate">{user?.email || '—'}</p>
-          <p className="mt-1 text-[9px] text-muted/80">build {typeof __BUILD_STAMP__ === 'string' ? __BUILD_STAMP__ : 'dev'} UTC</p>
-          <button className="mt-2 flex items-center gap-1 text-bad" onClick={logout}><LogOut size={12} /> {t('common.close') === 'إغلاق' ? 'خروج' : 'Sign out'}</button>
+        <div className="absolute bottom-3 start-3 end-3 rounded-xl border border-line bg-white/[0.03] p-3">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet to-cyan text-[11px] font-black text-white">
+              {(user?.full_name || user?.email || 'A').slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-bold text-ink">{locale === 'ar' ? 'مسؤول تطوير الأعمال' : 'Business Development Lead'}</p>
+              <p className="truncate text-[9px] uppercase tracking-[0.1em] text-muted">{locale === 'ar' ? 'مساحة عمل ذكاء المبيعات' : 'B2B Sales Intelligence Workspace'}</p>
+            </div>
+          </div>
+          <p className="mt-2 truncate text-[10px] text-muted">{user?.email || '—'}</p>
+          <div className="mt-1 flex items-center justify-between gap-2 text-[9px] text-muted/80">
+            <span>build {typeof __BUILD_STAMP__ === 'string' ? __BUILD_STAMP__ : 'dev'} UTC</span>
+            <button className="flex items-center gap-1 text-bad" onClick={logout}><LogOut size={11} /> {locale === 'ar' ? 'خروج' : 'Sign out'}</button>
+          </div>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-bg/80 px-3 py-2.5 backdrop-blur sm:px-5">
           <button className="grid min-h-11 min-w-11 place-items-center rounded-lg lg:hidden" onClick={() => setDrawer(true)} aria-label="open menu"><Menu size={20} /></button>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] uppercase tracking-[0.14em] text-muted">AI-Powered Company Intelligence &amp; Sales Opportunities</p>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="grid h-2 w-2 shrink-0 place-items-center rounded-full bg-ok shadow-[0_0_8px_rgba(34,197,94,0.8)]" aria-hidden />
+            <p className="truncate text-[11px] font-semibold tracking-[0.06em] text-ink">
+              {locale === 'ar' ? 'مساحة عمل ذكاء المبيعات' : 'B2B Sales Intelligence Workspace'}
+            </p>
+            <p className="hidden truncate text-[10px] uppercase tracking-[0.12em] text-muted xl:block">AI-Powered Company Intelligence &amp; Sales Opportunities</p>
           </div>
           <div className="flex items-center gap-1 rounded-xl border border-line p-0.5 text-[11px]">
             <button onClick={() => setLocale('en')} className={clsx('min-h-11 min-w-11 rounded-lg px-2', locale === 'en' ? 'btn-primary' : 'text-muted')}>EN</button>

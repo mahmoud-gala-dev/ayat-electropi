@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Select, Skeleton, PageHead } from '../components/ui'
+import { Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, SectionTitle, Select, Skeleton } from '../components/ui'
 import { useI18n } from '../i18n'
 
 const FORMATS = ['html', 'pdf', 'xlsx', 'json']
@@ -17,6 +17,8 @@ export default function Reports() {
   const [includeContacts, setIncludeContacts] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [query, setQuery] = useState('')
+  const [formatFilter, setFormatFilter] = useState('all')
 
   const load = () => {
     api.reports().then((payload) => setReports(payload.reports)).catch((err) => setError(err.message))
@@ -43,41 +45,45 @@ export default function Reports() {
     }
   }
 
+  const visibleReports = (reports || []).filter((report) => (formatFilter === 'all' || report.format === formatFilter) && (!query.trim() || String(report.filename).toLowerCase().includes(query.trim().toLowerCase())))
+
   return (
     <div className="space-y-4">
-      <div>
-        <PageHead ar={t('reports.title')} en="Export center" />
-      </div>
+      <PageHero
+        ar={t('reports.title')}
+        en="Export center"
+        hint={locale === 'ar'
+          ? 'تقارير عربية وإنجليزية بصيغ HTML و PDF و XLSX و JSON، تُنشأ من السجلات المحفوظة فقط.'
+          : 'Arabic and English reports as HTML, PDF, XLSX and JSON, generated from stored records only.'}
+      >
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input className="flex-1" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={locale === 'ar' ? 'ابحث في التقارير…' : 'Search reports…'} />
+        </div>
+        <Chips
+          value={formatFilter}
+          onChange={setFormatFilter}
+          items={[{ id: 'all', ar: 'كل الصيغ', en: 'All' }, ...FORMATS.map((item) => ({ id: item, ar: item.toUpperCase(), en: item.toUpperCase() }))]}
+        />
+      </PageHero>
 
       {error ? <ErrorState message={error} /> : null}
 
-      <Card>
-        <SectionTitle ar="تصدير جديد" en="New export" />
-        <div className="grid gap-2 sm:grid-cols-4">
-          <select value={runId} onChange={(event) => setRunId(event.target.value)} className="rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs">
-            {runs.map((run) => <option key={run.id} value={run.id}>{run.company?.canonical_name || run.company?.name}</option>)}
-          </select>
-          <Select value={format} onChange={(event) => setFormat(event.target.value)}>
-            {FORMATS.map((item) => <option key={item} value={item}>{item.toUpperCase()}</option>)}
-          </Select>
-          <Select value={reportLocale} onChange={(event) => setReportLocale(event.target.value as 'ar' | 'en')}>
-            <option value="en">English</option>
-            <option value="ar">العربية</option>
-          </Select>
-          <Button onClick={create} disabled={busy || !runId}>{busy ? t('common.loading') : t('reports.generate')}</Button>
-        </div>
-        <label className="mt-2 flex items-center gap-2 text-[11px] text-muted">
-          <input type="checkbox" checked={includeContacts} onChange={(event) => setIncludeContacts(event.target.checked)} />
-          {t('common.includeContacts')}
-        </label>
-      </Card>
-
-      {!reports ? <Skeleton className="h-40" /> : null}
-      {reports && reports.length === 0 ? <EmptyState title={t('common.empty')} body="Exports you generate appear here with a download link." /> : null}
-      {reports?.length ? (
-        <div className="grid gap-2 lg:hidden">
-          {reports.map((report) => (
-            <div key={report.id} className="glass rounded-2xl p-3">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold">{locale === 'ar' ? 'التقارير المُنشأة' : 'Generated reports'}</h2>
+              <p className="text-[10px] uppercase tracking-[0.12em] text-muted">Generated reports</p>
+            </div>
+            <Badge tone="cyan">{visibleReports.length}</Badge>
+          </div>
+          {reports && reports.length > 0 && visibleReports.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-[11px] text-muted">
+              {locale === 'ar' ? 'لا يوجد تقرير مطابق للتصفية.' : 'No report matches this filter.'}
+            </div>
+          ) : null}
+          {visibleReports.map((report) => (
+            <Card key={report.id} className="lg:hidden">
               <p className="break-all text-[12px] font-semibold">{report.filename}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted">
                 <Badge tone="violet">{report.format}</Badge>
@@ -88,33 +94,71 @@ export default function Reports() {
                 <Button size="sm" variant="outline" className="min-h-11 flex-1" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
                 <Button size="sm" variant="danger" className="min-h-11" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button>
               </div>
-            </div>
+            </Card>
           ))}
+          {visibleReports.length ? (
+            <Card className="hidden overflow-x-auto p-0 lg:block">
+              <table className="w-full min-w-[560px] text-xs">
+                <thead className="text-[10px] uppercase tracking-wide text-muted">
+                  <tr><th className="p-3 text-start">{t('col.file')}</th><th className="p-3 text-start">{t('col.format')}</th><th className="p-3 text-start">{t('col.locale')}</th><th className="p-3 text-start">{t('col.size')}</th><th className="p-3" /></tr>
+                </thead>
+                <tbody>
+                  {visibleReports.map((report) => (
+                    <tr key={report.id} className="border-t border-line">
+                      <td className="p-3 font-semibold">{report.filename}</td>
+                      <td className="p-3"><Badge tone="violet">{report.format}</Badge></td>
+                      <td className="p-3">{report.locale}</td>
+                      <td className="p-3 text-muted">{Math.round(report.size_bytes / 1024)} KB</td>
+                      <td className="p-3 text-end">
+                        <Button size="sm" variant="outline" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
+                        <Button size="sm" variant="danger" className="ms-2" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          ) : null}
         </div>
-      ) : null}
 
-      {reports?.length ? (
-        <Card className="hidden overflow-x-auto p-0 lg:block">
-          <table className="w-full min-w-[560px] text-xs">
-            <thead className="text-[10px] uppercase tracking-wide text-muted">
-              <tr><th className="p-3 text-start">{t('col.file')}</th><th className="p-3 text-start">{t('col.format')}</th><th className="p-3 text-start">{t('col.locale')}</th><th className="p-3 text-start">{t('col.size')}</th><th className="p-3" /></tr>
-            </thead>
-            <tbody>
-              {reports.map((report) => (
-                <tr key={report.id} className="border-t border-line">
-                  <td className="p-3 font-semibold">{report.filename}</td>
-                  <td className="p-3"><Badge tone="violet">{report.format}</Badge></td>
-                  <td className="p-3">{report.locale}</td>
-                  <td className="p-3 text-muted">{Math.round(report.size_bytes / 1024)} KB</td>
-                  <td className="p-3 text-end">
-                    <Button size="sm" variant="outline" onClick={() => api.download(report.id, report.filename)}>{t('common.download')}</Button>
-                    <Button size="sm" variant="danger" className="ms-2" onClick={() => api.deleteReport(report.id).then(load)}>{t('common.delete')}</Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+        <div className="min-w-0 space-y-4">
+          <Card>
+            <SectionTitle ar="إعدادات التصدير" en="Export settings" />
+            <div className="space-y-2">
+              <select value={runId} onChange={(event) => setRunId(event.target.value)} className="min-h-11 w-full rounded-xl border border-line bg-panelSolid px-3 py-2 text-xs font-semibold" aria-label={locale === 'ar' ? 'الشركة' : 'Company'}>
+                {runs.map((run) => <option key={run.id} value={run.id}>{run.company?.canonical_name || run.company?.name}</option>)}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                {FORMATS.map((item) => (
+                  <button
+                    key={item}
+                    onClick={() => setFormat(item)}
+                    className={format === item ? 'rounded-xl border border-violet/60 bg-violet/15 px-3 py-3 text-[11px] font-bold' : 'rounded-xl border border-line bg-white/[0.02] px-3 py-3 text-[11px] font-semibold text-muted'}
+                    aria-pressed={format === item}
+                  >
+                    {item.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              <Select value={reportLocale} onChange={(event) => setReportLocale(event.target.value as 'ar' | 'en')}>
+                <option value="ar">العربية</option>
+                <option value="en">English</option>
+              </Select>
+              <label className="flex items-center gap-2 text-[11px] text-muted">
+                <input type="checkbox" checked={includeContacts} onChange={(event) => setIncludeContacts(event.target.checked)} />
+                {t('common.includeContacts')}
+              </label>
+              <Button className="w-full" onClick={create} disabled={busy || !runId}>{busy ? t('common.loading') : t('reports.generate')}</Button>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {!reports ? <Skeleton className="h-40" /> : null}
+      {reports && reports.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-[11px] text-muted">
+          {locale === 'ar' ? 'التقارير التي تنشئها تظهر هنا مع رابط تنزيل.' : 'Exports you generate appear here with a download link.'}
+        </div>
       ) : null}
     </div>
   )

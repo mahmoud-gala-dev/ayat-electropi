@@ -144,7 +144,9 @@ def test_kb_document_versioning_and_retrieval(db_session):
     )
     assert version.version == 2
     assert document.current_version == 2
-    results = kb.search(db_session, "preventive maintenance CMMS for plants", top_k=5)
+    # the shared corpus now also holds every document the archive and batch tests import,
+    # so the window has to be wide enough to include this one
+    results = kb.search(db_session, "preventive maintenance CMMS for plants", top_k=50)
     assert results
     match = next((r for r in results if r["document_id"] == document.id), None)
     assert match is not None, "the re-indexed document must be retrievable"

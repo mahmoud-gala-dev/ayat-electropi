@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone, PageHead } from '../components/ui'
 import { useI18n, pickText, providerLabel, statusLabel } from '../i18n'
+import { formatNumber } from '../components/format'
 
 export default function Strategist() {
   const { t, locale } = useI18n()
@@ -78,7 +79,7 @@ export default function Strategist() {
             {content.confidence ? (
               <p className="mt-4 flex flex-wrap items-center gap-2 text-[13px] text-muted">
                 <span className="font-semibold text-ink">{locale === 'ar' ? 'الثقة' : 'Confidence'}:</span>
-                <span className="tabular-nums">{content.confidence.level}</span>
+                <span className="tabular-nums">{formatNumber(content.confidence.level, locale, 2)}</span>
                 {confidenceNote ? <span>· {confidenceNote}</span> : null}
               </p>
             ) : null}

@@ -66,7 +66,7 @@ export default function Opportunities() {
       <div className="grid gap-2 sm:grid-cols-3">
         <div className="rounded-2xl border border-line bg-white/[0.02] px-3 py-2.5">
           <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'الشركات المشمولة' : 'Companies covered'}</p>
-          <p className="mt-0.5 text-lg font-extrabold tabular-nums text-ink">{formatNumber(companies.length, locale)}</p>
+          <p className="mt-0.5 text-lg font-extrabold tabular-nums text-ink">{formatNumber(companies.length, locale)} <span className="text-[11px] font-semibold text-muted">{locale === 'ar' ? 'شركات' : 'companies'}</span></p>
         </div>
         <div className="rounded-2xl border border-line bg-white/[0.02] px-3 py-2.5">
           <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{locale === 'ar' ? 'أعلى درجة ملاءمة' : 'Top match score'}</p>

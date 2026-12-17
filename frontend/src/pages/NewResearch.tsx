@@ -54,10 +54,9 @@ function ResearchTour() {
   return (
     <Card className="border-violet/40 bg-violet/[0.06]">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <SectionTitle
-          ar="ثلاث خطوات، وكل واحدة تعطيك شيئًا مختلفًا"
-          en="Three steps, each one gives you something different"
-        />
+        <h2 className="text-sm font-bold text-ink">
+          {ar ? 'ثلاث خطوات، وكل واحدة تعطيك شيئًا مختلفًا' : 'Three steps, each one gives you something different'}
+        </h2>
         <Button size="sm" variant="outline" onClick={finish}>{ar ? 'تم' : 'Got it'}</Button>
       </div>
       <ol className="mt-2 grid gap-2 sm:grid-cols-3">

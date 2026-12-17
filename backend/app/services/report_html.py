@@ -662,6 +662,19 @@ def render_report(data: dict, locale: str) -> str:
 
     # ---- executive summary
     summary = _fit_text(company.get("summary"), locale)
+    if not summary and str(company.get("summary") or "").strip():
+        # The run wrote its summary in the other language and it has not been translated. Saying so is
+        # better than a report that silently opens without a summary.
+        parts.append("<section class='card'>")
+        parts.append(f"<h2>{esc(_t('summary', locale))}</h2>")
+        parts.append(
+            "<p class='small muted'>"
+            + esc("ملخص هذه النتيجة مسجّل باللغة الأخرى ولم يُترجم بعد، ولهذا لا يظهر هنا."
+                  if locale == "ar"
+                  else "This run's summary was recorded in the other language and has not been translated, so it is not printed here.")
+            + "</p>"
+        )
+        parts.append("</section>")
     if summary:
         parts.append("<section class='card'>")
         parts.append(f"<h2>{esc(_t('summary', locale))}</h2>")

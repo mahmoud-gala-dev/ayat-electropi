@@ -11,11 +11,19 @@ export default function Login() {
   // The demo login is a read-only account. The server hands its credentials to this screen so the
   // public source never carries a password, and the admin account is never pre-filled.
   const [demo, setDemo] = useState<{ enabled: boolean; email?: string; password?: string } | null>(null)
+  const [sessionEnded, setSessionEnded] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [service, setService] = useState(apiBase())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    const onEnded = () => setSessionEnded(true)
+    window.addEventListener('ayat:session-ended', onEnded)
+    if (window.location.hash.includes('session-ended')) setSessionEnded(true)
+    return () => window.removeEventListener('ayat:session-ended', onEnded)
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -69,6 +77,11 @@ export default function Login() {
           <h1 className="text-xl font-extrabold gradient-text">Ayat ElectroPi</h1>
           <p className="text-xs text-muted">{t('app.tagline')}</p>
         </div>
+        {sessionEnded ? (
+          <p className="mb-3 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-[11px] text-warn">
+            Your session ended. Sign in again with your admin account.
+          </p>
+        ) : null}
         <button
           type="button"
           onClick={() => demo?.enabled && demo.email && demo.password && signIn(demo.email, demo.password)}

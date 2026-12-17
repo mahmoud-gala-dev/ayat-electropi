@@ -101,6 +101,20 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
     } catch {
       /* non JSON error body */
     }
+    if (response.status === 401) {
+      // A stale or revoked token is not a page error: end the session and send the person to sign in.
+      setToken(null)
+      if (!window.location.hash.startsWith('#/login')) {
+        window.dispatchEvent(new CustomEvent('ayat:session-ended'))
+        window.location.hash = '#/login'
+      }
+      throw new ApiError(401, 'Your session ended. Sign in again to continue.')
+    }
+    if (response.status === 403) {
+      // Reaching a page from the sidebar and being told "insufficient permissions" is a dead end.
+      // Say what the account is and what to do about it.
+      throw new ApiError(403, 'This account is read-only. Sign in with the admin account to change settings, keys or access.')
+    }
     throw new ApiError(response.status, String(detail))
   }
   if (response.status === 204) return undefined as T

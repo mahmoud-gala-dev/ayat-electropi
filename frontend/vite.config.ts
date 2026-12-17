@@ -12,16 +12,23 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      includeAssets: ['icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'fonts/*.woff2'],
+      includeAssets: ['icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon-180.png', 'fonts/*.woff2'],
       workbox: {
-        // Self-hosted fonts are part of the offline shell, not just the JS bundle.
-        globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp,jpg}'],
+        // Self-hosted fonts and the scene art are part of the offline shell, not just the JS bundle.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,jpg,webp}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // A new build takes over on the next load instead of waiting behind a cached shell.
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        navigateFallback: 'index.html'
+        navigateFallback: 'index.html',
+        runtimeCaching: [
+          {
+            urlPattern: /\/api\/(meta|health)$/,
+            handler: 'NetworkFirst',
+            options: { cacheName: 'ayat-api-shell', networkTimeoutSeconds: 4 }
+          }
+        ]
       },
       manifest: {
         name: 'Ayat ElectroPi - آيات إلكتروبي',
@@ -34,21 +41,13 @@ export default defineConfig({
         start_url: './index.html',
         scope: './',
         lang: 'ar',
+        dir: 'rtl',
+        categories: ['business', 'productivity'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-        ]
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,jpg}'],
-        navigateFallback: 'index.html',
-        runtimeCaching: [
-          {
-            urlPattern: /\/api\/(meta|health)$/,
-            handler: 'NetworkFirst',
-            options: { cacheName: 'ayat-api-shell', networkTimeoutSeconds: 4 }
-          }
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }
         ]
       },
       devOptions: { enabled: false }

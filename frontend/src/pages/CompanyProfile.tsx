@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { AgentCard, Badge, Card, ErrorState, PageHero, SectionTitle, Skeleton, statusTone } from '../components/ui'
+import { AgentCard, Badge, Card, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
 import { useI18n, label } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
@@ -62,7 +62,7 @@ export default function CompanyProfile() {
       ))}
       </div>
 
-      <div className="min-w-0 space-y-4">
+      <RightRail ar="درجة الملاءمة" en="AI fit score">
         <Card>
           <SectionTitle ar="درجة الملاءمة" en="AI fit score" />
           <p className="text-4xl font-extrabold text-violet">{run?.score ?? '—'}</p>
@@ -79,7 +79,7 @@ export default function CompanyProfile() {
           statusAr={run ? `اكتمل البحث · ${run.status}` : 'لا يوجد بحث'}
           statusEn={run ? `Research ${run.status}` : 'No research yet'}
         />
-      </div>
+      </RightRail>
       </div>
     </div>
   )

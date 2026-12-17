@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Building2, Search } from 'lucide-react'
 import { api } from '../api/client'
-import { AgentCard, Button, Card, Chips, ErrorState, Input, PageHero, SectionTitle } from '../components/ui'
+import { AgentCard, Button, Card, Chips, ErrorState, Input, PageHero, RightRail, SectionTitle } from '../components/ui'
 import { useI18n } from '../i18n'
 
 export default function NewResearch() {
@@ -76,7 +76,7 @@ export default function NewResearch() {
           </form>
         </Card>
 
-        <div className="min-w-0 space-y-4">
+        <RightRail ar="ما الذي يحدث بعد ذلك" en="What happens next">
           <Card>
             <SectionTitle ar="ما الذي يحدث بعد ذلك" en="What happens next" />
             <ol className="space-y-2 text-[11px]">
@@ -97,7 +97,7 @@ export default function NewResearch() {
             statusAr="جاهزة لبدء بحث جديد"
             statusEn="Ready for a new research run"
           />
-        </div>
+        </RightRail>
       </div>
     </div>
   )

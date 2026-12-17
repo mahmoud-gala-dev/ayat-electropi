@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, ProgressBar, SectionTitle, Skeleton } from '../components/ui'
+import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, ProgressBar, RightRail, SectionTitle, Skeleton } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
@@ -116,7 +116,7 @@ export default function Matching() {
       ))}
       </div>
 
-      <div className="min-w-0 space-y-4">
+      <RightRail ar="ملخص المطابقة" en="Match summary">
         <Card>
           <SectionTitle ar="ملخص المطابقة" en="Match summary" />
           <dl className="space-y-2 text-[11px]">
@@ -145,7 +145,7 @@ export default function Matching() {
           statusAr={topMatch ? `أعلى تطابق: ${topMatch.service}` : 'لا توجد مطابقات بعد'}
           statusEn={topMatch ? `Best fit: ${topMatch.service}` : 'No matches yet'}
         />
-      </div>
+      </RightRail>
       </div>
     </div>
   )

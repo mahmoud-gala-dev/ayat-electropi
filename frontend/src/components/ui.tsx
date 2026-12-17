@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { clsx } from 'clsx'
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
@@ -239,6 +240,32 @@ export function AgentCard({ ar, en, statusAr, statusEn }: { ar: string; en: stri
         <p className="text-[11px] font-semibold">{statusAr}</p>
         <p className="text-[10px] text-muted">{statusEn}</p>
       </div>
+    </div>
+  )
+}
+
+/**
+ * The right-hand rail of a workspace screen. On wide screens it is a column beside the main
+ * content; on phones it collapses behind a full-width toggle so the main content is not buried
+ * under summary cards. One render, two presentations.
+ */
+export function RightRail({ children, ar = 'التفاصيل', en = 'Details' }: { children: ReactNode; ar?: string; en?: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="min-w-0">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="glass mb-3 flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-xs font-bold xl:hidden"
+      >
+        <span className="text-start">
+          {ar}
+          <span className="ms-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted">{en}</span>
+        </span>
+        <span aria-hidden className="text-base leading-none">{open ? '\u2212' : '+'}</span>
+      </button>
+      <div className={clsx('space-y-4', open ? 'block' : 'hidden xl:block')}>{children}</div>
     </div>
   )
 }

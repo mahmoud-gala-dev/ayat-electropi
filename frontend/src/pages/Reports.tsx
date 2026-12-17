@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, SectionTitle, Select, Skeleton } from '../components/ui'
+import { Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, RightRail, SectionTitle, Select, Skeleton } from '../components/ui'
 import { useI18n } from '../i18n'
 
 const FORMATS = ['html', 'pdf', 'xlsx', 'json']
@@ -121,7 +121,7 @@ export default function Reports() {
           ) : null}
         </div>
 
-        <div className="min-w-0 space-y-4">
+        <RightRail ar="إعدادات التصدير" en="Export settings">
           <Card>
             <SectionTitle ar="إعدادات التصدير" en="Export settings" />
             <div className="space-y-2">
@@ -151,7 +151,7 @@ export default function Reports() {
               <Button className="w-full" onClick={create} disabled={busy || !runId}>{busy ? t('common.loading') : t('reports.generate')}</Button>
             </div>
           </Card>
-        </div>
+        </RightRail>
       </div>
 
       {!reports ? <Skeleton className="h-40" /> : null}

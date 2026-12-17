@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, SectionTitle, Skeleton, statusTone } from '../components/ui'
+import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
@@ -111,7 +111,7 @@ export default function Contacts() {
           {visible.map((maker) => <MakerRow key={maker.id} maker={maker} onChange={load} labelDelete={t('common.delete')} />)}
         </div>
 
-        <div className="min-w-0 space-y-4">
+        <RightRail ar="سجل الإثراء" en="Enrichment activity">
           <Card>
             <SectionTitle ar="سجل الإثراء" en="Enrichment activity" action={<Badge tone="neutral">{requests.length}</Badge>} />
             {requests.length ? (
@@ -145,7 +145,7 @@ export default function Contacts() {
             statusAr={makers ? `${makers.length} دور محفوظ` : 'جارٍ التحميل'}
             statusEn={makers ? `${makers.length} roles stored` : 'Loading'}
           />
-        </div>
+        </RightRail>
       </div>
     </div>
   )

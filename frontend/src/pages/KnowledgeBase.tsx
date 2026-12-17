@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, SectionTitle, Select, Skeleton, Textarea, Toast } from '../components/ui'
+import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, Input, PageHero, RightRail, SectionTitle, Select, Skeleton, Textarea, Toast } from '../components/ui'
 import { useI18n } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
@@ -177,7 +177,7 @@ export default function KnowledgeBase() {
           </div>
         </div>
 
-        <div className="min-w-0 space-y-4">
+        <RightRail ar="حالة القاعدة" en="Base status">
           <Card>
             <SectionTitle ar="حالة القاعدة" en="Base status" />
             <dl className="space-y-2 text-[11px]">
@@ -193,7 +193,7 @@ export default function KnowledgeBase() {
             statusAr={documents ? `${documents.length} مصدر جاهز للاقتباس` : 'جارٍ التحميل'}
             statusEn={documents ? `${documents.length} sources ready to cite` : 'Loading'}
           />
-        </div>
+        </RightRail>
       </div>
 
       {toast ? <Toast message={toast} onClose={() => setToast('')} /> : null}

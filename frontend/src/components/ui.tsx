@@ -353,13 +353,11 @@ export function AgentCard({ ar, en, statusAr, statusEn }: { ar: string; en: stri
       <div className="flex items-center gap-3">
         <img src="./characters/aya-content.webp" alt="" className="h-12 w-12 rounded-xl object-cover object-top" draggable={false} />
         <div className="min-w-0">
-          <p className="truncate text-[13px] font-extrabold">{ar}</p>
-          {locale === 'en' ? <p className="truncate text-[10px] uppercase tracking-[0.12em] text-muted">{en}</p> : null}
+          <p className="truncate text-[13px] font-extrabold">{locale === 'en' ? en : ar}</p>
         </div>
       </div>
       <div className="mt-3 rounded-xl border border-line bg-white/[0.02] px-3 py-2">
-        <p className="text-[11px] font-semibold">{statusAr}</p>
-        {locale === 'en' ? <p className="text-[10px] text-muted">{statusEn}</p> : null}
+        <p className="text-[11px] font-semibold">{locale === 'en' ? statusEn || statusAr : statusAr}</p>
       </div>
     </div>
   )

@@ -123,7 +123,7 @@ export default function Dashboard() {
               <div className="chain-step flex-1">
                 <span className="me-1 font-black text-violet">{index + 1}</span>
                 <span className="text-[11px] font-semibold">{locale === 'ar' ? step.ar : step.en}</span>
-                {locale === 'en' ? <span className="block text-[9px] text-muted">{step.ar}</span> : null}
+
               </div>
               {index < WORKFLOW.length - 1 ? <ArrowRight size={14} className="chain-arrow hidden sm:block" /> : null}
             </li>

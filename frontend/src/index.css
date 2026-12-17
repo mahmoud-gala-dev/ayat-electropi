@@ -470,3 +470,23 @@ body {
 
 /* A placeholder that cannot fit ends with an ellipsis instead of being cut mid-word. */
 input::placeholder, textarea::placeholder { text-overflow: ellipsis; }
+
+/* Sign-in screen: the artwork keeps its own treatment in both themes; only the panel changes. */
+.login-shell { background: #060E20; color: #ffffff; }
+.login-panel { background: #0B1326; }
+[data-theme='light'] .login-shell { background: #eef1f8; color: #0f172a; }
+[data-theme='light'] .login-panel { background: #ffffff; box-shadow: 0 -18px 50px rgba(15, 23, 42, 0.12); }
+[data-theme='light'] .login-panel .text-white\/55,
+[data-theme='light'] .login-panel .text-white\/70,
+[data-theme='light'] .login-panel .text-white\/45,
+[data-theme='light'] .login-panel .text-white\/35 { color: rgba(15, 23, 42, 0.6); }
+[data-theme='light'] .login-panel input {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+[data-theme='light'] .login-panel button[type='submit'] {
+  border-color: rgba(15, 23, 42, 0.16);
+  background: rgba(15, 23, 42, 0.05);
+  color: #0f172a;
+}

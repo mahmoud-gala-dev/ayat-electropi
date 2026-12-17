@@ -29,6 +29,7 @@ export default function KnowledgeBase() {
   const [queue, setQueue] = useState<QueueRow[]>([])
   const [dragging, setDragging] = useState(false)
   const [readOnly, setReadOnly] = useState(false)
+  const [shown, setShown] = useState(24)
 
   const load = () => {
     setError('')
@@ -192,6 +193,7 @@ export default function KnowledgeBase() {
   }
 
   const visible = (documents || []).filter((document) => filter === 'all' || document.category === filter)
+
   const totalChunks = (documents || []).reduce((sum, document) => sum + (Number(document.chunk_count) || 0), 0)
   const readyCount = (documents || []).filter((document) => document.status === 'ready').length
 
@@ -327,8 +329,20 @@ export default function KnowledgeBase() {
               </div>
             ) : null}
             <div className="grid gap-3 xl:grid-cols-2">
-              {visible.map((document) => <DocumentRow key={document.id} document={document} onChange={load} readOnly={readOnly} />)}
+              {visible.slice(0, shown).map((document) => <DocumentRow key={document.id} document={document} onChange={load} readOnly={readOnly} />)}
             </div>
+            {visible.length > shown ? (
+              <div className="mt-3 flex items-center justify-center gap-3">
+                <span className="text-[10px] text-muted">
+                  {locale === 'ar'
+                    ? `${shown} من ${visible.length} مصدر`
+                    : `${shown} of ${visible.length} sources`}
+                </span>
+                <Button size="sm" variant="outline" onClick={() => setShown((count) => count + 24)}>
+                  {locale === 'ar' ? 'إظهار المزيد' : 'Show more'}
+                </Button>
+              </div>
+            ) : null}
           </div>
         </div>
 

@@ -3,9 +3,10 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { api } from '../api/client'
 import { Badge, Card, ErrorState, SectionTitle, Skeleton, PageHead } from '../components/ui'
 import { useI18n } from '../i18n'
+import { formatDateTime, formatNumber } from '../components/format'
 
 export default function Usage() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [summary, setSummary] = useState<any>(null)
   const [events, setEvents] = useState<any[]>([])
   const [error, setError] = useState('')
@@ -28,7 +29,7 @@ export default function Usage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card><p className="text-xs text-muted">Total cost (window)</p><p className="text-2xl font-extrabold text-cyan">${summary.total_cost_usd.toFixed(4)}</p></Card>
+        <Card><p className="text-xs text-muted">Total cost (window)</p><p className="text-2xl font-extrabold tabular-nums text-cyan">${formatNumber(summary.total_cost_usd, locale, 4)}</p></Card>
         <Card><p className="text-xs text-muted">{t('usage.limitRun')}</p><p className="text-2xl font-extrabold">${summary.limits.per_run_usd}</p></Card>
         <Card><p className="text-xs text-muted">{t('usage.limitMonth')}</p><p className="text-2xl font-extrabold">${summary.limits.per_month_usd}</p></Card>
       </div>
@@ -56,11 +57,11 @@ export default function Usage() {
                 <Badge tone={event.provider === 'gemini' ? 'violet' : 'cyan'}>{event.provider}</Badge>
                 {event.simulated ? <Badge tone="warn">SIM</Badge> : null}
               </div>
-              <span className="text-sm font-bold">${Number(event.cost_usd).toFixed(5)}</span>
+              <span className="text-sm font-bold tabular-nums">${formatNumber(event.cost_usd, locale, 5)}</span>
             </div>
             <p className="mt-1 text-[11px] text-ink">{event.operation}</p>
             <p className="mt-1 text-[10px] text-muted">
-              {event.tokens_in + event.tokens_out} tokens · {event.credits} credits · {event.ts?.slice(0, 16).replace('T', ' ')}
+              {formatNumber(event.tokens_in + event.tokens_out, locale)} tokens · {formatNumber(event.credits, locale)} credits · {formatDateTime(event.ts, locale)}
             </p>
           </div>
         ))}
@@ -68,18 +69,18 @@ export default function Usage() {
 
       <Card className="hidden overflow-x-auto p-0 lg:block">
         <table className="w-full min-w-[620px] text-xs">
-          <thead className="text-[10px] uppercase tracking-wide text-muted">
+          <thead className="sticky top-0 z-10 bg-panelSolid text-[10px] uppercase tracking-wide text-muted">
             <tr><th className="p-3 text-start">{t('col.provider')}</th><th className="p-3 text-start">{t('col.operation')}</th><th className="p-3 text-start">{t('col.tokens')}</th><th className="p-3 text-start">{t('col.credits')}</th><th className="p-3 text-start">{t('col.cost')}</th><th className="p-3 text-start">{t('col.when')}</th></tr>
           </thead>
           <tbody>
             {events.map((event) => (
-              <tr key={event.id} className="border-t border-line">
+              <tr key={event.id} className="border-t border-line hover:bg-white/[0.03]">
                 <td className="p-3"><Badge tone={event.provider === 'gemini' ? 'violet' : 'cyan'}>{event.provider}</Badge>{event.simulated ? <Badge tone="warn" className="ms-1">SIM</Badge> : null}</td>
                 <td className="p-3">{event.operation}</td>
-                <td className="p-3 text-muted">{event.tokens_in + event.tokens_out}</td>
-                <td className="p-3 text-muted">{event.credits}</td>
-                <td className="p-3">${Number(event.cost_usd).toFixed(5)}</td>
-                <td className="p-3 text-muted">{event.ts?.slice(0, 16).replace('T', ' ')}</td>
+                <td className="p-3 text-end tabular-nums text-muted">{formatNumber(event.tokens_in + event.tokens_out, locale)}</td>
+                <td className="p-3 text-end tabular-nums text-muted">{formatNumber(event.credits, locale)}</td>
+                <td className="p-3 text-end tabular-nums">${formatNumber(event.cost_usd, locale, 5)}</td>
+                <td className="p-3 whitespace-nowrap text-muted">{formatDateTime(event.ts, locale)}</td>
               </tr>
             ))}
           </tbody>

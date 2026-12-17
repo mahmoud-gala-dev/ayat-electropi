@@ -134,6 +134,9 @@ class Claim(Base):
     company_id = Column(String(32), ForeignKey("companies.id"), nullable=False, index=True)
     category = Column(String(40), nullable=False, index=True)
     statement = Column(Text, nullable=False)
+    # The same claim in Arabic, written as Arabic for an Arabic reader. Facts, numbers and the
+    # source URL are identical to the English line; only the wording differs.
+    statement_ar = Column(Text, default="")
     claim_type = Column(String(20), default="verified")  # verified|estimate|inference|unavailable
     confidence = Column(Float, default=0.5)
     source_id = Column(String(32), ForeignKey("sources.id"))
@@ -203,6 +206,7 @@ class Match(Base):
     department = Column(String(120), default="")
     priority = Column(String(20), default="medium")
     rationale = Column(Text, default="")
+    rationale_ar = Column(Text, default="")
     risks = Column(JSON, default=list)
     missing_info = Column(JSON, default=list)
     created_at = Column(DateTime(timezone=True), default=utcnow)

@@ -183,15 +183,27 @@ def generate_strategy(
     for draft in drafts:
         if not isinstance(draft, dict) or not draft.get("body"):
             continue
+        # One draft per language, kept as separate rows so each can be reviewed and approved on its
+        # own: the Arabic body is written as Arabic, never the English body relabelled.
         db.add(EmailDraft(
             run_id=run.id,
             strategy_id=strategy.id,
             to_role=str(draft.get("to_role") or ""),
             subject=str(draft.get("subject") or ""),
             body=str(draft.get("body") or ""),
-            language=str(draft.get("language") or "en"),
+            language="en",
             status="draft",
         ))
+        if str(draft.get("body_ar") or "").strip():
+            db.add(EmailDraft(
+                run_id=run.id,
+                strategy_id=strategy.id,
+                to_role=str(draft.get("to_role") or ""),
+                subject=str(draft.get("subject_ar") or ""),
+                body=str(draft.get("body_ar") or ""),
+                language="ar",
+                status="draft",
+            ))
     db.commit()
     db.refresh(strategy)
     return strategy, warning

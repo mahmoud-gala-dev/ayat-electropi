@@ -305,6 +305,7 @@ class ResearchPipeline:
                 company_id=self.company.id,
                 category=item["category"],
                 statement=item["statement"],
+                statement_ar=item.get("statement_ar", "") or "",
                 claim_type=item["claim_type"] if "claim_type" in item else item.get("type", "inference"),
                 confidence=float(item.get("confidence") or 0.5),
                 source_id=source.id if source else None,

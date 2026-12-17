@@ -263,6 +263,55 @@ def test_search_chain(request: Request, admin: User = Depends(require_admin), db
             "google": google, "tavily": tavily}
 
 
+@router.post("/grounding-experiment")
+def grounding_experiment(request: Request, admin: User = Depends(require_admin),
+                         db: Session = Depends(get_db)):
+    """Ask every model this key offers one question that needs a live search, and record what came back.
+
+    The only honest answer to "can this project ground a claim with a URL" is the API's own reply per
+    model: whether it answered, whether grounding metadata came with it, and how many pages it cited.
+    """
+    from ..services import settings_service
+
+    client = gemini_service.build_client(db)
+    question = ("Search the web for one recent news headline about the food company Domty in Egypt, "
+                "then answer in one sentence with that headline and the page it came from.")
+    try:
+        models = [entry["name"] for entry in client.list_models(refresh=True)]
+    except gemini_service.ProviderError as exc:
+        return {"ok": False, "error": str(exc), "models": []}
+    rows = []
+    for name in models[:12]:
+        probe = gemini_service.GeminiClient(
+            settings_service.get(db, "gemini_api_key", "") or "", model=name)
+        row = {"model": name, "answered": False, "sources": 0, "search_queries": 0, "code": "", "note": ""}
+        try:
+            result = probe.generate(question, tools=True, max_tokens=2048)
+            row["answered"] = bool(result.get("text"))
+            row["sources"] = len(result.get("grounding_chunks") or [])
+            row["search_queries"] = len(result.get("queries") or [])
+        except gemini_service.ProviderError as exc:
+            row["code"] = exc.code
+            row["note"] = str(exc)[:180]
+        rows.append(row)
+    grounded = [row for row in rows if row["sources"]]
+    log(db, "integrations.grounding_experiment", user=admin, request=request, entity_type="settings",
+        meta={"models": len(rows), "with_sources": len(grounded)})
+    return {
+        "ok": True,
+        "question": question,
+        "models_tried": len(rows),
+        "with_sources": len(grounded),
+        "models": rows,
+        "verdict": (
+            f"{len(grounded)} of {len(rows)} models returned source URLs on this key."
+            if grounded else
+            "No model on this key returned a single source URL for a question that needs a live "
+            "search. Google grounding cannot back a claim here; the search step must run on Tavily."
+        ),
+    }
+
+
 @router.post("/integrations/{provider}/test")
 def test_integration(provider: str, request: Request, user: User = Depends(require_write_access),
                      db: Session = Depends(get_db)):

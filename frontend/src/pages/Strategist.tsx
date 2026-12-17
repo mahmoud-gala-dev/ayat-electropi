@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skeleton, statusTone, PageHead } from '../components/ui'
-import { useI18n } from '../i18n'
+import { useI18n, pickText } from '../i18n'
 
 export default function Strategist() {
   const { t, locale } = useI18n()
@@ -69,34 +69,34 @@ export default function Strategist() {
         <>
           <Card>
             <SectionTitle ar="ملخص تنفيذي" en="Executive overview" action={<Badge tone="violet">{strategy.generated_by}</Badge>} />
-            <p className="bidi-text max-w-[72ch] text-[13px] leading-7">{content.executive_overview}</p>
+            <p className="bidi-text max-w-[72ch] text-[13px] leading-7">{pickText(content.executive_overview, content.executive_overview_ar, locale)}</p>
             {content.confidence ? <p className="mt-2 text-[11px] text-muted">Confidence: {content.confidence.level} · {content.confidence.notes}</p> : null}
           </Card>
 
           <div className="grid gap-3 lg:grid-cols-2">
             <Card>
               <SectionTitle ar="لماذا عميل محتمل" en="Why this company" />
-              <ul className="space-y-1 text-[11px] text-muted">{(content.why_prospect || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
+              <ul className="space-y-1 text-[11px] text-muted">{(pickText(content.why_prospect, content.why_prospect_ar, locale) || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="الخدمات المقترحة" en="Recommended services" />
-              <ul className="space-y-1 text-[11px]">{(content.recommended_services || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
+              <ul className="space-y-1 text-[11px]">{(pickText(content.recommended_services, content.recommended_services_ar, locale) || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="بدايات المحادثة" en="Conversation starters" />
-              <ul className="space-y-1 text-[11px] text-muted">{(content.conversation_starters || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
+              <ul className="space-y-1 text-[11px] text-muted">{(pickText(content.conversation_starters, content.conversation_starters_ar, locale) || []).map((item: string) => <li key={item} dir="auto" className="flex gap-2"><span className="text-violet">•</span><span className="bidi-text">{item}</span></li>)}</ul>
             </Card>
             <Card>
               <SectionTitle ar="الاعتراضات المتوقعة" en="Objections" />
-              <ul className="space-y-1 text-[11px] text-muted">{(content.objections || []).map((item: any) => <li key={item.objection} className="bidi-text"><b>{item.objection}</b> — {item.response}</li>)}</ul>
+              <ul className="space-y-1 text-[11px] text-muted">{(pickText(content.objections, content.objections_ar, locale) || []).map((item: any) => <li key={item.objection} className="bidi-text"><b>{pickText(item.objection, item.objection_ar, locale)}</b> — {pickText(item.response, item.response_ar, locale)}</li>)}</ul>
             </Card>
           </div>
 
           <Card>
             <SectionTitle ar="مسودات البريد" en="Email drafts (approval required)" />
-            {(strategy.email_drafts || []).length === 0 ? <p className="text-[11px] text-muted">{t('common.empty')}</p> : null}
+            {(strategy.email_drafts || []).filter((draft: any) => !draft.language || draft.language === locale || !(strategy.email_drafts || []).some((other: any) => other.language === locale)).length === 0 ? <p className="text-[11px] text-muted">{t('common.empty')}</p> : null}
             <ul className="space-y-2">
-              {(strategy.email_drafts || []).map((draft: any) => (
+              {(strategy.email_drafts || []).filter((draft: any) => !draft.language || draft.language === locale || !(strategy.email_drafts || []).some((other: any) => other.language === locale)).map((draft: any) => (
                 <li key={draft.id} className="rounded-xl border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-bold">{draft.subject}</p>

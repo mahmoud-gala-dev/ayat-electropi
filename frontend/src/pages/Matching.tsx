@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Button, Card, Chips, EmptyState, ErrorState, PageHero, ProgressBar, RightRail, SectionTitle, Skeleton } from '../components/ui'
-import { useI18n } from '../i18n'
+import { useI18n, pickText } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
 export default function Matching() {
@@ -171,7 +171,7 @@ function MatchCard({ match, weights, locale, t }: { match: any; weights: Record<
         <ul className="mt-2 space-y-1 text-[11px]">
           {(match.evidence || []).map((item: any) => (
             <li key={item.claim_id} className="bidi-text text-muted">
-              {item.statement}
+              {pickText(item.statement, item.statement_ar, locale)}
               {item.source_url ? <a className="ms-1 text-cyan hover:underline" href={item.source_url} target="_blank" rel="noreferrer">source</a> : null}
               <Badge tone="neutral" className="ms-1">{item.type}</Badge>
             </li>

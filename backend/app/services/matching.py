@@ -284,6 +284,14 @@ def build_matches(
                 f"data confidence {components['data_confidence']:.2f}, "
                 f"strategic fit {components['strategic_fit']:.2f}."
             ),
+            rationale_ar=(
+                f"{document.title}: النتيجة {score}/100 — ملاءمة الاحتياج {components['requirement_fit']:.2f}، "
+                f"إثبات القدرة {components['capability_evidence']:.2f}، "
+                f"الوصول إلى الإدارة {components['department_reachability']:.2f}، "
+                f"المؤشرات التجارية {components['commercial_signals']:.2f}، "
+                f"ثقة البيانات {components['data_confidence']:.2f}، "
+                f"الملاءمة الاستراتيجية {components['strategic_fit']:.2f}."
+            ),
             risks=_risks(components, evidence_claims),
             missing_info=_missing_info(claims),
         )

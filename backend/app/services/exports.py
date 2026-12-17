@@ -37,6 +37,40 @@ def _slug(text: str) -> str:
     return "-".join(part for part in cleaned.split("-") if part)[:40] or "company"
 
 
+def _pick(pair_en: str, pair_ar: str, locale: str) -> str:
+    """The requested language, falling back to the other one only when it was never written."""
+    if locale == "ar":
+        return (pair_ar or "").strip() or (pair_en or "")
+    return (pair_en or "").strip() or (pair_ar or "")
+
+
+def _localize_tree(value, locale: str):
+    """Swap every `key_ar` into its key for this locale, keeping the other language beside it."""
+    if isinstance(value, list):
+        return [_localize_tree(item, locale) for item in value]
+    if not isinstance(value, dict):
+        return value
+    out: dict = {}
+    for key, item in value.items():
+        if key.endswith("_ar"):
+            continue
+        localized = _localize_tree(item, locale)
+        out[key] = localized
+        other = value.get(f"{key}_ar")
+        if not other:
+            continue
+        # A string swaps; a list of strings swaps item by item; an object list is left as it is.
+        if isinstance(localized, str) and isinstance(other, str):
+            out[key] = _pick(localized, other, locale)
+            out[f"{key}_other"] = _pick(localized, other, "en" if locale == "ar" else "ar")
+        elif isinstance(localized, list) and isinstance(other, list) \
+                and all(isinstance(entry, str) for entry in localized + other):
+            wanted, spare = (other, localized) if locale == "ar" else (localized, other)
+            out[key] = wanted or spare
+            out[f"{key}_other"] = spare
+    return out
+
+
 def payload(db: Session, run: ResearchRun, *, include_contacts: bool = False, locale: str = "en") -> dict:
     company = db.get(Company, run.company_id)
     claims = db.query(Claim).filter(Claim.run_id == run.id).order_by(Claim.category, Claim.id).all()
@@ -62,7 +96,9 @@ def payload(db: Session, run: ResearchRun, *, include_contacts: bool = False, lo
             "label": CATEGORY_LABELS[category],
             "items": [
                 {
-                    "statement": c.statement,
+                    "statement": _pick(c.statement, getattr(c, "statement_ar", "") or "", locale),
+                    "statement_other": _pick(c.statement, getattr(c, "statement_ar", "") or "",
+                                             "en" if locale == "ar" else "ar"),
                     "type": c.claim_type,
                     "confidence": c.confidence,
                     "source_url": c.source_url,
@@ -127,7 +163,7 @@ def payload(db: Session, run: ResearchRun, *, include_contacts: bool = False, lo
                 "kb_refs": m.kb_refs or [],
                 "risks": m.risks or [],
                 "missing_info": m.missing_info or [],
-                "rationale": m.rationale,
+                "rationale": _pick(m.rationale, getattr(m, "rationale_ar", "") or "", locale),
             }
             for m in matches
         ],
@@ -157,7 +193,7 @@ def payload(db: Session, run: ResearchRun, *, include_contacts: bool = False, lo
             {
                 "generated_by": strategy.generated_by,
                 "model": strategy.model,
-                "content": strategy.content or {},
+                "content": _localize_tree(strategy.content or {}, locale),
                 "email_drafts": [
                     {
                         "to_role": d.to_role,

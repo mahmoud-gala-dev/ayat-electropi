@@ -197,3 +197,10 @@ export function label(value: { ar: string; en: string } | undefined, locale: Loc
   if (!value) return ''
   return locale === 'ar' ? value.ar : value.en
 }
+
+
+/** The generated content in the reader's language, falling back to the other one when missing. */
+export function pickText(english: any, arabic: any, locale: string): any {
+  if (locale === 'ar') return arabic || english
+  return english || arabic
+}

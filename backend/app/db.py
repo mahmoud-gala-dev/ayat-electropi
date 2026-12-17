@@ -42,6 +42,7 @@ def init_db() -> None:
     settings.ensure_dirs()
     Base.metadata.create_all(bind=engine)
     ensure_kb_version_text()
+    clear_embedder_on_empty_documents()
     ensure_pgvector()
 
 
@@ -56,6 +57,22 @@ def ensure_kb_version_text() -> None:
             connection.execute(text("ALTER TABLE kb_versions ADD COLUMN text TEXT"))
     except Exception as exc:  # noqa: BLE001 - the column is already there on a fresh database
         logging.getLogger("ayat.db").debug("kb_versions.text already present: %s", exc)
+
+
+def clear_embedder_on_empty_documents() -> None:
+    """A document with no chunks has no embedder to name; older rows recorded the chat model here."""
+    import logging
+
+    from sqlalchemy import text
+
+    try:
+        with engine.begin() as connection:
+            result = connection.execute(text(
+                "UPDATE kb_documents SET embedding_model = '' "
+                "WHERE (chunk_count IS NULL OR chunk_count = 0) AND embedding_model <> ''"))
+        logging.getLogger("ayat.db").info("cleared a stale embedder name on %s document(s)", result.rowcount)
+    except Exception as exc:  # noqa: BLE001 - the read path already hides the label
+        logging.getLogger("ayat.db").debug("could not clear stale embedder names: %s", exc)
 
 
 def ensure_pgvector() -> None:

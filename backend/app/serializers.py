@@ -276,6 +276,10 @@ def document(row, *, versions: Optional[Iterable] = None, has_text: Optional[boo
         # A document whose stored text is gone can never be re-indexed; say so on its own row
         # instead of leaving a ready-looking document that returns nothing.
         payload["has_text"] = has_text
+        if not (row.chunk_count or 0):
+            # No vectors means no embedder produced anything for this document, whatever an older
+            # row recorded. Naming a model here is the mislabel that hid the stale index.
+            payload["embedding_model"] = ""
         payload["text_state"] = "missing_text" if not has_text else (
             "indexed" if (row.chunk_count or 0) > 0 else "needs_index")
     if versions is not None:

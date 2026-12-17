@@ -20,6 +20,7 @@ from .services import identity as identity_service
 from .services import kb as kb_service
 from .services import matching as matching_service
 from .services import sources as sources_service
+from .services import tavily as tavily_service
 from .services import strategist as strategist_service
 from .services.gemini import ProviderError, build_client, estimate_cost
 from .services.settings_service import get, get_float, get_int
@@ -176,12 +177,20 @@ class ResearchPipeline:
         # Record the model before the call so a run that fails still says which model it tried.
         self.run.model = getattr(client, "model", "") or ""
         self.db.commit()
+        provider = (get(self.db, "research_search_provider", "tavily") or "tavily").strip().lower()
+        if provider not in {"tavily", "google"}:
+            provider = "tavily"
+        self.search_provider = provider
+        tavily_key = tavily_service.pick_key(self.db) if provider == "tavily" else ""
         result = client.research(
             self.company.name,
             self.company.country,
             self.company.website,
             self.run.depth,
             get(self.db, "research_preferences"),
+            search_provider=provider,
+            tavily_key=tavily_key or "",
+            tavily_max_results=int(get(self.db, "tavily_max_results", "8") or 8),
         )
         self.run.simulated = bool(result.get("simulated"))
         self.run.model = result.get("model") or getattr(client, "model", "")

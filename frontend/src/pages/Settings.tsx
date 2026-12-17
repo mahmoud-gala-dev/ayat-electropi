@@ -6,7 +6,7 @@ import { useTheme } from '../theme'
 
 type TestResult = { ok?: boolean; message?: string; status?: string; models?: string[]; credits?: number; simulated?: boolean } | null
 
-function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provider: 'gemini' | 'signalhire'; title: string; subtitle: string; status: any; onChanged: () => void }) {
+function ProviderPanel({ provider, title, subtitle, status, onChanged }: { provider: 'gemini' | 'signalhire' | 'tavily'; title: string; subtitle: string; status: any; onChanged: () => void }) {
   const { t } = useI18n()
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
@@ -172,9 +172,41 @@ export default function Settings() {
       />
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <ProviderPanel provider="gemini" title="Gemini" subtitle="Research model with Google Search grounding" status={integrations?.gemini} onChanged={load} />
+        <ProviderPanel provider="tavily" title="Tavily" subtitle="Web search that supplies the sources for every research run" status={integrations?.tavily} onChanged={load} />
+        <ProviderPanel provider="gemini" title="Gemini" subtitle="Writes the claims from the sources it is given" status={integrations?.gemini} onChanged={load} />
         <ProviderPanel provider="signalhire" title="SignalHire" subtitle="Contact enrichment (requires approval per run)" status={integrations?.signalhire} onChanged={load} />
       </div>
+
+      <Card>
+        <SectionTitle ar="مصدر البحث" en="Search provider" />
+        <p className="mb-2 text-[11px] text-muted">
+          {locale === 'ar'
+            ? 'الخدمة التي تجلب المصادر لكل بحث. Tavily يعمل على الخطة المجانية؛ Google grounding يحتاج حساباً مدفوعاً.'
+            : 'The service that finds the sources for every research run. Tavily runs on its free tier; Google grounding needs a billed Google project.'}
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {[
+            { id: 'tavily', en: 'Tavily search', ar: 'بحث Tavily', noteEn: 'Free tier, results with title, URL and snippet', noteAr: 'خطة مجانية، نتائج بعنوان ورابط ومقتطف' },
+            { id: 'google', en: 'Google Search grounding', ar: 'Google Search grounding', noteEn: 'Needs billing on the Google project', noteAr: 'يحتاج تفعيل الفوترة على مشروع Google' },
+          ].map((option) => {
+            const active = (settings.research_search_provider || 'tavily') === option.id
+            return (
+              <button
+                key={option.id}
+                onClick={() => saveGeneral({ research_search_provider: option.id })}
+                aria-pressed={active}
+                className={active
+                  ? 'rounded-xl border border-violet/60 bg-violet/15 px-3 py-3 text-start'
+                  : 'rounded-xl border border-line bg-white/[0.02] px-3 py-3 text-start'}
+              >
+                <span className="block text-xs font-bold">{locale === 'ar' ? option.ar : option.en}</span>
+                <span className="mt-0.5 block text-[10px] text-muted">{locale === 'ar' ? option.noteAr : option.noteEn}</span>
+                {active ? <span className="mt-1 block text-[10px] font-bold text-violet">{locale === 'ar' ? 'مُفعّل الآن' : 'Active now'}</span> : null}
+              </button>
+            )
+          })}
+        </div>
+      </Card>
 
       <Card>
         <SectionTitle ar={t('settings.general')} en="General settings" />

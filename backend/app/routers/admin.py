@@ -33,6 +33,7 @@ from ..services import gemini as gemini_service
 from ..services import matching as matching_service
 from ..services import settings_service
 from ..services import signalhire as signalhire_service
+from ..services import tavily as tavily_service
 from ..services.taxonomy import (
     CATEGORY_LABELS,
     DEPTHS,
@@ -169,6 +170,8 @@ def dashboard(days: int = Query(default=30, ge=1, le=365), user: User = Depends(
         "integrations": {
             "gemini": gemini_service.status(db),
             "signalhire": signalhire_service.status(db),
+            "tavily": tavily_service.status(db),
+            "search_provider": (settings_service.get(db, "research_search_provider", "tavily") or "tavily"),
         },
         "has_data": bool(runs),
     }
@@ -197,7 +200,7 @@ def update_settings(payload: SettingsUpdate, request: Request, user: User = Depe
 @router.post("/settings/keys/{provider}")
 def set_provider_key(provider: str, payload: KeyUpdate, request: Request, user: User = Depends(require_admin),
                      db: Session = Depends(get_db)):
-    if provider not in {"gemini", "signalhire"}:
+    if provider not in {"gemini", "signalhire", "tavily"}:
         raise HTTPException(status_code=404, detail="Unknown provider")
     key_name = f"{provider}_api_key"
     settings_service.set_value(db, key_name, payload.api_key.strip(), secret=True)
@@ -209,7 +212,7 @@ def set_provider_key(provider: str, payload: KeyUpdate, request: Request, user: 
 @router.delete("/settings/keys/{provider}")
 def delete_provider_key(provider: str, request: Request, user: User = Depends(require_admin),
                         db: Session = Depends(get_db)):
-    if provider not in {"gemini", "signalhire"}:
+    if provider not in {"gemini", "signalhire", "tavily"}:
         raise HTTPException(status_code=404, detail="Unknown provider")
     key_name = f"{provider}_api_key"
     settings_service.set_value(db, key_name, "")
@@ -240,6 +243,21 @@ def test_integration(provider: str, request: Request, user: User = Depends(requi
             result = client.test_connection()
         except signalhire_service.SignalHireError as exc:
             result = {"ok": False, "provider": "signalhire", "status": exc.code, "message": str(exc)}
+    elif provider == "tavily":
+        client = None
+        key = tavily_service.pick_key(db)
+        if not key:
+            result = {"ok": False, "provider": "tavily", "status": "missing_key",
+                      "message": "No Tavily API key is stored. Add it here, then test again."}
+        else:
+            try:
+                hits = tavily_service.search("ElectroPi industrial automation Egypt", key, max_results=3)
+                result = {"ok": bool(hits), "provider": "tavily", "status": "ok" if hits else "empty",
+                          "message": f"{len(hits)} results returned" if hits else "Tavily answered with no results",
+                          "results": [{"title": hit["title"], "url": hit["url"]} for hit in hits[:3]]}
+            except gemini_service.ProviderError as exc:
+                result = {"ok": False, "provider": "tavily", "status": getattr(exc, "code", "provider_error"),
+                          "message": str(exc)}
     else:
         raise HTTPException(status_code=404, detail="Unknown provider")
     result["tested_at"] = dt.datetime.now(dt.timezone.utc).isoformat()

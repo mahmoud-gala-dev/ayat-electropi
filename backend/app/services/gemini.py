@@ -427,7 +427,8 @@ class GeminiClient:
         }
 
     # ---------------------------------------------------------------- research
-    def research(self, name: str, country: str, website: str, depth: str = "quick", preferences: str = "") -> dict:
+    def research(self, name: str, country: str, website: str, depth: str = "quick", preferences: str = "",
+                 search_provider: str = "google", tavily_key: str = "", tavily_max_results: int = 8) -> dict:
         depth = depth if depth in DEPTH_BATCHES else "quick"
         batches = DEPTH_BATCHES[depth]
         max_tokens = DEPTHS[depth]["max_tokens"]
@@ -440,12 +441,31 @@ class GeminiClient:
         tokens_in = tokens_out = 0
 
         for index, categories in enumerate(batches):
-            prompt = self._research_prompt(name, country, website, categories, preferences, part=index + 1, parts=len(batches))
-            result = self.generate(prompt, tools=True, max_tokens=max_tokens)
+            if search_provider == "tavily":
+                # Search first, then answer only from what came back. The model gets no search tool,
+                # so it cannot reach past these results, and every claim is checked against them below.
+                from . import tavily as tavily_service
+
+                query = ", ".join([name] + ([country] if country else []) + list(categories))
+                hits = tavily_service.search(query, tavily_key, max_results=tavily_max_results)
+                if not hits:
+                    unavailable.append({"category": categories[0] if categories else "",
+                                        "reason": "the search returned no results for this part of the profile"})
+                    continue
+                prompt = self._tavily_research_prompt(name, country, website, categories, preferences,
+                                                      hits, part=index + 1, parts=len(batches))
+                result = self.generate(prompt, tools=False, max_tokens=max_tokens)
+                allowed = tavily_service.allowed_urls(hits)
+                chunks.extend({"url": hit["url"], "title": hit["title"]} for hit in hits)
+                queries.append(query)
+            else:
+                prompt = self._research_prompt(name, country, website, categories, preferences, part=index + 1, parts=len(batches))
+                result = self.generate(prompt, tools=True, max_tokens=max_tokens)
+                allowed = None
+                chunks.extend(result["grounding_chunks"])
+                queries.extend(result["queries"])
             tokens_in += result["tokens_in"]
             tokens_out += result["tokens_out"]
-            chunks.extend(result["grounding_chunks"])
-            queries.extend(result["queries"])
             try:
                 payload = _extract_json(result["text"])
             except ProviderError:
@@ -462,6 +482,15 @@ class GeminiClient:
                 for item in items:
                     if not isinstance(item, dict) or not item.get("statement"):
                         continue
+                    if allowed is not None:
+                        # A Tavily run may only cite what the search returned. Anything else is dropped
+                        # rather than kept with an invented link.
+                        source_url = str(item.get("source_url") or "").strip()
+                        if source_url not in allowed:
+                            unavailable.append({"category": category,
+                                                "reason": "no retrieved source supported this claim",
+                                                "statement": str(item["statement"])[:200]})
+                            continue
                     sections.setdefault(category, []).append({
                         "statement": str(item["statement"]).strip(),
                         "source_url": str(item.get("source_url") or "").strip(),
@@ -497,6 +526,40 @@ class GeminiClient:
             "model": self.model,
             "model_note": self.model_note,
         }
+
+    def _tavily_research_prompt(self, name: str, country: str, website: str, categories: list[str],
+                                 preferences: str, hits: list[dict], *, part: int, parts: int) -> str:
+        """The strict prompt for a searched, non-grounded run: answer from these results only."""
+        from . import tavily as tavily_service
+
+        sources = tavily_service.format_results_for_prompt(hits)
+        return (
+            f"Research the company \"{name}\""
+            + (f" in {country}" if country else "")
+            + (f" (website: {website})" if website else "")
+            + f".\n\nCover exactly these categories: {', '.join(categories)}.\n"
+            + (f"Analyst preferences: {preferences}\n" if preferences else "")
+            + f"This is part {part} of {parts}; return only the requested categories.\n\n"
+            "You have no search tool. The only information you may use is in the numbered results below.\n"
+            "Rules, in order of importance:\n"
+            "1. Every claim must copy the exact URL of the result that supports it into source_url. "
+            "A URL that is not in the list is a failure.\n"
+            "2. If the results do not cover a category, do not fill the gap from memory: leave the category "
+            "out of sections and add an entry to unavailable with the reason.\n"
+            "3. type is verified when a result states it directly, estimate when it is a figure derived "
+            "from a result, inference when it is a conclusion from results, unavailable when unknown.\n"
+            "4. confidence is 0 to 1 and must reflect how directly the cited result supports the claim.\n"
+            "5. source_title must be the title of the cited result.\n\n"
+            f"Results:\n{sources}\n\n"
+            "Also list the decision-making roles a B2B vendor should approach (executive, technology, "
+            "operations, procurement, maintenance, engineering, digital transformation) with the reason "
+            "each role matters. Cite a result when it shows the role exists; otherwise describe it as a "
+            "target role with no source_url.\n\n"
+            "Return the JSON object only: "
+            "{\"company\": {...}, \"sections\": {\"<category>\": [{\"statement\", \"source_url\", "
+            "\"source_title\", \"confidence\", \"type\"}]}, \"decision_maker_roles\": [...], "
+            "\"unavailable\": [{\"category\", \"reason\"}]}."
+        )
 
     def _research_prompt(self, name: str, country: str, website: str, categories: list[str],
                          preferences: str, *, part: int, parts: int) -> str:
@@ -577,7 +640,9 @@ class SimulatedGemini:
             "models": [],
         }
 
-    def research(self, name: str, country: str, website: str, depth: str = "quick", preferences: str = "") -> dict:
+    def research(self, name: str, country: str, website: str, depth: str = "quick", preferences: str = "",
+                 **_provider_arguments) -> dict:
+        # The simulated client answers from its own fixture, so the search provider does not apply.
         payload = simulated.research(name, country, website)
         payload["usage"] = {"tokens_in": 0, "tokens_out": 0}
         payload["model"] = "simulated"

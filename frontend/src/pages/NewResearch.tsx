@@ -3,7 +3,74 @@ import { useNavigate } from 'react-router-dom'
 import { Building2, Search } from 'lucide-react'
 import { api } from '../api/client'
 import { AgentCard, Button, Card, Chips, ErrorState, Input, PageHero, RightRail, SectionTitle, useNarrow } from '../components/ui'
+import { ExampleCompanies } from './Dashboard'
 import { useI18n } from '../i18n'
+
+const TOUR_KEY = 'ayat.tour.research.v1'
+
+/** Four short lines explaining what each kind of search gives him. Shown once, reopenable any time. */
+function ResearchTour() {
+  const { locale } = useI18n()
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(TOUR_KEY) !== 'done'
+    } catch {
+      return true
+    }
+  })
+  const ar = locale === 'ar'
+  const steps = [
+    {
+      ar: 'بحث الشركة يذهب إلى الويب ويأتي بمصادر لها روابط، وكل عبارة في التقرير تُقتبس من مصدر منها.',
+      en: 'Company research goes to the web and comes back with sources that have links. Every statement in the report cites one of them.'
+    },
+    {
+      ar: 'المطابقة تقارن الشركة بما في قاعدة معرفتك: خدماتك، أسعارك، وحالاتك الدراسية، وتشرح سبب كل درجة.',
+      en: 'Matching compares the company with what is in your knowledge base: your services, prices and case studies, and explains every score.'
+    },
+    {
+      ar: 'الاستراتيجية البيعية تبني على الاثنين: عرض تنفيذي، فرص، رسائل بريد، وأسئلة متوقعة.',
+      en: 'The sales strategist builds on both: an executive view, opportunities, email drafts and likely objections.'
+    }
+  ]
+  const finish = () => {
+    try {
+      localStorage.setItem(TOUR_KEY, 'done')
+    } catch {
+      /* storage may be unavailable; the tour simply shows again next time */
+    }
+    setOpen(false)
+  }
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="rounded-full border border-line px-3 py-1 text-[11px] font-semibold text-muted hover:text-ink"
+      >
+        {ar ? 'ما الفرق بين الأنواع؟' : 'What is the difference?'}
+      </button>
+    )
+  }
+  return (
+    <Card className="border-violet/40 bg-violet/[0.06]">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <SectionTitle
+          ar="ثلاث خطوات، وكل واحدة تعطيك شيئًا مختلفًا"
+          en="Three steps, each one gives you something different"
+        />
+        <Button size="sm" variant="outline" onClick={finish}>{ar ? 'تم' : 'Got it'}</Button>
+      </div>
+      <ol className="mt-2 grid gap-2 sm:grid-cols-3">
+        {steps.map((step, index) => (
+          <li key={index} className="rounded-xl border border-line bg-white/[0.03] p-2 text-[11px] text-muted">
+            <span className="mb-1 block text-xs font-bold text-ink">{index + 1}</span>
+            {ar ? step.ar : step.en}
+          </li>
+        ))}
+      </ol>
+    </Card>
+  )
+}
 
 export default function NewResearch() {
   const { t, locale } = useI18n()
@@ -47,6 +114,10 @@ export default function NewResearch() {
           ]}
         />
       </PageHero>
+
+      <ResearchTour />
+
+      <ExampleCompanies />
 
       {error ? <ErrorState message={error} /> : null}
 

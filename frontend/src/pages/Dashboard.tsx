@@ -235,9 +235,20 @@ const EXAMPLES = [
   { name: 'Lipton Tea Company', ar: 'ليبتون للشاي', country: 'Egypt' },
   { name: 'Vezeeta', ar: 'فيزيتا', country: 'Egypt' },
   { name: 'ElectroPi', ar: 'إلكتروبي', country: 'Egypt' },
+  { name: 'Juhayna Food Industries', ar: 'جهينة للصناعات الغذائية', country: 'Egypt' },
+  { name: 'Elsewedy Electric', ar: 'السويدي إليكتريك', country: 'Egypt' },
+  { name: 'Oriental Weavers', ar: 'النساجون الشرقيون', country: 'Egypt' },
+  { name: 'Ezz Steel', ar: 'حديد عز', country: 'Egypt' },
+  { name: 'Talaat Moustafa Group', ar: 'مجموعة طلعت مصطفى', country: 'Egypt' },
+  { name: 'SODIC', ar: 'سوديك', country: 'Egypt' },
+  { name: 'Edita Food Industries', ar: 'إيديتا للصناعات الغذائية', country: 'Egypt' },
+  { name: 'Domty', ar: 'دومتي', country: 'Egypt' },
+  { name: 'Raya Holding', ar: 'راية القابضة', country: 'Egypt' },
+  { name: 'Fawry', ar: 'فوري', country: 'Egypt' },
+  { name: 'Alexandria Mineral Oils', ar: 'الإسكندرية للزيوت المعدنية', country: 'Egypt' },
 ]
 
-function ExampleCompanies() {
+export function ExampleCompanies() {
   const { locale } = useI18n()
   const canWrite = useCanWrite()
   const navigate = useNavigate()

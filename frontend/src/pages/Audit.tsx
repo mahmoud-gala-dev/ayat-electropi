@@ -131,7 +131,7 @@ function AuditRow({ log }: { log: any }) {
   return (
     <tr {...target} data-row="audit" className="border-t border-line hover:bg-white/[0.03]">
       <td className="whitespace-nowrap p-3 text-muted tabular-nums">{formatDateTime(log.ts, locale)}</td>
-      <td className="p-3 font-semibold">{log.action}</td>
+      <td className="p-3 font-semibold">{auditLabel(log.action, locale)}</td>
       <td className="p-3 text-muted">{log.user_email || '—'}</td>
       <td className="p-3 text-muted">{log.entity_type} {log.entity_id?.slice(0, 8)}</td>
       <td className="p-3"><Badge tone={log.status === 'ok' ? 'ok' : 'warn'}>{statusLabel(log.status, locale)}</Badge></td>

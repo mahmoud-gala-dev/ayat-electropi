@@ -67,12 +67,16 @@ def ensure_run_search_provider() -> None:
 
     from sqlalchemy import text
 
-    try:
-        with engine.begin() as connection:
-            connection.execute(text("ALTER TABLE research_runs ADD COLUMN search_provider VARCHAR(20)"))
-            connection.execute(text("ALTER TABLE research_runs ADD COLUMN search_fallback VARCHAR(40)"))
-    except Exception as exc:  # noqa: BLE001 - already present on a fresh database
-        logging.getLogger("ayat.db").debug("research_runs.search_provider already present: %s", exc)
+    # Each column gets its own transaction: an "already exists" on one must not skip the other.
+    for statement in (
+        "ALTER TABLE research_runs ADD COLUMN search_provider VARCHAR(20)",
+        "ALTER TABLE research_runs ADD COLUMN search_fallback VARCHAR(40)",
+    ):
+        try:
+            with engine.begin() as connection:
+                connection.execute(text(statement))
+        except Exception as exc:  # noqa: BLE001 - the column is already there
+            logging.getLogger("ayat.db").debug("column already present (%s): %s", statement, exc)
 
 
 def ensure_report_data() -> None:

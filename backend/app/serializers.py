@@ -79,6 +79,7 @@ def stage(row) -> dict:
         "position": row.position,
         "status": row.status,
         "detail": row.detail,
+        "detail_ar": getattr(row, "detail_ar", "") or "",
         "attempts": row.attempts,
         "items": row.items,
         "started_at": iso(row.started_at),

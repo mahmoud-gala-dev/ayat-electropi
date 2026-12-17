@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Card, ErrorState, ProgressBar, Skeleton, statusTone } from '../components/ui'
-import { useI18n } from '../i18n'
+import { pickText, useI18n } from '../i18n'
 
 // The search stage is named after the service that supplied this run's sources.
 const SEARCH_STAGE_LABELS: Record<string, { ar: string; en: string }> = {
@@ -193,7 +193,7 @@ export default function ResearchProgress() {
                     {locale === 'ar'
                       ? `${run.counts?.sources ?? 0} مصدر و${run.counts?.claims ?? 0} معلومة حتى الآن`
                       : `${run.counts?.sources ?? 0} sources and ${run.counts?.claims ?? 0} claims so far`}
-                    {lastDetail ? <span className="block truncate pt-1 text-[10px] opacity-80">{lastDetail.detail}</span> : null}
+                    {lastDetail ? <span className="block truncate pt-1 text-[10px] opacity-80">{pickText(lastDetail.detail, lastDetail.detail_ar, locale)}</span> : null}
                   </p>
                 )}
               </div>
@@ -212,7 +212,7 @@ export default function ResearchProgress() {
                     ? (stage.name === 'grounding' && SEARCH_STAGE_LABELS[run.search_provider]?.ar) || STAGE_LABELS[stage.name]?.ar
                     : (stage.name === 'grounding' && SEARCH_STAGE_LABELS[run.search_provider]?.en) || STAGE_LABELS[stage.name]?.en}
                 </p>
-                <p className="truncate text-[11px] text-muted">{stage.detail || '—'}</p>
+                <p className="truncate text-[11px] text-muted">{pickText(stage.detail, stage.detail_ar, locale) || '—'}</p>
               </div>
               <Badge tone={statusTone(stage.status)}>
                 {locale === 'ar' ? STATUS_LABELS[stage.status]?.ar : STATUS_LABELS[stage.status]?.en}

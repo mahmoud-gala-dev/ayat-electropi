@@ -106,6 +106,8 @@ class ResearchStage(Base):
     position = Column(Integer, default=0)
     status = Column(String(20), default="pending")  # pending|running|done|warning|failed|skipped|blocked
     detail = Column(Text, default="")
+    # The same stage detail in Arabic, so the run page reads naturally in either language.
+    detail_ar = Column(Text, default="")
     attempts = Column(Integer, default=0)
     items = Column(Integer, default=0)
     started_at = Column(DateTime(timezone=True))

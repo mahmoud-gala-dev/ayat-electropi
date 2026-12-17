@@ -73,9 +73,11 @@ class ResearchPipeline:
         self.db.commit()
         return row
 
-    def _finish(self, row: ResearchStage, status: str = "done", detail: str = "", items: int = 0) -> None:
+    def _finish(self, row: ResearchStage, status: str = "done", detail: str = "",
+                items: int = 0, detail_ar: str = "") -> None:
         row.status = status
         row.detail = detail
+        row.detail_ar = detail_ar
         row.items = items
         row.finished_at = dt.datetime.now(dt.timezone.utc)
         self.db.commit()
@@ -127,7 +129,8 @@ class ResearchPipeline:
                 handler()
             except ProviderError as exc:
                 row = self._stage_row(name)
-                self._finish(row, "failed", f"{exc.code}: {exc}")
+                self._finish(row, "failed", f"{exc.code}: {exc}",
+                             detail_ar=f"فشل: {exc}"[:400])
                 self.run.error = str(exc)
                 self.warnings.append(f"{name}: {exc}")
                 if name in {"grounding"}:
@@ -138,7 +141,8 @@ class ResearchPipeline:
             except Exception as exc:  # noqa: BLE001 - a stage failure must not lose partial results
                 logger.exception("stage %s failed", name)
                 row = self._stage_row(name)
-                self._finish(row, "failed", f"{type(exc).__name__}: {exc}")
+                self._finish(row, "failed", f"{type(exc).__name__}: {exc}",
+                             detail_ar=f"فشل: {exc}"[:400])
                 self.run.error = str(exc)
                 self.warnings.append(f"{name}: {exc}")
 
@@ -153,7 +157,8 @@ class ResearchPipeline:
             self.company.domain = sources_service.domain_of(self.company.website)
         self.company.identity_status = self.company.identity_status or "unresolved"
         self.db.commit()
-        self._finish(row, "done", f"target: {self.company.name} ({self.company.country or 'country not given'})")
+        self._finish(row, "done", f"target: {self.company.name} ({self.company.country or 'country not given'})",
+                     detail_ar=f"الهدف: {self.company.name} ({self.company.country or 'الدولة غير محددة'})")
 
     # 2 ------------------------------------------------------------------------
     def stage_planning(self) -> None:
@@ -170,7 +175,8 @@ class ResearchPipeline:
         profile["plan"] = plan
         self.run.profile = profile
         self.db.commit()
-        self._finish(row, "done", f"{depth} plan: {len(CLAIM_CATEGORIES)} categories in {plan['batches']} grounded call(s)")
+        self._finish(row, "done", f"{depth} plan: {len(CLAIM_CATEGORIES)} categories in {plan['batches']} grounded call(s)",
+                     detail_ar=f"خطة {DEPTHS[depth]['label']['ar']}: {len(CLAIM_CATEGORIES)} محوراً في {plan['batches']} نداء بحث")
 
     # 3 ------------------------------------------------------------------------
     def stage_grounding(self) -> None:
@@ -349,7 +355,9 @@ class ResearchPipeline:
         )
         if self.model_note:
             detail = f"{detail}. {self.model_note}"
-        self._finish(row, "warning" if self.run.simulated else "done", detail, items=count)
+        self._finish(row, "warning" if self.run.simulated else "done", detail, items=count,
+                     detail_ar=(f"{count} معلومة من {len(grounded)} مصدراً"
+                                + (" (مزوّد محاكاة)" if self.run.simulated else "")))
         if self.run.simulated:
             self.warnings.append("Simulated provider used: no Gemini API key configured, data is not live.")
 
@@ -374,7 +382,8 @@ class ResearchPipeline:
         self.run.profile = profile
         self.db.commit()
         status = "done" if validated or simulated else "warning"
-        self._finish(row, status, f"validated {validated}, simulated {simulated}, unverified {unverified}, rejected {len(rejected)}")
+        self._finish(row, status, f"validated {validated}, simulated {simulated}, unverified {unverified}, rejected {len(rejected)}",
+                     detail_ar=f"تم التحقق من {validated}، محاكاة {simulated}، غير مؤكد {unverified}، مرفوض {len(rejected)}")
 
     # 5 ------------------------------------------------------------------------
     def stage_profile(self) -> None:
@@ -408,7 +417,8 @@ class ResearchPipeline:
         self.run.profile = profile
         self.run.summary = profile_company.get("summary") or ""
         self.db.commit()
-        self._finish(row, "done", f"identity {result_identity['status']}; {len(claims)} claims across {len(by_category)} categories")
+        self._finish(row, "done", f"identity {result_identity['status']}; {len(claims)} claims across {len(by_category)} categories",
+                     detail_ar=f"هوية الشركة: {result_identity['status']}؛ {len(claims)} معلومة في {len(by_category)} محوراً")
 
     # 6 ------------------------------------------------------------------------
     def stage_knowledge_retrieval(self) -> None:
@@ -438,7 +448,9 @@ class ResearchPipeline:
                 "so retrieval used local embeddings")
         elif search_meta.get("ranked_by"):
             detail += f" ({search_meta['ranked_by']})"
-        self._finish(row, status, detail, items=len(results))
+        self._finish(row, status, detail, items=len(results),
+                     detail_ar=(f"تم استرجاع {len(results)} مقطعاً من القاعدة المعرفية"
+                                if results else "القاعدة المعرفية فارغة أو لا يوجد محتوى مطابق"))
         if not results:
             self.warnings.append("No knowledge base documents matched this company; matching will be limited.")
 
@@ -458,7 +470,8 @@ class ResearchPipeline:
         self.db.commit()
         status = "done" if matches else "warning"
         detail = f"{len(matches)} service matches scored" if matches else "no knowledge base offerings to match against"
-        self._finish(row, status, detail, items=len(matches))
+        self._finish(row, status, detail, items=len(matches),
+                     detail_ar=(f"تم تقييم {len(matches)} خدمة" if matches else "لا توجد خدمات في القاعدة المعرفية للمطابقة"))
 
     # 8 ------------------------------------------------------------------------
     def stage_decision_makers(self) -> None:
@@ -471,7 +484,8 @@ class ResearchPipeline:
         self.db.commit()
         status = "done" if makers else "warning"
         detail = f"{len(makers)} roles identified from public sources" if makers else "no roles could be derived from public evidence"
-        self._finish(row, status, detail, items=len(makers))
+        self._finish(row, status, detail, items=len(makers),
+                     detail_ar=(f"تم تحديد {len(makers)} جهة من مصادر عامة" if makers else "لم يتم تحديد جهات اتخاذ قرار"))
 
     # 9 ------------------------------------------------------------------------
     def stage_enrichment(self) -> None:
@@ -485,7 +499,9 @@ class ResearchPipeline:
             f"{pending} roles available for enrichment. Paid enrichment requires explicit user approval "
             "in Professional Contact Intelligence before any SignalHire credits are spent."
         )
-        self._finish(row, "skipped", detail)
+        self._finish(row, "skipped", detail,
+                     detail_ar=(f"{pending} جهة جاهزة للإثراء. الإثراء المدفوع يحتاج موافقة صريحة في "
+                                "Professional Contact Intelligence قبل خصم أي رصيد من SignalHire."))
 
     # 10 -----------------------------------------------------------------------
     def stage_strategy(self) -> None:
@@ -504,9 +520,10 @@ class ResearchPipeline:
         )
         if warning:
             self.warnings.append(warning)
-            self._finish(row, "warning", warning)
+            self._finish(row, "warning", warning, detail_ar=f"تم استخدام البديل المحلي: {warning}"[:300])
         else:
-            self._finish(row, "done", f"strategy generated by {strategy.generated_by}")
+            self._finish(row, "done", f"strategy generated by {strategy.generated_by}",
+                         detail_ar=f"تم توليد الاستراتيجية بواسطة {strategy.generated_by}")
 
     # 11 -----------------------------------------------------------------------
     def stage_report(self) -> None:
@@ -514,7 +531,8 @@ class ResearchPipeline:
         from .services import exports
 
         report = exports.generate(self.db, run=self.run, fmt="html", locale="en", user_id=self.run.created_by or "")
-        self._finish(row, "done", f"HTML report generated ({report.size_bytes} bytes)", items=1)
+        self._finish(row, "done", f"HTML report generated ({report.size_bytes} bytes)", items=1,
+                     detail_ar=f"تم توليد تقرير HTML ({report.size_bytes} بايت)")
 
 
 def _role_relevance(role: dict) -> float:

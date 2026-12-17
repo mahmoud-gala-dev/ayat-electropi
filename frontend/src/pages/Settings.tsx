@@ -299,8 +299,8 @@ export default function Settings() {
           <SectionTitle ar="حساب العرض" en="Demo access" />
           <p className="text-[11px] leading-relaxed text-muted">
             {locale === 'ar'
-              ? 'حساب قراءة فقط على دور المحلل. يظهر على شاشة الدخول معبأً، ولا يصل إلى الإعدادات أو المفاتيح.'
-              : 'A read-only account on the analyst role. The login screen pre-fills it, and it cannot reach settings, keys or destructive endpoints.'}
+              ? 'حساب قراءة فقط على دور المشاهد: يقرأ كل شيء ولا يكتب شيئاً. تظهر بياناته معبأة على شاشة الدخول، ولا يصل إلى الإعدادات أو المفاتيح.'
+              : 'A read-only account on the viewer role: it reads everything and writes nothing. The login screen pre-fills it, and it cannot reach settings, keys or any write.'}
           </p>
           <p className="mt-2 text-[11px] font-semibold">{demoEmail || (locale === 'ar' ? 'لم يتم إنشاؤه بعد' : 'Not provisioned yet')}</p>
           <Button className="mt-3" variant="outline" onClick={provisionDemo}>{locale === 'ar' ? 'إنشاء أو تجديد حساب العرض' : 'Create or rotate the demo account'}</Button>

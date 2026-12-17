@@ -1,13 +1,13 @@
 # Test report
 
-Updated 17 December 2026, 11:30 (Africa/Cairo). Every line below was run; nothing here is projected.
+Updated 17 December 2026, 23:10 (Africa/Cairo). Every line below was run; nothing here is projected.
 
 ## Backend (verified)
 
 Command: `cd backend && python -m pytest -q`
 
 ```
-113 passed
+117 passed
 ```
 
 Coverage of behaviour, not lines:
@@ -22,6 +22,8 @@ Coverage of behaviour, not lines:
 * Source validation: URLs that are not in the provider's grounding metadata are `unverified`;
   `javascript:` URLs are `rejected`; tracking parameters are stripped before comparison.
 * Identity disambiguation: confirmed / probable / ambiguous / unresolved cases.
+* Research prompt: the setting stores an edited prompt, restores the shipped default, rejects an
+  unknown setting key, and the text reaches the model prompt (`tests/test_research_prompt.py`).
 * Knowledge base: chunking, PDF/DOCX/XLSX/PPTX extraction, unsupported type rejection, versioning,
   re-index, semantic retrieval hitting the latest version.
 * Knowledge base durability: a re-index refuses to touch a document with no stored text, an empty
@@ -71,9 +73,10 @@ Coverage of behaviour, not lines:
 * Tavily research and SignalHire enrichment: BLOCKED on credentials. No Tavily key and no SignalHire
   key are configured, so no live run has been executed and no contact has been enriched. The code
   paths are covered by tests against fixtures, and the app reports both as BLOCKED.
-* The Playwright suite in `e2e/screens.spec.ts` has not been executed here: it starts a real research
-  run, which must not happen while the Tavily key is missing, and `@playwright/test` is not installed
-  in the build image. The equivalent coverage above was run by hand against a local backend instead.
+* The screenshot suite in `e2e/screens.spec.ts` has not been executed here: it signs in as the admin
+  and starts a real research run. The language suite `e2e/bilingual.spec.ts` **has** been executed
+  against the deployed app (built with `VITE_API_BASE` and a demo session): both tests pass, the
+  Arabic view with no English word and the English view with no Arabic word.
 * Electron packaging and the Windows installer: the installer builds and is published (v1.0.1), but
   the executable has not been run on Windows from this environment.
 

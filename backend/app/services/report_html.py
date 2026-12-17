@@ -151,6 +151,36 @@ def _strategy_label(key: str, locale: str) -> str:
     return str(key).replace("_", " ")
 
 
+LATIN_PAREN = re.compile(r"\s*[\(\[][^\)\]]*[A-Za-z][^\)\]]*[\)\]]")
+
+
+def _drop_latin_brackets(text: str) -> str:
+    """Remove a bracket that only repeats an English term inside Arabic prose.
+
+    The Arabic document is Arabic: a term like "(changeovers)" is the English word for something the
+    sentence already says in Arabic, so the bracket goes rather than the sentence being rewritten.
+    Brackets holding a URL, a number or any Arabic are left exactly as they are.
+    """
+    def keep(match):
+        body = match.group(0)
+        if URL_RE.search(body) or ARABIC_CHARS.search(body) or re.search(r"\d", body):
+            return body
+        inner = body.strip().strip("()[]").strip()
+        words = inner.split()
+        # What stays: an acronym (CMMS, OEE, SAP), a brand with an inner capital (ElectroPi, PowerBI)
+        # or a multi-word proper name (CVC Capital Partners). What goes: an English term the Arabic
+        # sentence already says in Arabic, such as (changeovers), (On-premise) or (Mock-up).
+        if words and all(word[:1].isupper() for word in words):
+            if len(words) > 1:
+                return body
+            single = words[0]
+            if single.isupper() or any(ch.isupper() for ch in single[1:]):
+                return body
+        return ""
+
+    return LATIN_PAREN.sub(keep, text).strip()
+
+
 def _strategy_entry_text(entry, locale: str) -> str:
     """One strategy list item as display text: dict entries carry title/detail or objection/response."""
     if isinstance(entry, str):
@@ -163,7 +193,8 @@ def _strategy_entry_text(entry, locale: str) -> str:
         text = title or detail
     else:
         text = str(entry)
-    return _department(text, locale) if _looks_like_enum(text) else text
+    text = _department(text, locale) if _looks_like_enum(text) else text
+    return _drop_latin_brackets(text) if locale == "ar" else text
 
 
 def _looks_like_enum(text: str) -> bool:

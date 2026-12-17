@@ -103,7 +103,10 @@ HARD RULES
    your output.
 6. Write every human-readable string TWICE: once in English, once in Arabic. The Arabic field is
    the same fact for an Arabic business reader, written as native Arabic prose, not a word-for-word
-   translation of the English line. Facts, figures, dates and URLs are identical in both.
+   translation of the English line. Facts, figures, dates and URLs are identical in both. An Arabic
+   field holds no English words at all except proper nouns, company and product names, URLs and
+   standard acronyms (ISO, OEE, CMMS, ERP): write "عمليات التبديل بين العبوات", never
+   "عمليات التبديل (changeovers)".
 7. Output ONLY the JSON object described by the schema. No markdown, no commentary.
 
 JSON SCHEMA

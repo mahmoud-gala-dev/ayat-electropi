@@ -127,7 +127,52 @@ SERVICES_AR = {
 }
 
 
+STRATEGY_LABELS = {
+    "executive_overview": {"ar": "الملخص التنفيذي", "en": "Executive overview"},
+    "why_prospect": {"ar": "لماذا هو عميل محتمل", "en": "Why this company"},
+    "opportunities": {"ar": "الفرص المحددة", "en": "Opportunities"},
+    "recommended_services": {"ar": "الخدمات المقترحة", "en": "Recommended services"},
+    "target_departments": {"ar": "الأقسام المستهدفة", "en": "Target departments"},
+    "conversation_starters": {"ar": "بدايات المحادثة", "en": "Conversation starters"},
+    "meeting_prep": {"ar": "التحضير للاجتماع", "en": "Meeting prep"},
+    "objections": {"ar": "الاعتراضات المتوقعة", "en": "Objections"},
+    "follow_up": {"ar": "المتابعة", "en": "Follow up"},
+    "next_actions": {"ar": "الخطوات التالية", "en": "Next actions"},
+    "confidence": {"ar": "الثقة", "en": "Confidence"},
+}
+
+
+def _strategy_label(key: str, locale: str) -> str:
+    entry = STRATEGY_LABELS.get(key)
+    if entry:
+        return entry["ar" if locale == "ar" else "en"]
+    if locale == "ar":
+        return ""
+    return str(key).replace("_", " ")
+
+
+def _strategy_entry_text(entry, locale: str) -> str:
+    """One strategy list item as display text: dict entries carry title/detail or objection/response."""
+    if isinstance(entry, str):
+        text = entry
+    elif isinstance(entry, dict):
+        title = entry.get("title") or entry.get("objection") or entry.get("name") or ""
+        detail = entry.get("detail") or entry.get("response") or entry.get("text") or ""
+        if title and detail:
+            return f"{_department(title, locale)}: {_department(detail, locale)}" if False else f"{title} — {detail}"
+        text = title or detail
+    else:
+        text = str(entry)
+    return _department(text, locale) if _looks_like_enum(text) else text
+
+
+def _looks_like_enum(text: str) -> bool:
+    token = str(text or "").strip()
+    return bool(token) and " " not in token and token.lower() in DEPARTMENTS_AR
+
+
 ARABIC_CHARS = re.compile(r"[\u0600-\u06FF]")
+LATIN_CHARS = re.compile(r"[A-Za-z]")
 
 
 def _fits(text, locale: str) -> bool:
@@ -136,9 +181,17 @@ def _fits(text, locale: str) -> bool:
     The model sometimes writes one field in the other language. An English report must not carry an
     Arabic sentence, so such a field is left out rather than printed in the wrong language.
     """
-    # The record stores both languages now. Where a twin is still missing, showing the original beats
-    # leaving a client-facing section empty, so a value only fails when it is genuinely blank.
-    return bool(str(text or "").strip())
+    # A value fails when it is written entirely in the other language: an English sentence has no place
+    # in the Arabic report and an Arabic one has none in the English report. Mixed text passes, because
+    # that is how an Arabic sentence carrying a company name or a URL looks.
+    body = str(text or "").strip()
+    if not body:
+        return False
+    has_arabic = bool(ARABIC_CHARS.search(body))
+    has_latin = bool(LATIN_CHARS.search(body))
+    if locale == "ar":
+        return has_arabic or not has_latin
+    return not has_arabic or has_latin
 
 
 def esc(value) -> str:
@@ -631,19 +684,30 @@ def render_report(data: dict, locale: str) -> str:
         for key, value in content.items():
             if str(key).endswith("_ar"):
                 continue
-            label = str(key).replace("_ar", "").replace("_", " ")
-            if isinstance(value, str) and value.strip() and not _fits(value, locale):
+            label = _strategy_label(str(key), locale)
+            if locale == "ar":
+                twin = content.get(f"{key}_ar")
+                if twin not in (None, "", [], {}):
+                    value = twin
+            if key == "confidence":
                 continue
             if isinstance(value, str) and value.strip():
-                parts.append(f"<p><b>{esc(label)}</b></p><p>{esc(value)}</p>")
+                text = _strategy_entry_text(value, locale)
+                if not _fits(text, locale):
+                    continue
+                if label:
+                    parts.append(f"<p><b>{esc(label)}</b></p>")
+                parts.append(f"<p>{esc(text)}</p>")
             elif isinstance(value, list) and value:
                 entries = []
                 for entry in value:
-                    text = entry if isinstance(entry, str) else (entry.get("title") or entry.get("name") or entry.get("text") or "")
+                    text = _strategy_entry_text(entry, locale)
                     if text and _fits(text, locale):
                         entries.append(text)
                 if entries:
-                    parts.append(f"<p><b>{esc(label)}</b></p><ul>")
+                    if label:
+                        parts.append(f"<p><b>{esc(label)}</b></p>")
+                    parts.append("<ul>")
                     for text in entries:
                         parts.append(f"<li>{esc(text)}</li>")
                     parts.append("</ul>")

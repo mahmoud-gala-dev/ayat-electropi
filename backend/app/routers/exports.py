@@ -150,6 +150,15 @@ def download_report(report_id: str, user: User = Depends(get_current_user), db: 
         "json": "application/json",
     }.get(report.format, "application/octet-stream")
     headers = {"Content-Disposition": _attachment_header(report.filename)}
+    if report.format == "pdf" and report.run_id:
+        # A stored PDF can predate the current renderer, and serving it would hand over an old layout.
+        # The PDF is cheap to print from the same HTML the screen shows, so it is always built fresh.
+        run = db.get(ResearchRun, report.run_id)
+        if run is not None:
+            blob = export_service.render_bytes(db, run, fmt="pdf", locale=report.locale)
+            report.data = blob
+            db.commit()
+            return Response(content=blob, media_type=media, headers=headers)
     if report.data:
         return Response(content=report.data, media_type=media, headers=headers)
     path = Path(report.path or "")

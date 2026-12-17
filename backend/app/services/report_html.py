@@ -415,7 +415,9 @@ def _service(value: str, locale: str) -> str:
 def _industry(value, locale: str) -> str:
     """The industry as this language reads it.
 
-    The stored value sometimes holds both languages joined with a slash; each report takes its half.
+    The stored value sometimes holds both languages joined with a slash, and sometimes two English
+    phrases joined the same way ("Food & Beverage / Tea Manufacturing & Packaging"). The Arabic report
+    takes the Arabic half when there is one, otherwise translates the English words it knows.
     """
     text = str(value or "").strip()
     if not text:
@@ -423,10 +425,28 @@ def _industry(value, locale: str) -> str:
     if " / " in text:
         first, second = text.split(" / ", 1)
         if locale == "ar":
-            return first.strip() if ARABIC_CHARS.search(first) else second.strip()
-        return second.strip() if ARABIC_CHARS.search(first) else first.strip()
-    if locale == "ar" and not ARABIC_CHARS.search(text):
-        return INDUSTRY_AR.get(text.strip().lower(), text)
+            if ARABIC_CHARS.search(first):
+                return first.strip()
+            if ARABIC_CHARS.search(second):
+                return second.strip()
+            text = f"{first} / {second}"
+        else:
+            return second.strip() if ARABIC_CHARS.search(first) else first.strip()
+    if locale != "ar" or ARABIC_CHARS.search(text):
+        return text
+    direct = INDUSTRY_AR.get(text.lower())
+    if direct:
+        return direct
+    words = {
+        "tea": "الشاي", "coffee": "القهوة", "food": "الأغذية", "beverage": "المشروبات",
+        "beverages": "المشروبات", "dairy": "الألبان", "juice": "العصائر", "juices": "العصائر",
+        "manufacturing": "التصنيع", "packaging": "التعبئة والتغليف", "services": "الخدمات",
+        "technology": "التقنية", "retail": "التجزئة", "industrial": "الصناعي", "energy": "الطاقة",
+        "chemicals": "الكيماويات", "pharmaceutical": "الأدوية", "textiles": "المنسوجات"
+    }
+    mapped = [words[word] for word in re.split(r"[^a-z]+", text.lower()) if word in words]
+    if mapped:
+        return " و".join(dict.fromkeys(mapped))
     return text
 
 
@@ -435,6 +455,19 @@ INDUSTRY_AR = {
     "food and beverage": "الأغذية والمشروبات",
     "manufacturing": "التصنيع",
 }
+
+
+def _role_text(value, locale: str) -> str:
+    """A job title as this report prints it.
+
+    The stored title often carries the source's English title in brackets. The Arabic document is
+    Arabic only, so that bracket is dropped there; the English document keeps it.
+    """
+    text = str(value or "")
+    if locale != "ar":
+        return text
+    stripped = re.sub(r"\s*\(([^)]*)\)", lambda m: m.group(0) if ARABIC_CHARS.search(m.group(1)) else "", text)
+    return re.sub(r"\s{2,}", " ", stripped).strip() or text
 
 def _department(value: str, locale: str) -> str:
     key = str(value or "").strip().lower()
@@ -705,6 +738,7 @@ def render_report(data: dict, locale: str) -> str:
             role = person.get("role_title") or person.get("full_name") or ""
             if not _fits(role, locale):
                 role = "—"
+            role = _role_text(role, locale)
             parts.append(
                 "<tr>"
                 f"<td>{esc(role)}</td>"

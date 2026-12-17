@@ -130,21 +130,29 @@ def _import_member(db: Session, *, user: User, request: Request, data: bytes, fi
         text = kb_service.extract_text(filename, "", data)
     except kb_service.UnsupportedDocument as exc:
         return {"filename": filename, "path": source_ref or filename, "status": "skipped", "reason": str(exc)}
+    except Exception as exc:  # noqa: BLE001 - one broken file must never fail the whole archive
+        return {"filename": filename, "path": source_ref or filename, "status": "failed",
+                "reason": f"could not read this file: {type(exc).__name__}: {exc}"[:300]}
     if len(text.strip()) < 20:
         return {"filename": filename, "path": source_ref or filename, "status": "skipped",
                 "reason": "no extractable text found"}
-    document = kb_service.create_document(
-        db,
-        user_id=user.id,
-        title=filename,
-        category=category,
-        text=text,
-        description=source_ref or "",
-        source_type=source_type,
-        source_ref=source_ref,
-        filename=filename,
-        checksum=checksum,
-    )
+    try:
+        document = kb_service.create_document(
+            db,
+            user_id=user.id,
+            title=filename,
+            category=category,
+            text=text,
+            description=source_ref or "",
+            source_type=source_type,
+            source_ref=source_ref,
+            filename=filename,
+            checksum=checksum,
+        )
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        return {"filename": filename, "path": source_ref or filename, "status": "failed",
+                "reason": f"could not index this file: {type(exc).__name__}: {exc}"[:300]}
     log(db, "kb.document_uploaded", user=user, request=request, entity_type="kb_document",
         entity_id=document.id,
         meta={"filename": filename, "bytes": len(data), "chunks": document.chunk_count,

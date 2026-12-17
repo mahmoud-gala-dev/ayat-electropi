@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from sqlalchemy.orm import Session
@@ -19,6 +20,7 @@ from ..services.sources import is_public_http
 from ..services.taxonomy import KB_CATEGORIES, KB_CATEGORY_LABELS
 
 router = APIRouter(prefix="/api/kb", tags=["knowledge-base"])
+logger = logging.getLogger(__name__)
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 ALLOWED_EXTENSIONS = (".pdf", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".csv", ".json", ".html", ".htm")
@@ -111,6 +113,14 @@ async def upload_document(
     return serialize_document(document)
 
 
+def _unreadable_reason(filename: str) -> str:
+    """A plain sentence about a file we could not open, with no exception text in it."""
+    suffix = ("." + filename.rsplit(".", 1)[-1].lower()) if "." in filename else ""
+    if suffix:
+        return f"could not be read as a {suffix} document"
+    return "could not be read as a document"
+
+
 def _import_member(db: Session, *, user: User, request: Request, data: bytes, filename: str,
                    category: str, source_type: str, source_ref: str = "") -> dict:
     """Import one file's bytes: dedupe by content, extract, create, and report what happened."""
@@ -131,8 +141,12 @@ def _import_member(db: Session, *, user: User, request: Request, data: bytes, fi
     except kb_service.UnsupportedDocument as exc:
         return {"filename": filename, "path": source_ref or filename, "status": "skipped", "reason": str(exc)}
     except Exception as exc:  # noqa: BLE001 - one broken file must never fail the whole archive
+        # The row says what the person needs to know; the exception itself goes to the audit log.
+        logger.warning("kb: could not extract %s: %s: %s", filename, type(exc).__name__, exc)
+        log(db, "kb.import_unreadable", user=user, request=request, entity_type="kb_document",
+            meta={"filename": filename, "error": f"{type(exc).__name__}: {exc}"[:400]})
         return {"filename": filename, "path": source_ref or filename, "status": "failed",
-                "reason": f"could not read this file: {type(exc).__name__}: {exc}"[:300]}
+                "reason": _unreadable_reason(filename)}
     if len(text.strip()) < 20:
         return {"filename": filename, "path": source_ref or filename, "status": "skipped",
                 "reason": "no extractable text found"}

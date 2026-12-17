@@ -147,3 +147,25 @@ def test_batch_upload_reports_each_file(client: TestClient, admin_headers):
     assert summary["imported"] == 2
     assert summary["skipped"] == 1
     assert summary["categories"] == ["case_studies"]
+
+
+def test_unreadable_document_is_a_failed_row_with_no_exception_text(client: TestClient, admin_headers):
+    """A file we cannot parse is a failed row that reads like a sentence, not a traceback."""
+    broken = b"this is plain text wearing a .docx name, so python-docx cannot open it"
+    blob = build_zip({"notes/draft.docx": broken, "notes/real.md": DOC + b" unreadable sibling test"})
+    response = client.post(
+        "/api/kb/upload-archive",
+        files={"file": ("mixed.zip", blob, "application/zip")},
+        data={"category": "case_studies"},
+        headers=admin_headers,
+    )
+    assert response.status_code == 201, response.text
+    rows = {row["path"]: row for row in response.json()["results"]}
+    bad = rows["notes/draft.docx"]
+    assert bad["status"] == "failed"
+    assert "BadZipFile" not in bad["reason"]
+    assert "Traceback" not in bad["reason"]
+    assert bad["reason"] == "could not be read as a .docx document"
+    assert rows["notes/real.md"]["status"] == "imported"
+    assert response.json()["summary"]["failed"] == 1
+    assert response.json()["summary"]["imported"] == 1

@@ -8,7 +8,7 @@ type QueueRow = {
   id: string
   name: string
   size: number
-  state: 'queued' | 'uploading' | 'extracting' | 'done' | 'failed'
+  state: 'queued' | 'uploading' | 'extracting' | 'done' | 'skipped' | 'failed'
   reason?: string
 }
 
@@ -119,7 +119,9 @@ export default function KnowledgeBase() {
             if (!result) return updateRow(row.id, { state: 'failed', reason: 'no answer for this file' })
             updateRow(row.id, result.status === 'imported'
               ? { state: 'done', reason: `${result.chunks ?? 0} chunks · ${result.category ?? ''}` }
-              : { state: 'failed', reason: result.reason || result.status })
+              : result.status === 'skipped'
+                ? { state: 'skipped', reason: result.reason || 'skipped' }
+                : { state: 'failed', reason: result.reason || 'could not be imported' })
           })
         } catch (err: any) {
           documents.forEach((row) => updateRow(row.id, { state: 'failed', reason: err?.message || 'upload failed' }))
@@ -140,7 +142,9 @@ export default function KnowledgeBase() {
           const payload = await api.kbUploadArchive(body)
           const summary = payload.summary || {}
           updateRow(row.id, {
-            state: summary.imported ? 'done' : 'failed',
+            state: summary.imported
+              ? 'done'
+              : (summary.failed ?? 0) > 0 ? 'failed' : (summary.skipped ?? 0) > 0 ? 'skipped' : 'done',
             reason: `${summary.imported ?? 0} imported · ${summary.skipped ?? 0} skipped · ${summary.failed ?? 0} failed · ${summary.chunks ?? 0} chunks`
           })
           setQueue((current) => [
@@ -150,8 +154,8 @@ export default function KnowledgeBase() {
                 id: `${row.id}-${index}`,
                 name: result.path || result.filename,
                 size: 0,
-                state: 'failed' as const,
-                reason: result.reason || result.status
+                state: (result.status === 'skipped' ? 'skipped' : 'failed') as QueueRow['state'],
+                reason: result.reason || (result.status === 'skipped' ? 'skipped' : 'could not be imported')
               })),
             ...current
           ])
@@ -265,11 +269,12 @@ export default function KnowledgeBase() {
                 {queue.map((row) => (
                   <div key={row.id} className="flex items-center justify-between gap-2 rounded-lg border border-line px-2 py-1 text-[11px]">
                     <span className="min-w-0 flex-1 truncate" dir="auto">{row.name}</span>
-                    <span className={row.state === 'done' ? 'text-ok' : row.state === 'failed' ? 'text-bad' : 'text-muted'}>
+                    <span className={row.state === 'done' ? 'text-ok' : row.state === 'failed' ? 'text-bad' : row.state === 'skipped' ? 'text-warn' : 'text-muted'}>
                       {row.state === 'queued' ? (locale === 'ar' ? 'في الانتظار' : 'queued')
                         : row.state === 'uploading' ? (locale === 'ar' ? 'جارٍ الرفع' : 'uploading')
                         : row.state === 'extracting' ? (locale === 'ar' ? 'جارٍ فك الضغط' : 'extracting')
                         : row.state === 'done' ? (locale === 'ar' ? 'تم' : 'done')
+                        : row.state === 'skipped' ? (locale === 'ar' ? 'تم التخطي' : 'skipped')
                         : (locale === 'ar' ? 'فشل' : 'failed')}
                     </span>
                     {row.reason ? <span className="max-w-[45%] truncate text-muted" dir="auto">{row.reason}</span> : null}

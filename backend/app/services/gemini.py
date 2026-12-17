@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import time
 from typing import Any, Iterable, Optional
 
 import httpx
@@ -160,6 +161,46 @@ def cosine(a: list[float], b: list[float]) -> float:
     return dot / (na * nb)
 
 
+# Google retires model names for new accounts without notice, so nothing here is the only way to
+# find a model: the picker and the client both read the key's own model list. The order below is
+# only a preference when a stored name has gone away, and the "-latest" aliases come first because
+# they follow the current release instead of pinning a version that will be retired.
+PREFERRED_MODELS = (
+    "gemini-flash-latest",
+    "gemini-flash-lite-latest",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-pro",
+    "gemini-pro-latest",
+)
+# Models that answer generateContent but cannot write research: speech, image, embedding, and the
+# special-purpose previews. Keeping them out of the picker is the difference between a list a person
+# can choose from and a dump of everything the account can reach.
+NON_TEXT_MARKERS = (
+    "tts", "image", "transcribe", "lyria", "computer-use", "robotics", "antigravity",
+    "deep-research", "nano-banana", "embedding", "aqa", "veo", "imagen",
+)
+MODEL_CACHE_TTL = 600.0
+_MODEL_CACHE: dict[str, tuple[float, list[dict]]] = {}
+
+
+def preferred_default(names: list[str]) -> str:
+    """The model a fresh install should use: the first preference the key actually offers."""
+    for candidate in PREFERRED_MODELS:
+        if candidate in names:
+            return candidate
+    return names[0] if names else ""
+
+
+def _is_text_model(name: str) -> bool:
+    lowered = name.lower()
+    return not any(marker in lowered for marker in NON_TEXT_MARKERS)
+
+
 class GeminiClient:
     simulated = False
 
@@ -179,6 +220,8 @@ class GeminiClient:
         self.base_url = (base_url or settings.gemini_base_url).rstrip("/")
         self.grounding = grounding
         self.timeout = timeout
+        self.model_note = ""
+        self.model_source = "configured"
 
     # ---------------------------------------------------------------- transport
     def _request(self, method: str, path: str, payload: Optional[dict] = None, params: Optional[dict] = None):
@@ -208,24 +251,79 @@ class GeminiClient:
             raise ProviderError("Gemini returned a non-JSON response", code="provider_bad_json") from exc
 
     # ------------------------------------------------------------------ probes
-    def list_models(self) -> list[dict]:
-        data = self._request("GET", "models", params={"pageSize": 200})
+    def list_models(self, *, refresh: bool = False) -> list[dict]:
+        """Every model this key can use for text generation, straight from the provider."""
+        cache_key = self.api_key[-12:]
+        cached = _MODEL_CACHE.get(cache_key)
+        now = time.time()
+        if cached and not refresh and now - cached[0] < MODEL_CACHE_TTL:
+            return cached[1]
+        data = self._request("GET", "models", params={"pageSize": 1000})
         models = []
         for item in data.get("models", []):
             methods = item.get("supportedGenerationMethods", [])
-            if "generateContent" in methods:
-                models.append({"name": item.get("name", "").replace("models/", ""), "display_name": item.get("displayName", "")})
+            name = item.get("name", "").replace("models/", "")
+            if "generateContent" in methods and name and _is_text_model(name):
+                models.append({
+                    "name": name,
+                    "display_name": item.get("displayName", ""),
+                    "description": (item.get("description") or "")[:180],
+                    "input_token_limit": item.get("inputTokenLimit"),
+                    "output_token_limit": item.get("outputTokenLimit"),
+                })
+        models.sort(key=lambda entry: entry["name"])
+        _MODEL_CACHE[cache_key] = (now, models)
         return models
 
+    def _pick_model(self, names: list[str]) -> str:
+        current = self.model
+        # A sibling of the configured model is the least surprising replacement: same family, same
+        # behaviour, only the version differs.
+        for suffix in ("", "-lite"):
+            family = current.rsplit("-", 1)[0] if current.count("-") > 1 else current
+            candidate = f"{family}{suffix}"
+            if candidate in names:
+                return candidate
+        return preferred_default(names)
+
+    def ensure_model(self, *, refresh: bool = False) -> str:
+        """Keep self.model usable. If the stored name is gone, switch to one the key offers."""
+        try:
+            models = self.list_models(refresh=refresh)
+        except ProviderError:
+            return self.model
+        names = [entry["name"] for entry in models]
+        if not names or self.model in names:
+            return self.model
+        replacement = self._pick_model(names)
+        if not replacement:
+            return self.model
+        self.model_note = (
+            f"Model {self.model} is not available to this API key any more, so this call used "
+            f"{replacement}. Pick a current model in Settings."
+        )
+        self.model = replacement
+        self.model_source = "fallback"
+        return self.model
+
     def test_connection(self) -> dict:
-        models = self.list_models()
+        models = self.list_models(refresh=True)
         names = [m["name"] for m in models]
+        present = self.model in names
+        if not present:
+            self.ensure_model(refresh=True)
         return {
             "ok": True,
             "provider": "gemini",
             "models": names,
-            "model_present": self.model in names,
-            "message": f"Connected to Gemini. {len(names)} models available.",
+            "model": self.model,
+            "model_present": present,
+            "default_model": preferred_default(names),
+            "model_note": self.model_note,
+            "message": (
+                f"Connected to Gemini. {len(names)} text models available."
+                + (f" {self.model_note}" if self.model_note else "")
+            ),
         }
 
     # --------------------------------------------------------------- generation
@@ -237,7 +335,23 @@ class GeminiClient:
         }
         if tools and self.grounding:
             payload["tools"] = [{"google_search": {}}]
-        data = self._request("POST", f"models/{self.model}:generateContent", payload)
+        try:
+            data = self._request("POST", f"models/{self.model}:generateContent", payload)
+        except ProviderError as exc:
+            # A retired model answers 404 with "no longer available to new users". Retry once on a
+            # model this key can actually use instead of failing the whole run.
+            message = str(exc).lower()
+            retryable = any(token in message for token in ("404", "no longer available", "not found", "not supported"))
+            if not retryable:
+                raise
+            previous = self.model
+            replacement = self.ensure_model(refresh=True)
+            if not replacement or replacement == previous:
+                raise ProviderError(
+                    f"Gemini rejected model {previous}: {exc}. No replacement model was available on this key.",
+                    status=502,
+                ) from exc
+            data = self._request("POST", f"models/{self.model}:generateContent", payload)
         candidates = data.get("candidates") or []
         if not candidates:
             raise ProviderError("Gemini returned no candidates", code="provider_empty_response")
@@ -329,6 +443,7 @@ class GeminiClient:
             "usage": {"tokens_in": tokens_in, "tokens_out": tokens_out},
             "simulated": False,
             "model": self.model,
+            "model_note": self.model_note,
         }
 
     def _research_prompt(self, name: str, country: str, website: str, categories: list[str],
@@ -393,7 +508,12 @@ class SimulatedGemini:
     def __init__(self, reason: str = "No Gemini API key configured"):
         self.reason = reason
 
-    def list_models(self) -> list[dict]:
+    model_note = ""
+
+    def ensure_model(self, *, refresh: bool = False) -> str:
+        return self.model
+
+    def list_models(self, *, refresh: bool = False) -> list[dict]:
         return []
 
     def test_connection(self) -> dict:
@@ -435,11 +555,17 @@ def build_client(db) -> Any:
 
     key = gemini_key(db)
     if key:
-        return GeminiClient(
+        client = GeminiClient(
             key,
             model=get(db, "gemini_model") or settings.gemini_model_default,
             grounding=get_bool(db, "gemini_grounding_enabled", True),
         )
+        try:
+            client.ensure_model()
+        except ProviderError:
+            # Never block a run on the models probe; generate() retries on a 404 anyway.
+            pass
+        return client
     return SimulatedGemini()
 
 
@@ -451,6 +577,7 @@ def status(db) -> dict:
         "provider": "gemini",
         "configured": bool(key),
         "model": get(db, "gemini_model") or settings.gemini_model_default,
+        "default_model": settings.gemini_model_default,
         "grounding": get_bool(db, "gemini_grounding_enabled", True),
         "embedding_model": get(db, "gemini_embedding_model") or settings.embedding_model_default,
         "live_verification": "not_tested" if key else "blocked",

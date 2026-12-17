@@ -86,6 +86,9 @@ export default function Settings() {
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
   const [saving, setSaving] = useState(false)
+  const [geminiModels, setGeminiModels] = useState<{ name: string; display_name?: string }[]>([])
+  const [geminiDefault, setGeminiDefault] = useState('')
+  const [geminiNote, setGeminiNote] = useState('')
 
   const load = () => {
     setError('')
@@ -95,6 +98,13 @@ export default function Settings() {
         setIntegrations(statusPayload)
       })
       .catch((err) => setError(err.message))
+    api.geminiModels()
+      .then((payload) => {
+        setGeminiModels(payload.models || [])
+        setGeminiDefault(payload.default || '')
+        setGeminiNote(payload.message && !payload.ok ? payload.message : payload.model_note || '')
+      })
+      .catch(() => undefined)
   }
 
   useEffect(load, [])
@@ -135,9 +145,26 @@ export default function Settings() {
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-semibold">
             Gemini model
-            <Select className="mt-1" defaultValue={settings.gemini_model} onChange={(event) => saveGeneral({ gemini_model: event.target.value })}>
-              {['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'].map((model) => <option key={model} value={model}>{model}</option>)}
+            <Select
+              className="mt-1"
+              value={settings.gemini_model || geminiDefault}
+              onChange={(event) => saveGeneral({ gemini_model: event.target.value })}
+            >
+              {(geminiModels.length ? geminiModels.map((model) => model.name) : [settings.gemini_model || geminiDefault].filter(Boolean))
+                .map((name) => (
+                  <option key={name} value={name}>
+                    {name}{name === geminiDefault ? (locale === 'ar' ? ' · الافتراضي' : ' · default') : ''}
+                  </option>
+                ))}
             </Select>
+            <span className="mt-1 block text-[10px] font-normal text-muted">
+              {geminiModels.length
+                ? (locale === 'ar'
+                  ? `${geminiModels.length} موديل متاح لمفتاحك`
+                  : `${geminiModels.length} models available to your key`)
+                : (locale === 'ar' ? 'أضف مفتاح Gemini لعرض الموديلات المتاحة' : 'Add a Gemini key to list the models your key offers')}
+            </span>
+            {geminiNote ? <span className="mt-1 block text-[10px] font-normal text-warn">{geminiNote}</span> : null}
           </label>
           <label className="text-xs font-semibold">
             Default depth

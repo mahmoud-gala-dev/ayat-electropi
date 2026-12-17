@@ -182,6 +182,7 @@ class ResearchPipeline:
         )
         self.run.simulated = bool(result.get("simulated"))
         self.run.model = result.get("model") or getattr(client, "model", "")
+        self.model_note = result.get("model_note") or ""
         self.run.grounding_used = bool(result.get("grounding_chunks"))
         usage = result.get("usage") or {}
         tokens_in = int(usage.get("tokens_in") or 0)
@@ -297,6 +298,8 @@ class ResearchPipeline:
             f"{count} claims from {len(grounded)} grounded sources"
             + (" (simulated provider)" if self.run.simulated else "")
         )
+        if self.model_note:
+            detail = f"{detail}. {self.model_note}"
         self._finish(row, "warning" if self.run.simulated else "done", detail, items=count)
         if self.run.simulated:
             self.warnings.append("Simulated provider used: no Gemini API key configured, data is not live.")

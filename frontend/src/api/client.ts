@@ -205,6 +205,7 @@ export const api = {
     request<any>(`/api/settings/keys/${provider}`, { body: { api_key: apiKey } }),
   clearKey: (provider: string) => request<any>(`/api/settings/keys/${provider}`, { method: 'DELETE' }),
   integrationStatus: () => request<any>('/api/integrations/status'),
+  geminiModels: () => request<any>('/api/integrations/gemini/models'),
   testIntegration: (provider: string) => request<any>(`/api/integrations/${provider}/test`, { method: 'POST' }),
   credits: () => request<any>('/api/integrations/signalhire/credits'),
   usageSummary: (days = 30) => request<any>(`/api/usage/summary?days=${days}`),

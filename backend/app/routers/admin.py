@@ -250,6 +250,31 @@ def test_integration(provider: str, request: Request, user: User = Depends(requi
     return result
 
 
+@router.get("/integrations/gemini/models")
+def gemini_models(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The models this key's own account offers, so the picker never shows a retired name."""
+    client = gemini_service.build_client(db)
+    try:
+        models = client.list_models(refresh=True)
+    except gemini_service.ProviderError as exc:
+        return {
+            "ok": False,
+            "configured": not getattr(client, "simulated", False),
+            "models": [],
+            "message": str(exc),
+            "code": getattr(exc, "code", ""),
+        }
+    names = [entry["name"] for entry in models]
+    return {
+        "ok": True,
+        "configured": True,
+        "current": getattr(client, "model", ""),
+        "default": gemini_service.preferred_default(names),
+        "model_note": getattr(client, "model_note", ""),
+        "models": models,
+    }
+
+
 @router.get("/integrations/signalhire/credits")
 def signalhire_credits(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     client = signalhire_service.build_client(db)

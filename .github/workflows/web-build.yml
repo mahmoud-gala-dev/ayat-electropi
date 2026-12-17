@@ -124,3 +124,21 @@ jobs:
       - name: API reference matches the code
         working-directory: backend
         run: python scripts/generate_api_reference.py --check
+
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install backend
+        working-directory: backend
+        run: pip install -r requirements.txt
+      - name: Unit and API contract tests
+        working-directory: backend
+        env:
+          APP_SECRET_KEY: ci-only-secret-key-0123456789
+          DATABASE_URL: sqlite:///./data/ci.db
+          WORKER_INLINE: '1'
+        run: mkdir -p data && python -m pytest -q

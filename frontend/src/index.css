@@ -310,6 +310,10 @@ h1, h2, h3, .display-face { font-family: var(--font-display); letter-spacing: -0
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  /* Without the fill colour some Chromium builds paint the gradient as a solid box behind the
+     letters, which reads as a highlighted block. inline-block keeps the clip on one box. */
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
 }
 
 .btn-primary {

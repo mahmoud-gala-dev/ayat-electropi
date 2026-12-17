@@ -75,12 +75,12 @@ export default function Dashboard() {
         </picture>
         <div
           className="pointer-events-none absolute inset-0"
-          style={{ background: 'radial-gradient(70% 120% at 50% 0%, rgba(8,12,36,0.78) 0%, rgba(8,12,36,0.35) 42%, rgba(8,12,36,0.10) 62%), linear-gradient(180deg, rgba(8,12,36,0.55) 0%, rgba(8,12,36,0.10) 40%, rgba(8,12,36,0.66) 100%)' }}
+          style={{ background: 'radial-gradient(75% 130% at 50% 0%, rgba(8,12,36,0.88) 0%, rgba(8,12,36,0.52) 38%, rgba(8,12,36,0.12) 64%), linear-gradient(180deg, rgba(8,12,36,0.62) 0%, rgba(8,12,36,0.12) 42%, rgba(8,12,36,0.70) 100%)' }}
         />
         <div className="relative flex flex-col items-center gap-4 px-5 pb-5 pt-6 sm:px-8 sm:pb-6">
           <div className="text-center">
-            <h1 className="text-lg font-extrabold drop-shadow-[0_2px_10px_rgba(6,10,32,0.85)] sm:text-2xl">
-              <span className="gradient-text">آيات إلكتروبي</span> · Ayat ElectroPi
+            <h1 className="text-lg font-extrabold text-white drop-shadow-[0_2px_12px_rgba(6,10,32,0.95)] sm:text-2xl">
+              آيات إلكتروبي · Ayat ElectroPi
             </h1>
             <p className="mt-1 text-[11px] text-white/85 drop-shadow-[0_1px_6px_rgba(6,10,32,0.9)] sm:text-xs">من ذكاء الشركات إلى الفرص البيعية · From Company Intelligence to Sales Opportunities</p>
           </div>

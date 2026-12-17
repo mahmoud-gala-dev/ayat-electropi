@@ -124,6 +124,19 @@ def list_reports(run_id: str = "", user: User = Depends(get_current_user), db: S
     return {"reports": out}
 
 
+def _attachment_header(filename: str) -> str:
+    """A Content-Disposition that survives an Arabic file name.
+
+    HTTP headers are latin-1, so an Arabic name cannot travel in the plain filename parameter. The
+    ASCII fallback keeps older clients working and RFC 5987 carries the real name.
+    """
+    from urllib.parse import quote
+
+    ascii_name = "".join(ch if ord(ch) < 128 else "-" for ch in str(filename or "report")).replace('"', "")
+    ascii_name = ascii_name.strip("-") or "report"
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(str(filename or ascii_name))}"
+
+
 @router.get("/reports/{report_id}/download")
 def download_report(report_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     report = db.get(Report, report_id)
@@ -136,12 +149,12 @@ def download_report(report_id: str, user: User = Depends(get_current_user), db: 
         "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "json": "application/json",
     }.get(report.format, "application/octet-stream")
-    headers = {"Content-Disposition": f'attachment; filename="{report.filename}"'}
+    headers = {"Content-Disposition": _attachment_header(report.filename)}
     if report.data:
         return Response(content=report.data, media_type=media, headers=headers)
     path = Path(report.path or "")
     if path.exists():
-        return FileResponse(path, media_type=media, filename=report.filename)
+        return FileResponse(path, media_type=media, headers=headers)
     # The container no longer has the file: build it again from the run it came from.
     run = db.get(ResearchRun, report.run_id)
     if run is None:

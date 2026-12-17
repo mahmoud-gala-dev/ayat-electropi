@@ -248,6 +248,7 @@ export default function Reports() {
         <div className="flex items-center gap-1.5">
           <input
             type="date"
+            lang={locale}
             value={fromDate}
             onChange={(event) => setFromDate(event.target.value)}
             className="min-h-11 rounded-xl border border-line bg-panelSolid px-2.5 text-xs"
@@ -256,6 +257,7 @@ export default function Reports() {
           <span className="text-[11px] text-muted">{locale === 'ar' ? 'إلى' : 'to'}</span>
           <input
             type="date"
+            lang={locale}
             value={toDate}
             onChange={(event) => setToDate(event.target.value)}
             className="min-h-11 rounded-xl border border-line bg-panelSolid px-2.5 text-xs"

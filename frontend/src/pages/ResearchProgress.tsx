@@ -68,7 +68,7 @@ function stageDetail(stage: any, locale: string): { text: string; raw: string } 
   const cleaned = raw.replace(/^\s*(?:فشل|Failed|FAILED)\s*:\s*/i, '')
   return {
     text: locale === 'ar'
-      ? `تعذّر إكمال هذه المرحلة بسبب خطأ داخلي (${cleaned})`
+      ? 'تعذّر إكمال هذه المرحلة بسبب خطأ داخلي — التفصيل في التلميح'
       : `This stage hit an internal error (${cleaned})`,
     raw
   }

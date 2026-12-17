@@ -514,7 +514,13 @@ def render_report(data: dict, locale: str) -> str:
     company_name = company.get("canonical_name") or company.get("name") or "—"
     run_day = str(meta.get("generated_at") or "")[:10]
     labels = {"verified": _t("verified", locale), "estimate": _t("estimate", locale),
-              "inference": _t("inference", locale), "unavailable": _t("unavailable", locale)}
+              "inference": _t("inference", locale), "unavailable": _t("unavailable", locale),
+              "validated": _verification_word("validated", locale),
+              "confirmed": _verification_word("confirmed", locale),
+              "unverified": _verification_word("unverified", locale),
+              "pending": _verification_word("pending", locale),
+              "rejected": _verification_word("rejected", locale),
+              "partially_validated": _verification_word("partially_validated", locale)}
 
     parts: list[str] = []
     parts.append("<!DOCTYPE html>")

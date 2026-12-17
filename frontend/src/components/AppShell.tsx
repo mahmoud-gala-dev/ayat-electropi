@@ -102,7 +102,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     const underCursor = (event.target as HTMLElement | null)?.closest('[data-row]') as HTMLElement | null
     const reference = underCursor?.innerText?.trim().split('\n').slice(0, 2).join(' · ').slice(0, 120) || ''
     open(event, [
-      ...NAV.map((item, index) => ({
+      ...NAV.filter((item) => item.to !== '/settings').map((item, index) => ({
         id: `go-${item.to}`,
         ar: LABELS[item.key]?.[0] || item.to,
         en: LABELS[item.key]?.[1] || item.to,
@@ -132,7 +132,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         action: toggle },
       { id: 'shortcuts', ar: 'اختصارات لوحة المفاتيح', en: 'Keyboard shortcuts', section: 'app',
         action: () => setShortcutsOpen(true) },
-      { id: 'settings', ar: 'الإعدادات', en: 'Settings', section: 'app', action: () => navigate('/settings') },
+      { id: 'settings', ar: 'الإعدادات', en: 'Settings', section: 'app', hint: 'Alt+0',
+        action: () => navigate('/settings') },
       {
         id: 'logout', ar: 'تسجيل الخروج', en: 'Sign out', danger: true,
         action: () => {

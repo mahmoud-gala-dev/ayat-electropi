@@ -586,8 +586,15 @@ def _verification_word(value: str, locale: str) -> str:
         "rejected": "مرفوض" if locale == "ar" else "Rejected",
         "pending": "قيد التحقق" if locale == "ar" else "Pending",
         "partially_validated": "موثّق جزئياً" if locale == "ar" else "Partially validated",
+        "simulated": "محاكاة" if locale == "ar" else "Simulated",
+        "unvalidated": "غير موثّق" if locale == "ar" else "Unvalidated",
     }
-    return table.get(key, key.replace("_", " ") or _t("unavailable", locale))
+    if key in table:
+        return table[key]
+    # An unknown machine word is never printed as English inside an Arabic report.
+    if locale == "ar":
+        return "غير محددة"
+    return key.replace("_", " ") or _t("unavailable", locale)
 
 
 def _counts(values: list[str]) -> dict[str, int]:
@@ -618,7 +625,9 @@ def render_report(data: dict, locale: str) -> str:
               "unverified": _verification_word("unverified", locale),
               "pending": _verification_word("pending", locale),
               "rejected": _verification_word("rejected", locale),
-              "partially_validated": _verification_word("partially_validated", locale)}
+              "partially_validated": _verification_word("partially_validated", locale),
+              "simulated": _verification_word("simulated", locale),
+              "unvalidated": _verification_word("unvalidated", locale)}
 
     parts: list[str] = []
     parts.append("<!DOCTYPE html>")

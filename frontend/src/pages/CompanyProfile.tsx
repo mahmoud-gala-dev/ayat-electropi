@@ -161,7 +161,7 @@ function ClaimRow({ claim }: { claim: any }) {
         <Badge tone={tones[claim.claim_type] || 'neutral'}>{claimTypeLabel(claim.claim_type, locale)}</Badge>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted">
-        <span>{locale === 'ar' ? 'الثقة' : 'confidence'} {Math.round((claim.confidence || 0) * 100)}%</span>
+        <span>{locale === 'ar' ? 'الثقة' : 'confidence'} {formatNumber(Math.round((claim.confidence || 0) * 100), locale)}٪</span>
         <span>· {validationLabel(claim.validation_status, locale)}</span>
         <span>· {claim.retrieved_at?.slice(0, 10)}</span>
         {claim.source_url ? <a href={claim.source_url} target="_blank" rel="noreferrer" className="truncate text-cyan hover:underline">{claim.source_url.slice(0, 70)}</a> : <span>· {locale === 'ar' ? 'بلا مصدر' : 'no source'}</span>}

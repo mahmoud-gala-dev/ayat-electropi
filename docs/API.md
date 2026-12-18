@@ -7,17 +7,21 @@ Version 1.0.0. This file is generated from the OpenAPI schema by
 - Interactive docs: `/docs` (Swagger UI) and `/openapi.json`
 - Base URL: `https://ayat-electropi-production.up.railway.app`
 - Auth: `Authorization: Bearer <jwt>` from `POST /api/auth/login`
-- Endpoints documented here: 70 across 62 paths
+- Endpoints documented here: 82 across 74 paths
 
 ## Contents
 
 - [Activity and audit](#activity-and-audit)
 - [Authentication and users](#authentication-and-users)
+- [backfill-ar](#backfill-ar)
+- [cleanup](#cleanup)
 - [Companies and profiles](#companies-and-profiles)
 - [Contacts](#contacts)
 - [Dashboard](#dashboard)
+- [db](#db)
 - [Outbound drafts](#outbound-drafts)
 - [SignalHire enrichment](#signalhire-enrichment)
+- [grounding-experiment](#grounding-experiment)
 - [Health](#health)
 - [Integrations and connection tests](#integrations-and-connection-tests)
 - [Knowledge base](#knowledge-base)
@@ -214,6 +218,61 @@ Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 | `200` | Successful Response | untyped in the schema |
 | `422` | Validation Error | untyped in the schema |
 
+## backfill-ar
+
+### `POST /api/backfill-ar/all`
+
+**Backfill All**
+
+Backfill every completed run that has no Arabic report yet.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+
+## cleanup
+
+### `GET /api/cleanup/simulation-residue`
+
+**Simulation Residue**
+
+Proof for the owner that no simulated provenance is left in stored data.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+
+### `POST /api/cleanup/test-runs`
+
+**Cleanup Test Runs**
+
+Remove runs that never represented real work, so the history shows only real research.
+
+A run counts as test debris when it is simulated, or when it never got past a provider refusal
+(blocked / failed). Nothing that completed is touched. Pass {"confirm": false} for a dry run: the
+response lists exactly what would go and nothing is deleted.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Request body** (`application/json`, optional)
+
+Schema: `object | null`.
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+| `422` | Validation Error | untyped in the schema |
+
 ## Companies and profiles
 
 ### `GET /api/companies`
@@ -359,6 +418,22 @@ Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 | `200` | Successful Response | untyped in the schema |
 | `422` | Validation Error | untyped in the schema |
 
+## db
+
+### `GET /api/db/vector-plan`
+
+**Vector Plan**
+
+The real query plan for a knowledge-base similarity search, on this database.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+
 ## Outbound drafts
 
 ### `POST /api/email-drafts/{draft_id}/approve`
@@ -448,6 +523,25 @@ Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 | `200` | Successful Response | untyped in the schema |
 | `422` | Validation Error | untyped in the schema |
 
+## grounding-experiment
+
+### `POST /api/grounding-experiment`
+
+**Grounding Experiment**
+
+Ask every model this key offers one question that needs a live search, and record what came back.
+
+The only honest answer to "can this project ground a claim with a URL" is the API's own reply per
+model: whether it answered, whether grounding metadata came with it, and how many pages it cited.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+
 ## Health
 
 ### `GET /api/health`
@@ -469,6 +563,23 @@ Auth: none (public)
 **Gemini Models**
 
 The models this key's own account offers, so the picker never shows a retired name.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+
+### `POST /api/integrations/search/test`
+
+**Test Search Chain**
+
+Try Google Search grounding for real, then say what the fallback would do.
+
+One tiny grounded call answers the only question this screen raises: does my Google project allow
+grounding, and if not, will Tavily carry the run.
 
 Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 
@@ -520,6 +631,29 @@ Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 | `422` | Validation Error | untyped in the schema |
 
 ## Knowledge base
+
+### `POST /api/kb/delete-all`
+
+**Delete All Documents**
+
+Remove every knowledge base document, its stored text and its vectors.
+
+Destructive on purpose and guarded twice: admin only, and the caller must send the word DELETE.
+A call without it reports what would go and changes nothing. Research runs, companies, reports,
+contacts, strategies and settings are not touched.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Request body** (`application/json`, optional)
+
+Schema: `object | null`.
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+| `422` | Validation Error | untyped in the schema |
 
 ### `GET /api/kb/documents`
 
@@ -683,6 +817,21 @@ Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 | `201` | Successful Response | untyped in the schema |
 | `422` | Validation Error | untyped in the schema |
 
+### `POST /api/kb/embedding-probe`
+
+**Embedding Probe**
+
+One short embedding call against the configured model, so a retired model shows up as an error
+instead of a silent fallback to the local hasher.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+
 ### `POST /api/kb/import-url`
 
 **Import Url**
@@ -705,6 +854,43 @@ Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 | --- | --- | --- |
 | `201` | Successful Response | untyped in the schema |
 | `422` | Validation Error | untyped in the schema |
+
+### `POST /api/kb/reindex-all`
+
+**Reindex All**
+
+Re-embed every document with the configured embedder, and report what came back.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+| Parameter | In | Type | Required | Notes |
+| --- | --- | --- | --- | --- |
+| `limit` | query | integer | no | default: `1000` |
+| `skip` | query | integer | no | default: `0` |
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+| `422` | Validation Error | untyped in the schema |
+
+### `GET /api/kb/reindex-status`
+
+**Reindex Status**
+
+Whether the stored chunk vectors match the embedder the app is configured to use now.
+
+Adding an embedding key changes the vector size, and stale vectors would keep answering searches
+with the old model's geometry, so the app says so instead of searching quietly.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
 
 ### `GET /api/kb/search`
 
@@ -1062,6 +1248,25 @@ Auth: none (public)
 
 ## Matching, contacts and strategy (per run)
 
+### `POST /api/runs/{run_id}/backfill-ar`
+
+**Backfill Arabic**
+
+Write this run's Arabic content from its stored English, then render the Arabic report.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+| Parameter | In | Type | Required | Notes |
+| --- | --- | --- | --- | --- |
+| `run_id` | path | string | yes |  |
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+| `422` | Validation Error | untyped in the schema |
+
 ### `GET /api/runs/{run_id}/contacts`
 
 **List Contacts**
@@ -1119,6 +1324,25 @@ Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 | `201` | Successful Response | untyped in the schema |
 | `422` | Validation Error | untyped in the schema |
 
+### `GET /api/runs/{run_id}/export-languages`
+
+**Export Languages**
+
+Which languages this run actually has a report in, so a single-language file is never a surprise.
+
+Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
+
+| Parameter | In | Type | Required | Notes |
+| --- | --- | --- | --- | --- |
+| `run_id` | path | string | yes |  |
+
+**Responses**
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Successful Response | untyped in the schema |
+| `422` | Validation Error | untyped in the schema |
+
 ### `POST /api/runs/{run_id}/exports`
 
 **Create Export**
@@ -1133,7 +1357,7 @@ Auth: `Authorization: Bearer <jwt>` (bearer HTTPBearer)
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `format` | string | no | one of: `['html', 'pdf', 'xlsx', 'json']`, default: `html` |
+| `format` | string | no | one of: `['html', 'pdf', 'xlsx', 'docx', 'json']`, default: `html` |
 | `locale` | string | no | one of: `['ar', 'en']`, default: `en` |
 | `include_contacts` | boolean | no | default: `False` |
 

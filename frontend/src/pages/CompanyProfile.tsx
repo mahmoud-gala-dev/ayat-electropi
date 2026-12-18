@@ -3,7 +3,18 @@ import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Card, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
 import { useI18n, label, pickText, statusLabel, depthLabel, industryLabel, fitText } from '../i18n'
+import { formatNumber } from '../components/format'
 import { useContextTarget } from '../components/ContextMenu'
+
+/** A count with the Arabic word that agrees with it, and Arabic-Indic digits like the rest of the app. */
+function counted(n: number, locale: string, forms: { en: string; one: string; two: string; few: string; many: string }): string {
+  if (locale !== 'ar') return `${n} ${forms.en}`
+  const digits = formatNumber(n, locale)
+  if (n === 1) return forms.one
+  if (n === 2) return forms.two
+  if (n >= 3 && n <= 10) return `${digits} ${forms.few}`
+  return `${digits} ${forms.many}`
+}
 
 /** What kind of statement this is, and how far it has been checked, in the reader's language. */
 const CLAIM_TYPE_LABELS: Record<string, { ar: string; en: string }> = {
@@ -95,9 +106,9 @@ export default function CompanyProfile() {
           : null}
         <div className="flex flex-wrap gap-2 text-[11px]">
           <span className="rounded-lg border border-line px-2 py-1">{t('common.score')}: <b>{run?.score ?? '—'}</b></span>
-          <span className="rounded-lg border border-line px-2 py-1">{claimCount} {locale === 'ar' ? 'معلومة' : 'claims'}</span>
+          <span className="rounded-lg border border-line px-2 py-1">{counted(claimCount, locale, { en: 'claims', one: 'معلومة واحدة', two: 'معلومتان', few: 'معلومات', many: 'معلومة' })}</span>
           <span className="rounded-lg border border-line px-2 py-1">${(run?.cost_usd ?? 0).toFixed(4)}</span>
-          <span className="rounded-lg border border-line px-2 py-1">{payload.categories.filter((category: any) => category.claims.length).length} {locale === 'ar' ? 'تصنيف' : 'categories'}</span>
+          <span className="rounded-lg border border-line px-2 py-1">{counted(payload.categories.filter((category: any) => category.claims.length).length, locale, { en: 'categories', one: 'تصنيف واحد', two: 'تصنيفان', few: 'تصنيفات', many: 'تصنيفاً' })}</span>
         </div>
       </PageHero>
 

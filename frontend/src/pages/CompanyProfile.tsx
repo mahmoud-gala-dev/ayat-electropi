@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AgentCard, Badge, Card, ErrorState, PageHero, RightRail, SectionTitle, Skeleton, statusTone } from '../components/ui'
-import { useI18n, label, pickText, statusLabel, depthLabel, industryLabel, fitText } from '../i18n'
+import { useI18n, label, pickText, statusLabel, depthLabel, industryLabel, fitText, formatDay } from '../i18n'
 import { formatNumber } from '../components/format'
 import { useContextTarget } from '../components/ContextMenu'
 
@@ -154,6 +154,12 @@ function ClaimRow({ claim }: { claim: any }) {
     { id: 'source', ar: 'فتح المصدر', en: 'Open source', disabled: !claim.source_url, action: () => claim.source_url && window.open(claim.source_url, '_blank') }
   ])
   const tones: Record<string, 'ok' | 'warn' | 'violet' | 'bad'> = { verified: 'ok', estimate: 'warn', inference: 'violet', unavailable: 'bad' }
+  // Only what the record actually holds, joined once: no empty segment and no "undefined" on screen.
+  const metaParts = [
+    `${locale === 'ar' ? 'الثقة' : 'confidence'} ${formatNumber(Math.round((claim.confidence || 0) * 100), locale)}٪`,
+    validationLabel(claim.validation_status, locale),
+    claim.retrieved_at ? formatDay(claim.retrieved_at, locale) : ''
+  ].filter((part) => Boolean(part && String(part).trim()))
   return (
     <li {...target} className="rounded-xl border border-line px-3 py-2">
       <div className="flex items-start justify-between gap-2">
@@ -161,10 +167,10 @@ function ClaimRow({ claim }: { claim: any }) {
         <Badge tone={tones[claim.claim_type] || 'neutral'}>{claimTypeLabel(claim.claim_type, locale)}</Badge>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted">
-        <span>{locale === 'ar' ? 'الثقة' : 'confidence'} {formatNumber(Math.round((claim.confidence || 0) * 100), locale)}٪</span>
-        <span>· {validationLabel(claim.validation_status, locale)}</span>
-        <span>· {claim.retrieved_at?.slice(0, 10)}</span>
-        {claim.source_url ? <a href={claim.source_url} target="_blank" rel="noreferrer" className="truncate text-cyan hover:underline">{claim.source_url.slice(0, 70)}</a> : <span>· {locale === 'ar' ? 'بلا مصدر' : 'no source'}</span>}
+        {metaParts.map((part) => <span key={part}>{part}</span>)}
+        {claim.source_url
+          ? <a href={claim.source_url} target="_blank" rel="noreferrer" className="truncate text-cyan hover:underline">{claim.source_url.slice(0, 70)}</a>
+          : <span>{locale === 'ar' ? 'بلا مصدر' : 'no source'}</span>}
       </div>
     </li>
   )

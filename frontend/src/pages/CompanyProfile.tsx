@@ -5,6 +5,36 @@ import { AgentCard, Badge, Card, ErrorState, PageHero, RightRail, SectionTitle, 
 import { useI18n, label, pickText, statusLabel, depthLabel, industryLabel, fitText } from '../i18n'
 import { useContextTarget } from '../components/ContextMenu'
 
+/** What kind of statement this is, and how far it has been checked, in the reader's language. */
+const CLAIM_TYPE_LABELS: Record<string, { ar: string; en: string }> = {
+  verified: { ar: 'مؤكد', en: 'verified' },
+  estimate: { ar: 'تقدير', en: 'estimate' },
+  inference: { ar: 'استنتاج', en: 'inference' },
+  unavailable: { ar: 'غير متاح', en: 'unavailable' }
+}
+
+const VALIDATION_LABELS: Record<string, { ar: string; en: string }> = {
+  validated: { ar: 'موثّق', en: 'validated' },
+  confirmed: { ar: 'مؤكد', en: 'confirmed' },
+  unverified: { ar: 'غير مؤكد', en: 'unverified' },
+  rejected: { ar: 'مرفوض', en: 'rejected' },
+  pending: { ar: 'قيد التحقق', en: 'pending' },
+  partially_validated: { ar: 'موثّق جزئياً', en: 'partially validated' },
+  simulated: { ar: 'محاكاة', en: 'simulated' }
+}
+
+function claimTypeLabel(value: string | null | undefined, locale: string): string {
+  const entry = CLAIM_TYPE_LABELS[String(value || '').toLowerCase()]
+  if (entry) return locale === 'ar' ? entry.ar : entry.en
+  return locale === 'ar' ? 'غير محدد' : String(value || '').replace(/_/g, ' ')
+}
+
+function validationLabel(value: string | null | undefined, locale: string): string {
+  const entry = VALIDATION_LABELS[String(value || '').toLowerCase()]
+  if (entry) return locale === 'ar' ? entry.ar : entry.en
+  return locale === 'ar' ? 'غير محدد' : String(value || '').replace(/_/g, ' ')
+}
+
 /** How sure the app is that this is the right company, in the reader's language. */
 const IDENTITY_LABELS: Record<string, { ar: string; en: string }> = {
   confirmed: { ar: 'هوية مؤكدة', en: 'confirmed' },
@@ -65,9 +95,9 @@ export default function CompanyProfile() {
           : null}
         <div className="flex flex-wrap gap-2 text-[11px]">
           <span className="rounded-lg border border-line px-2 py-1">{t('common.score')}: <b>{run?.score ?? '—'}</b></span>
-          <span className="rounded-lg border border-line px-2 py-1">{claimCount} claims</span>
+          <span className="rounded-lg border border-line px-2 py-1">{claimCount} {locale === 'ar' ? 'معلومة' : 'claims'}</span>
           <span className="rounded-lg border border-line px-2 py-1">${(run?.cost_usd ?? 0).toFixed(4)}</span>
-          <span className="rounded-lg border border-line px-2 py-1">{payload.categories.filter((category: any) => category.claims.length).length} categories</span>
+          <span className="rounded-lg border border-line px-2 py-1">{payload.categories.filter((category: any) => category.claims.length).length} {locale === 'ar' ? 'تصنيف' : 'categories'}</span>
         </div>
       </PageHero>
 
@@ -117,13 +147,13 @@ function ClaimRow({ claim }: { claim: any }) {
     <li {...target} className="rounded-xl border border-line px-3 py-2">
       <div className="flex items-start justify-between gap-2">
         <p className="bidi-text text-[11px] leading-5">{pickText(claim.statement, claim.statement_ar, locale)}</p>
-        <Badge tone={tones[claim.claim_type] || 'neutral'}>{claim.claim_type}</Badge>
+        <Badge tone={tones[claim.claim_type] || 'neutral'}>{claimTypeLabel(claim.claim_type, locale)}</Badge>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted">
-        <span>confidence {Math.round((claim.confidence || 0) * 100)}%</span>
-        <span>· {claim.validation_status}</span>
+        <span>{locale === 'ar' ? 'الثقة' : 'confidence'} {Math.round((claim.confidence || 0) * 100)}%</span>
+        <span>· {validationLabel(claim.validation_status, locale)}</span>
         <span>· {claim.retrieved_at?.slice(0, 10)}</span>
-        {claim.source_url ? <a href={claim.source_url} target="_blank" rel="noreferrer" className="truncate text-cyan hover:underline">{claim.source_url.slice(0, 70)}</a> : <span>· no source</span>}
+        {claim.source_url ? <a href={claim.source_url} target="_blank" rel="noreferrer" className="truncate text-cyan hover:underline">{claim.source_url.slice(0, 70)}</a> : <span>· {locale === 'ar' ? 'بلا مصدر' : 'no source'}</span>}
       </div>
     </li>
   )

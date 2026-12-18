@@ -263,7 +263,13 @@ def write_docx(data: dict, path: Path, locale: str) -> None:
         page_break()
         heading(text["claims"], level=1)
         for group in claims:
-            heading(group.get("label") or "", level=2)
+            # The payload carries the category label in both languages; the Word file prints one.
+            raw_label = group.get("label")
+            if isinstance(raw_label, dict):
+                heading_text = raw_label.get(locale) or raw_label.get("en") or ""
+            else:
+                heading_text = str(raw_label or "")
+            heading(heading_text, level=2)
             table(
                 [text["claim"], text["type"], text["confidence"], text["source"]],
                 [

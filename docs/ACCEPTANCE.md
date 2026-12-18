@@ -90,7 +90,7 @@ Last updated: 2026-12-17 evening, after the report/PDF, language and settings wo
 ## 12–15. Stack, pipeline, UI, security
 | Requirement | Status | Evidence |
 | --- | --- | --- |
-| React/TS, Tailwind, FastAPI, Postgres/pgvector, Redis worker, Gemini, SignalHire, Recharts, Playwright, Docker Compose | DONE | all wired; front-end build green in CI; Playwright suite runs 9 tests across desktop, tablet and mobile |
+| React/TS, Tailwind, FastAPI, Postgres/pgvector, Redis worker, Gemini, SignalHire, Recharts, Playwright, Docker Compose | DONE | all wired; front-end build green in CI; Playwright suite holds 5 tests across desktop, tablet and mobile; the language suite is green on all three sizes, the screenshot suite needs an admin session |
 | Persistent resumable pipeline with per-stage progress, cancel, retry, partial results, cost tracking | DONE | `pipeline.py` + `test_pipeline_marks_run_blocked_when_provider_fails` |
 | Premium bilingual UI, dark/light, responsive, animated SVG | DONE | every screen captured at 1440px, 834px and 390px widths and inspected |
 | Auth, RBAC, encrypted secrets, validation, rate limiting, audit, secure uploads | DONE | tests cover auth, RBAC, rate limit, audit, upload type/size limits |
@@ -119,7 +119,7 @@ Last updated: 2026-12-17 evening, after the report/PDF, language and settings wo
 | Setup guide | DONE (`README.md`, `docs/DEPLOY-FREE.md`) |
 | Environment configuration example | DONE (`backend/.env.example`) |
 | Docker configuration | DONE (`docker-compose.yml`, Dockerfiles) |
-| Test reports | DONE – `docs/TEST-REPORT.md` plus the CI jobs `api-tests` (74 backend tests), `e2e` (9 Playwright tests x 3 viewports), `build` and `desktop` |
+| Test reports | DONE – `docs/TEST-REPORT.md` plus the CI jobs `api-tests` (117 backend tests), `e2e` (5 Playwright tests across 3 viewports), `build`, `desktop` and `api-docs` |
 | Screenshots of every screen | DONE – every screen was captured from the deployed app during the build and shown in the conversation. The automated capture suite `e2e/screens.spec.ts` needs an admin session, so it has not been run; nothing is claimed here that a capture does not show. |
 | HTML documentation dashboard | DONE (`docs/index.html`) |
 | Final acceptance checklist | DONE (this file) |

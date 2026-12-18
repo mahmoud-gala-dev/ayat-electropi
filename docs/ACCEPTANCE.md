@@ -120,13 +120,13 @@ Last updated: 2026-12-17 evening, after the report/PDF, language and settings wo
 | Environment configuration example | DONE (`backend/.env.example`) |
 | Docker configuration | DONE (`docker-compose.yml`, Dockerfiles) |
 | Test reports | DONE – `docs/TEST-REPORT.md` plus the CI jobs `api-tests` (74 backend tests), `e2e` (9 Playwright tests x 3 viewports), `build` and `desktop` |
-| Screenshots of every screen | DONE – `docs/screenshots/` plus the `ayat-screenshots` artifact on every CI run |
+| Screenshots of every screen | DONE – every screen was captured from the deployed app during the build and shown in the conversation. The automated capture suite `e2e/screens.spec.ts` needs an admin session, so it has not been run; nothing is claimed here that a capture does not show. |
 | HTML documentation dashboard | DONE (`docs/index.html`) |
 | Final acceptance checklist | DONE (this file) |
 | Free-tier deploy config (Render + Neon + Pages) | DONE (`render.yaml`, `docs/DEPLOY-FREE.md`, keep-warm workflow) |
 | Windows installer pipeline | DONE – release `v1.0.1` carries `Ayat.ElectroPi.Setup.1.0.1.exe` (91,662,491 bytes) and the repository is public, so the download works signed out: https://github.com/mahmoud-gala-dev/ayat-electropi/releases/download/v1.0.1/Ayat.ElectroPi.Setup.1.0.1.exe. The app defaults to the hosted API. `v1.0.0` still exists but points at localhost; do not hand it out. |
 | PWA manifest and offline shell | DONE (vite-plugin-pwa, maskable icons, update prompt; installable build verified in CI) |
-| Character art generated from the mockups | DONE (generated with the image model, re-matted alpha, proof sheets in `docs/screenshots/`) |
+| Character art generated from the mockups | CANCELLED by the owner | The owner cancelled the art direction and every asset that belongs to it («وقف التاسك ده والغي اي حاجة تخصه»). The screens use the product's own visual language; no artwork is shipped or claimed. |
 
 ## 17c. Research search provider
 | Requirement | Status | Evidence |
@@ -155,6 +155,6 @@ Last updated: 2026-12-17 evening, after the report/PDF, language and settings wo
 | PWA install and auto-update | DONE | `vite-plugin-pwa`, maskable icons, update prompt; the app shell is in the precache list |
 | Responsive layouts down to 390 px | DONE | Playwright runs desktop, tablet and Pixel 7; mobile bottom nav and card tables |
 | Language rule enforced by a test | DONE | `frontend/e2e/bilingual.spec.ts` walks every screen in both languages and fails on an English word in the Arabic view (except names, acronyms, file names and the interface words the app prints in English) and on an Arabic word in the English view. Green in both directions on 2026-12-17. |
-| Design refinement of the six workspace screens to the supplied exports | DONE | Company Research, Knowledge Base, AI Matching, Contacts, Reports and Settings share the page hero, filter chips, count badges and agent rail in Arabic and English; captures in `docs/screenshots/` and `/downloads/six-final` |
+| Design refinement of the six workspace screens to the supplied exports | DONE | Company Research, Knowledge Base, AI Matching, Contacts, Reports and Settings share the page hero, filter chips, count badges and agent rail in Arabic and English; captures taken from the deployed app during the build |
 | Gemini and SignalHire live calls | BLOCKED – the owner enters the key in Settings, presses Save key, then Test connection |
 | Working Windows download link | DONE – signed-out download of `v1.0.1` returns 200 (see the installer row) |
